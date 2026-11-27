@@ -15,8 +15,8 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 9. Ordrer med manglende tal tæller ikke som tabsordrer og står sidst ved sortering efter fortjeneste og margin.
 10. En refusion trækkes altid fuldt fra på refusionsdatoen, også på en linje uden kostpris. Betalingsgebyr og fragt refunderes ikke.
 11. Et refunderet beløb uden varelinje fordeles efter linjernes varesalg.
-12. Kostprisen gemmes ved første import og overskrives ikke senere. En manglende kostpris kan udfyldes senere.
-13. Datadækning rundes ned til hele procent, så 100 % kun vises, når intet mangler. Fortjeneste pr. stk. rundes ned.
+12. I motoren overskriver en senere import ikke en kostpris, der allerede er registreret. En manglende kostpris kan udfyldes senere. Appens regler for, hvornår en kostpris er faktisk, står i A8.
+13. Datagrundlaget tæller beløb: en kostpris pr. varelinje og de fire ordreomkostninger i periodens salg, delt i faktisk, skøn og mangler. Dækningen i procent af ordrelinjer med kostpris rundes ned. Fortjeneste pr. stk. rundes ned.
 14. Margin er "–", når nettoomsætningen er 0 kr. eller negativ.
 15. "Antal solgt" tæller solgte varer i perioden. Returvarer vises separat.
 
@@ -26,14 +26,14 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 17. En søgning på ordrenummer gælder alle datoer, så en ordre ikke skjules af den valgte periode.
 18. Datoen for den ufordelte annonceudgift i facit er 7. november.
 19. Faste udgifter er 80 kr. hver mandag (26. okt., 2., 9. og 16. nov.). Kun posten 2. nov. ligger i facitperioden.
-20. Simuleringer (butiksfragt pr. ordre og en manglende kostpris pr. stk.) er beløb ekskl. moms, gemmes kun i brugerens browser og ændrer hverken data, facit eller motor. Skrives det samme beløb som i data, er der ingen simulering.
+20. Simuleringer (butiksfragt pr. ordre og en manglende kostpris pr. stk.) og egne omkostningsregler er beløb ekskl. moms, gemmes kun i brugerens browser og ændrer hverken data eller facit. Skrives det samme beløb som i data, er der ingen simulering. Egne regler vises med en bjælke øverst og kan nulstilles.
 
 ## Design: definitioner, valg og afvigelser
 
-21. **Definitioner.** Salg uden moms = nettoomsætning efter rabat og refusion. Udgifter i alt = varekøb, fragt, gebyrer, emballage, pluk/pak, annoncer og faste udgifter. Ikke regnet med = salg med manglende omkostning. Reel fortjeneste = salg uden moms − udgifter i alt − ikke regnet med.
+21. **Definitioner.** Salg uden moms = nettoomsætning efter rabat og refusion. Udgifter i alt = varekøb, fragt (også returfragt), gebyrer, emballage, pluk/pak, annoncer og faste udgifter. Ikke regnet med = salg med manglende omkostning. Reel fortjeneste = salg uden moms − udgifter i alt − ikke regnet med.
 22. **Profitmargin** = reel fortjeneste / salg uden moms. Ordrer og produkter bruger fortjeneste på ordren / salg uden moms. Margin-kortet viser desuden margin før faste udgifter (facitugen: 15,3 % og 25,5 %).
 23. **Sammenligning.** Facitperioden viser ingen ændring mod forrige periode. Ellers er forrige periode lige så mange dage umiddelbart før. Dækker historikken ikke hele den periode, vises ingen ændring. Beløb ændres relativt til forrige tals størrelse; margin i procentpoint (pp). Pilen viser retningen, farven om den er god: faldende udgifter er grønne.
-24. **Historik.** Demoen har 30 ekstra dage (24. sep. til 23. okt., ordrenumre op til #1000, egne frø, ingen refusioner). Data fra 24. okt. er bitvis uændrede, hvilket en test kontrollerer.
+24. **Historik.** Demoen har 30 ekstra dage (24. sep. til 23. okt., ordrenumre op til #1000, egne frø, ingen refusioner). Fra 24. okt. er data uændrede bortset fra betalingsgebyrer og returfragt (punkt 48 og 49), hvilket en test kontrollerer.
 25. **Graf pr. dag.** Periodens faste udgifter fordeles jævnt på periodens dage med største-rest-metoden i øre (også i kurverne i nøgletallene), så ingen dag bærer et helt abonnement. Dagene summerer præcist til periodens tal. En dags tal i grafen afhænger derfor af den valgte periode. I margin-visningen har margin og salg hver deres felt, så to skalaer aldrig deler akse. Dage uden salg har ingen margin.
 26. Dage med margin under −100 % tegnes ved bunden af margin-feltet (tooltippet viser det rigtige tal). Margin-kurven i nøgletallet stopper ved −50 % og samler dage uden salg.
 27. **Vandfald.** Moms vises ikke i periodens vandfald, kun i fodnoten. Ordresidens lille vandfald går fra betalt over refusion, moms og udgifter til fortjeneste.
@@ -44,20 +44,103 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 32. **"Salg med manglende omkostning"** står kun i "Se hele regnestykket". Andre steder hedder det "Ikke regnet med".
 33. **"Ufuldstændigt: X linjer uden kostpris"** står på fortjeneste-kortet (krav i regnereglerne).
 34. "Ordrer der trak ned" er erstattet af "X ordrer gav tab" (10 i de seneste 30 dage). Kortene over ordrelisten tæller de viste ordrer; ufuldstændige ordrer trækker gennemsnittet ned med deres forsigtige tal.
-35. Kilder vises kun som "Mangler" eller "Simuleret" (og "Import" i en rigtig butik). Fodnoten nederst forklarer demodata.
+35. Kilder vises kun som "Skøn", "Mangler" eller "Simuleret" (i appen står kilden ud for hvert beløb). Fodnoten nederst forklarer demodata.
 
 ## Startside, rundtur, forbindelser og fragtfirmaer
 
 36. Startsiden vises kun, når adressen er uden "#". Alle direkte links (fx `#/ordre/1042`) går uden om den. Dens tal regnes af motoren for de seneste 30 dage.
 37. "Kunderne betalte" på startsiden er inkl. moms og før refusion; det står under tallene.
-38. "Lokale betalinger og fragt" og "Data i EU" er mærket "Planlagt": betalinger er ikke koblet på, fragtfirmaer er demodata, demoen ligger på GitHub Pages, og appen er ikke sat i drift.
+38. Startsidens tre grunde er kun ting, der findes i dag. MobilePay, Klarna, Shipmondo, e-conomic og drift i EU står under "På vej" og er ikke opfyldt: intet af det er koblet på, demoen ligger på GitHub Pages, og appen er ikke sat i drift.
 39. Rundturen vises altid på de seneste 30 dage. Trin 4 og 5 bruger ordren med det største kendte tab. Går man selv et andet sted hen, lukkes den.
-40. "Forbindelser": "Aktiv" er kun Shopify, som er bygget i appen, men ikke verificeret i en butik. Meta og Google er "Demodata". Resten er "Planlagt".
+40. "Forbindelser": Shopify står som "Bygget · afventer test", indtil installation, ordreindlæsning, refusion og afinstallation er prøvet i en butik; så bliver den "Aktiv". Meta og Google er "Demodata". Resten er "Planlagt".
 41. **Fragtfirmaer** (GLS, PostNord, DAO) er demodata afledt af ordren: pakke S = én vare, M = flere. Priserne er opdigtede (GLS 39/45, PostNord 45/45, DAO 39/39 kr. ekskl. moms), og hver ordre får et firma, hvis pris svarer til den fragtomkostning, ordren allerede havde. Ingen beløb er ændret.
 42. Filtreres der på fragtfirma, beholder hver ordre sin andel af annoncerne. Annoncer på dage uden salg hører ikke til et firma.
-43. **Betalingsmetoder** (Kort, MobilePay, Klarna) er demodata: facitordrerne er "Kort", resten fordeles efter ordrenummerets sidste ciffer. Gebyrerne er uændrede og afhænger ikke af metoden. Overblikket summerer dem pr. metode.
-44. **Ikke bygget:** gebyrsatser, der varierer med betalingsmetoden, og returfragt ved refusionen. Begge flytter de låste 30-dagestal.
+43. **Betalingsmetoder** (Kort, MobilePay, Klarna) er demodata: facitordrerne er "Kort", resten fordeles efter ordrenummerets sidste ciffer. "Se hele regnestykket" viser gebyret pr. metode.
+44. Udgået: gebyrsatser pr. metode og returfragt er nu bygget (punkt 48 og 49).
 45. **Topbaren:** "Reel fortjeneste" er appnavnet. Butiksvælgeren viser den ene demobutik, Fjordlin, og at flere butikker er planlagt.
+
+## Omkostningsregler, skøn og nye nøgletal
+
+46. **Rækkefølge pr. beløb:** faktisk (API eller import), ellers skøn (regel), ellers "Mangler". En regel overskriver aldrig en værdi. Skøn tæller med i fortjenesten; kun "Mangler" holder salg ude. Regneeksemplet har faktiske værdier og påvirkes ikke.
+47. **Regler:** emballage pr. ordre; pluk/pak pr. ordre plus pr. vare; gebyr pr. metode som procent af det, kunden betalte (inkl. moms og fragt, nærmeste øre) plus fast beløb, uanset senere refusion; fragt pr. fragtfirma og pakke (1 vare eller flere); faste udgifter pr. måned fordelt på månedens dage, kun i måneder uden en faktisk fast udgift. Tomt felt = ingen regel.
+48. **Demoens satser er opdigtede:** Kort 1,40 % + 1,80 kr., MobilePay 1,90 % + 2,50 kr., Klarna 3,00 % + 3,00 kr. (ekskl. moms); de er ikke udbydernes priser. Alle ordrer uden for regneeksemplet har intet faktisk gebyr i demodata og får metodens sats som skøn. Kortsatsen svarer til den gamle, men rundes nu til nærmeste øre (før nedad). Demoens øvrige regler har ingen virkning, fordi data har faktiske værdier.
+49. **Returfragt:** refusionen 19. nov. (ordre #1056) har 39,00 kr. i returfragt (demodata, faktisk). Den bogføres på refusionsdagen under fragt og lægges på den returnerede vare.
+50. **Gebyrsætningen** sammenligner det gennemsnitlige gebyr pr. salgsordre i perioden for MobilePay og kort, blandt ordrer med kendt gebyr (faktisk eller skøn), afrundet én gang til øre. Forskellen afhænger også af ordrernes størrelse. Mangler en af metoderne, siges det. Kortet vises kun, når perioden har skønnede gebyrer.
+51. **MER** = salg uden moms / al annonceudgift i perioden (også dage uden salg). Alt salg tæller, også salg der ikke kom fra annoncer. **Break-even MER** = salg uden moms / bidrag før annoncer. Begge er før faste udgifter. Facitugen: 780 / 150 = 5,20 og 780 / 349 = 2,23.
+52. **Salg uden kostpris** (eller anden manglende omkostning) tæller i salget, men giver intet bidrag; ordrens kendte omkostninger trækkes stadig. Grænsen bliver derfor sat højt, og kortet siger det. Kan det udeladte salg alene vende konklusionen (bidrag ≤ annoncer < bidrag + udeladt salg), vises ingen grænse: "Hvor grænsen går, kan ikke afgøres".
+53. Uden annonceudgift påstås ingen effekt; kun grænsen vises. Er bidraget 0 eller negativt, vises ingen grænse. Er salget 0 eller negativt, vises intet nøgletal. Afrundes til to decimaler.
+54. **Menuen** står nederst under ca. 1.080 px, fordi fem menupunkter ikke kan stå på én linje.
+
+## Ændrede 30-dagestal (punkt 48 og 49)
+
+Kun gebyrsatserne og returfragten flytter tal. Salg uden moms, moms, kundebetaling, varekøb, annoncer, faste udgifter og facitugen er uændrede. Tallene er efterregnet uafhængigt af motoren fra de gamle rådata.
+
+| Periode | Total | Før | Efter |
+|---|---|---|---|
+| 30 dage | Reel fortjeneste | 5.902,58 kr. | 5.696,41 kr. |
+| 30 dage | Profitmargin | 27,2 % | 26,3 % |
+| 30 dage | Udgifter i alt | 15.409,42 kr. | 15.615,59 kr. |
+| 30 dage | Betalingsgebyrer | 511,42 kr. | 678,59 kr. |
+| 30 dage | Butikkens fragt inkl. returfragt | 2.919,00 kr. | 2.958,00 kr. |
+| 30 dage | Bidrag før annoncer | 9.636,58 kr. | 9.430,41 kr. |
+| 30 dage | Efter annoncer | 6.222,58 kr. | 6.016,41 kr. |
+| 30 dage | Margin før faste udgifter | 28,7 % | 27,8 % |
+| 30 dage | Produkt Hoodie, efter annoncer | 3.261,61 kr. | 3.149,91 kr. |
+| 30 dage | Produkt T-shirt, efter annoncer | 2.863,89 kr. | 2.810,08 kr. |
+| 30 dage | Produkt Sweatshirt, efter annoncer | 117,70 kr. | 103,00 kr. |
+| 30 dage | Produkt Strømper, efter annoncer | 96,04 kr. | 89,16 kr. |
+| 30 dage | Produkt Kasket, efter annoncer | 98,34 kr. | 87,08 kr. |
+| 30 dage | Produkt Mulepose, efter annoncer | −12,00 kr. | −19,82 kr. |
+| Forrige 30 dage | Reel fortjeneste | 6.552,64 kr. | 6.373,92 kr. |
+| Forrige 30 dage | Profitmargin | 26,0 % | 25,3 % |
+| Forrige 30 dage | Udgifter i alt | 18.619,36 kr. | 18.798,08 kr. |
+| Forrige 30 dage | Betalingsgebyrer | 602,36 kr. | 781,08 kr. |
+| Forrige 30 dage | Bidrag før annoncer | 11.150,64 kr. | 10.971,92 kr. |
+| Forrige 30 dage | Efter annoncer | 6.872,64 kr. | 6.693,92 kr. |
+| Forrige 30 dage | Margin før faste udgifter | 27,3 % | 26,6 % |
+| Forrige 30 dage | Ordrer med tab | 14 | 15 |
+| Forrige 30 dage | Produkt Hoodie, efter annoncer | 3.652,49 kr. | 3.596,31 kr. |
+| Forrige 30 dage | Produkt T-shirt, efter annoncer | 3.022,94 kr. | 2.952,19 kr. |
+| Forrige 30 dage | Produkt Sweatshirt, efter annoncer | 270,18 kr. | 256,41 kr. |
+| Forrige 30 dage | Produkt Strømper, efter annoncer | 45,91 kr. | 27,57 kr. |
+| Forrige 30 dage | Produkt Mulepose, efter annoncer | 12,45 kr. | 7,20 kr. |
+| Forrige 30 dage | Produkt Kasket, efter annoncer | −131,33 kr. | −145,76 kr. |
+| 7 dage | Reel fortjeneste | 1.230,03 kr. | 1.139,12 kr. |
+| 7 dage | Profitmargin | 20,4 % | 18,9 % |
+| 7 dage | Udgifter i alt | 4.459,97 kr. | 4.550,88 kr. |
+| 7 dage | Betalingsgebyrer | 147,97 kr. | 199,88 kr. |
+| 7 dage | Butikkens fragt inkl. returfragt | 876,00 kr. | 915,00 kr. |
+| 7 dage | Bidrag før annoncer | 2.227,03 kr. | 2.136,12 kr. |
+| 7 dage | Efter annoncer | 1.310,03 kr. | 1.219,12 kr. |
+| 7 dage | Margin før faste udgifter | 21,7 % | 20,2 % |
+| 7 dage | Produkt Hoodie, efter annoncer | 716,56 kr. | 649,24 kr. |
+| 7 dage | Produkt T-shirt, efter annoncer | 562,70 kr. | 548,10 kr. |
+| 7 dage | Produkt Kasket, efter annoncer | 32,62 kr. | 25,58 kr. |
+| 7 dage | Produkt Strømper, efter annoncer | 23,43 kr. | 23,41 kr. |
+| 7 dage | Produkt Mulepose, efter annoncer | 7,68 kr. | 5,76 kr. |
+| 7 dage | Produkt Sweatshirt, efter annoncer | −32,96 kr. | −32,97 kr. |
+| Forrige 7 dage | Reel fortjeneste | 1.142,61 kr. | 1.100,13 kr. |
+| Forrige 7 dage | Profitmargin | 23,0 % | 22,1 % |
+| Forrige 7 dage | Udgifter i alt | 3.830,39 kr. | 3.872,87 kr. |
+| Forrige 7 dage | Betalingsgebyrer | 119,39 kr. | 161,87 kr. |
+| Forrige 7 dage | Bidrag før annoncer | 2.272,61 kr. | 2.230,13 kr. |
+| Forrige 7 dage | Efter annoncer | 1.222,61 kr. | 1.180,13 kr. |
+| Forrige 7 dage | Margin før faste udgifter | 24,6 % | 23,7 % |
+| Forrige 7 dage | Produkt Hoodie, efter annoncer | 728,59 kr. | 702,62 kr. |
+| Forrige 7 dage | Produkt T-shirt, efter annoncer | 655,05 kr. | 645,78 kr. |
+| Forrige 7 dage | Produkt Kasket, efter annoncer | 27,62 kr. | 23,41 kr. |
+| Forrige 7 dage | Produkt Strømper, efter annoncer | −8,05 kr. | −8,07 kr. |
+| Forrige 7 dage | Produkt Mulepose, efter annoncer | −7,60 kr. | −10,61 kr. |
+| Facitugen | alle totaler | uændret | uændret |
+| 30 dage | Ændring i fortjeneste | −9,9 % | −10,6 % |
+| 30 dage | Ændring i udgifter | −17,2 % | −16,9 % |
+| 30 dage | Ændring i margin (pp) | 1,2 pp | 1,0 pp |
+| 7 dage | Ændring i fortjeneste | 7,7 % | 3,5 % |
+| 7 dage | Ændring i udgifter | 16,4 % | 17,5 % |
+| 7 dage | Ændring i margin (pp) | −2,6 pp | −3,2 pp |
+| Ordre #1056 | Fortjeneste på ordren | −12,14 kr. | −55,59 kr. |
+| Ordre #1071 | Fortjeneste på ordren | −70,51 kr. | −70,52 kr. |
+| 30 dage | Datagrundlag (faktisk / skøn / mangler) | 361 / 0 / 1 | 295 / 66 / 1 |
 
 ## Shopify-appen
 

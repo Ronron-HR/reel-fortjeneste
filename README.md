@@ -9,6 +9,7 @@ Se, hvad en webshop reelt tjener på hver ordre og hvert produkt: moms, kostpris
 1. Åbn demoen, og tryk **Se demoen** (eller **Vis rundtur**).
 2. Gå til **Ordrer**, og tryk på **#1042**.
 3. Klik på **−39,00 kr.** ved butikkens fragtomkostning, og skriv **59**. Fortjenesten går fra 129,00 til 109,00 kr. **Nulstil** går tilbage.
+4. Under **Indstillinger** kan de opdigtede omkostningsregler ændres. De udfylder kun det, data mangler, og mærkes "Skøn".
 
 ## Indhold
 
@@ -17,7 +18,7 @@ Se, hvad en webshop reelt tjener på hver ordre og hvert produkt: moms, kostpris
 | `packages/engine` | Regnemotor i TypeScript uden afhængigheder. Alle beløb er hele øre. |
 | `demo` | Statisk demo (Vite, hash-routing, Chart.js). `demo/data/facit.ts` er facitdata, `generate.ts` laver de 30 dage og `history.ts` 30 dage mere til sammenligning, alle med faste frø. Farverne er tokens øverst i `demo/src/style.css`. |
 | `shopify-app` | Embedded Shopify-app med samme regnemotor. Se [startvejledningen](shopify-app/README.md). **Shopify-installation ikke verificeret.** |
-| `tests` | Enhedstests: facit, regneregler og demobutikkens særlige tilfælde. |
+| `tests` | Enhedstests: facit, regneregler, omkostningsregler og demobutikkens særlige tilfælde. |
 | `e2e` | Playwright-brugerrejser, lokalt og mod den udgivne side. |
 
 Antagelser og tolkninger står i [ANTAGELSER.md](ANTAGELSER.md).
