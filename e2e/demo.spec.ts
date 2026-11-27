@@ -1072,6 +1072,8 @@ test('kom i gang: fremdrift følger det, man gør, og listen kan lukkes for alti
   await menu(page, 'Overblik').click();
   await expect(steps).toHaveText('1/4');
   await list.getByRole('link', { name: /Tjek dine omkostningsregler/ }).click();
+  // Siden skal være tegnet, før adressen skifter igen.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Indstillinger');
   await page.goto('./#/indstillinger?sektion=maal');
   await page.getByLabel('Fortjenestemål pr. måned (kr.)').fill('8000');
   await page.getByRole('button', { name: 'Gem mål' }).click();
