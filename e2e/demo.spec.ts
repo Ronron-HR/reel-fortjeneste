@@ -22,7 +22,14 @@ const shippingInput = (page: Page) => page.getByRole('textbox', { name: 'Prøv e
 const demoData = async (page: Page) => (await (await page.request.get('data.json')).json()) as Dataset;
 const figure = (page: Page, name: string) => page.locator(`[data-test="${name}"]`);
 const card = (page: Page, label: string) => page.locator('.kpi', { has: page.locator('dt', { hasText: label }) });
-const menu = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name });
+/** Et menupunkt. Ligger det under tandhjulet eller "Mere", åbnes menuen først. */
+const menu = (page: Page, name: string) => ({
+  async click() {
+    const direct = page.getByRole('navigation').getByRole('link', { name, exact: true }).locator('visible=true');
+    if (await direct.count() === 0) await page.locator('.gear summary, .rest summary').locator('visible=true').click();
+    await page.getByRole('link', { name, exact: true }).locator('visible=true').first().click();
+  },
+});
 const row = (page: Page, name: RegExp) => page.getByRole('row', { name });
 const details = (page: Page, name: string) => page.locator('summary', { hasText: name });
 
@@ -778,7 +785,7 @@ test('topbarens dele ligger ikke oven i hinanden', async ({ page }) => {
     await page.goto(`./${hash}`);
     await page.reload();
     await expect(page.locator('main h1, .start h1').first()).toBeVisible();
-    const boxes = await page.locator('.brand, .store summary, #period summary, .demo-mark, .skip-start, .menu-top')
+    const boxes = await page.locator('.brand, .store summary, #period summary, .demo-mark, .skip-start, .menu-top, .gear summary')
       .locator('visible=true').evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON() as DOMRect));
     for (const [i, a] of boxes.entries()) {
       expect(a.right).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -1027,4 +1034,30 @@ test('produkter viser returandel og fortjeneste efter returer', async ({ page })
   await page.goto('./#/produkt/hoodie');
   await expect(page.locator('.answer')).toContainText('returandel');
   await noHorizontalScroll(page);
+});
+
+test('navigation: fem sider øverst eller fire og "Mere"; resten ligger i en menu', async ({ page, isMobile }) => {
+  await page.goto('./#/');
+  if (isMobile) {
+    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Ordrer', 'Produkter', 'Tab-analyse']);
+    await page.locator('.menu-bottom summary').click();
+    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Rapporter', 'Indstillinger', 'Forbindelser']);
+    await noHorizontalScroll(page);
+    await page.locator('.menu-bottom .menu a', { hasText: 'Rapporter' }).click();
+  } else {
+    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Ordrer', 'Produkter', 'Tab-analyse', 'Rapporter']);
+    await page.locator('.gear summary').click();
+    await expect(page.locator('.gear .menu a')).toHaveText(['Indstillinger', 'Forbindelser']);
+    await page.keyboard.press('Escape');
+    await page.locator('.menu-top a', { hasText: 'Rapporter' }).click();
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rapporter');
+  for (const width of [320, 700, 1024, 1141, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const hash of ['#/', '#/tab', '#/rapporter', '#/ordre/1056', '#/indstillinger']) {
+      await page.goto(`./${hash}`);
+      await expect(page.locator('main h1')).toBeVisible();
+      await noHorizontalScroll(page);
+    }
+  }
 });

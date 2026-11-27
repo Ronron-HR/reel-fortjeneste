@@ -1,0 +1,45 @@
+/** Menuerne: fem sider øverst, tandhjul til det øvrige. På smalle skærme fire nederst og "Mere". */
+import { h, type Child } from './dom.ts';
+import { icon, type IconName } from './icons.ts';
+import { link } from './state.ts';
+
+export interface Page {
+  path: string;
+  label: string;
+  icon: IconName;
+}
+
+export const MAIN: Page[] = [
+  { path: '/', label: 'Overblik', icon: 'overview' },
+  { path: '/ordrer', label: 'Ordrer', icon: 'orders' },
+  { path: '/produkter', label: 'Produkter', icon: 'products' },
+  { path: '/tab', label: 'Tab-analyse', icon: 'losses' },
+  { path: '/rapporter', label: 'Rapporter', icon: 'reports' },
+];
+export const MORE: Page[] = [
+  { path: '/indstillinger', label: 'Indstillinger', icon: 'settings' },
+  { path: '/forbindelser', label: 'Forbindelser', icon: 'plug' },
+];
+const BOTTOM = 4;
+
+/** Den side i menuen, adressen hører til. */
+export const sectionOf = (section: string): string => section === '' ? '/'
+  : section === 'ordre' ? '/ordrer' : section === 'produkt' ? '/produkter' : `/${section}`;
+
+export function drawMenus(current: string, query: URLSearchParams): void {
+  const entry = (page: Page, withIcon = false) =>
+    h('a', { href: link(page.path, query), 'aria-current': page.path === current ? 'page' : undefined },
+      withIcon && icon(page.icon), h('span', {}, page.label));
+  const dropdown = (kind: string, summary: Child, label: string, pages: Page[]) =>
+    h('details', { class: `dropdown ${kind}` },
+      h('summary', { 'aria-label': label, class: pages.some((p) => p.path === current) ? 'current' : '' }, summary),
+      h('div', { class: 'menu' }, h('ul', {}, pages.map((p) => h('li', {}, entry(p, true))))));
+
+  document.querySelector('.menu-top')!.replaceChildren(...MAIN.map((p) => entry(p)));
+  document.querySelector('#tools')!.replaceChildren(
+    dropdown('gear', icon('settings'), 'Indstillinger og forbindelser', MORE));
+  const rest = [...MAIN.slice(BOTTOM), ...MORE];
+  document.querySelector('.menu-bottom')!.replaceChildren(
+    ...MAIN.slice(0, BOTTOM).map((p) => entry(p, true)),
+    dropdown('rest', [icon('more'), h('span', {}, 'Mere')], 'Mere', rest));
+}

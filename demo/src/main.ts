@@ -5,6 +5,7 @@ import { h, type Child } from './dom.ts';
 import { DATA_RANGE } from '../data/periods.ts';
 import { DEMO_RULES, withRules } from '../data/rules.ts';
 import { byCarrier } from './model.ts';
+import { drawMenus, sectionOf } from './nav.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
 import { clearScenarios, link, periodFrom, readRules, readScenario, saveRules } from './state.ts';
 import { endTour, startTour } from './tour.ts';
@@ -21,7 +22,6 @@ import { settings } from './views/settings.ts';
 import { start } from './views/start.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
-const navs = document.querySelectorAll<HTMLElement>('nav[data-menu]');
 const periodSlot = document.querySelector<HTMLElement>('#period')!;
 const banner = document.querySelector<HTMLElement>('#simulation')!;
 
@@ -68,14 +68,7 @@ function render() {
   // Uden adresse vises startsiden. Alle direkte links går uden om den.
   const landing = location.hash === '';
   document.body.classList.toggle('on-start', landing);
-  const current = section === '' ? '/' : section.startsWith('ordre') ? '/ordrer'
-    : section === 'forbindelser' ? '/forbindelser' : section === 'indstillinger' ? '/indstillinger'
-    : section === 'tab' ? '/ordrer' : '/produkter';
-  for (const nav of navs) {
-    nav.replaceChildren(...([['/', 'Overblik'], ['/ordrer', 'Ordrer'], ['/produkter', 'Produkter'], ['/forbindelser', 'Forbindelser'],
-      ['/indstillinger', 'Indstillinger']] as const)
-      .map(([target, label]) => h('a', { href: link(target, query), 'aria-current': target === current ? 'page' : undefined }, label)));
-  }
+  drawMenus(sectionOf(section), query);
   // Perioden styrer tal; startside, forbindelser og indstillinger har ingen.
   periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter'
     ? [] : [periodPicker(path, context.period, query)]));
@@ -137,7 +130,7 @@ document.querySelector('#about')?.addEventListener('click', (event) => {
 });
 
 // Topbarens menuer (butik og periode) lukkes med Escape, ved klik udenfor og efter et valg.
-const openMenus = () => [...document.querySelectorAll<HTMLDetailsElement>('.top details[open]')];
+const openMenus = () => [...document.querySelectorAll<HTMLDetailsElement>('.top details[open], .menu-bottom details[open]')];
 document.addEventListener('click', (event) => {
   const target = event.target as Element;
   for (const menu of openMenus()) if (!menu.contains(target) || target.closest('.menu a')) menu.open = false;

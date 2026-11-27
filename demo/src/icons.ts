@@ -1,13 +1,13 @@
 /** Alle ikoner kommer fra én pakke (Lucide). */
 import {
   Bell, CalendarX, Check, ChevronRight, CircleHelp, Ellipsis, FileText, Info, LayoutDashboard, Package, ReceiptText, Search,
-  Mail, Settings, TrendingDown, TriangleAlert, X, createElement,
+  Mail, Plug, Settings, TrendingDown, TriangleAlert, X, createElement,
 } from 'lucide';
 
 const ICONS = {
   loss: TriangleAlert, cost: CircleHelp, ads: CalendarX, next: ChevronRight, info: Info, close: X, bell: Bell, check: Check,
   search: Search, settings: Settings, more: Ellipsis, overview: LayoutDashboard, orders: ReceiptText, products: Package,
-  losses: TrendingDown, reports: FileText, mail: Mail,
+  losses: TrendingDown, reports: FileText, mail: Mail, plug: Plug,
 } as const;
 
 export type IconName = keyof typeof ICONS;
