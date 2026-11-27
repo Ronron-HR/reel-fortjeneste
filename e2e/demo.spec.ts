@@ -654,7 +654,7 @@ test('direkte links går uden om startsiden, også efter genindlæsning', async 
   await expect(orderResult(page)).toContainText('129,00 kr.');
 });
 
-test('rundturen fremhæver fem elementer ét ad gangen', async ({ page }) => {
+test('rundturen fremhæver seks elementer ét ad gangen', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Vis rundtur' }).click();
   const tour = page.getByRole('dialog');
@@ -662,11 +662,12 @@ test('rundturen fremhæver fem elementer ét ad gangen', async ({ page }) => {
     ['Reel fortjeneste og margin', '.kpi:nth-of-type(-n+2)'],
     ['Dag for dag', '[data-tour="graf"]'],
     ['Fra salg til fortjeneste', '[data-tour="fald"]'],
+    ['Hvorfor tab?', '[data-tour="tab"]'],
     ['Ordren der gav tab', '[data-tour="svar"]'],
     ['Prøv en anden fragtpris', '[data-tour="shipping"]'],
   ];
   for (const [i, [title, target]] of expected.entries()) {
-    await expect(tour).toContainText(`Trin ${i + 1} af 5`);
+    await expect(tour).toContainText(`Trin ${i + 1} af 6`);
     await expect(tour.getByRole('heading')).toHaveText(title);
     await expect(page.locator('.tour-spot')).toBeVisible();
     // Fremhævningen ligger om elementet, og elementet begynder på skærmen over kortet.
@@ -685,7 +686,7 @@ test('rundturen fremhæver fem elementer ét ad gangen', async ({ page }) => {
   await editShipping(page, '99');
   await expect(orderResult(page)).toContainText('Simuleret');
   await tour.getByRole('button', { name: 'Tilbage' }).click();
-  await expect(tour).toContainText('Trin 4 af 5');
+  await expect(tour).toContainText('Trin 5 af 6');
   await tour.getByRole('button', { name: 'Næste' }).click();
   await tour.getByRole('button', { name: 'Afslut' }).click();
   await expect(tour).toHaveCount(0);
@@ -1199,4 +1200,19 @@ test('avanceret: tabeller med filtre, kolonnevalg, sortering, kilder og eksport'
   await noHorizontalScroll(page);
   await page.goto('./#/ordre/1056');
   await expect(settlement(page).locator('.src').first()).toBeVisible();
+});
+
+test('startsiden viser fire funktioner med billeder og ærlig status', async ({ page }) => {
+  await page.goto('./');
+  const features = page.locator('.features li');
+  await expect(features.locator('h3')).toHaveText(['Overblik', 'Hvorfor tab', 'Månedsmål', 'Ugerapport']);
+  await expect(features.nth(1)).toContainText('planlagt i appen');
+  await expect(features.nth(3)).toContainText('Eksempel');
+  for (const image of await features.locator('img').all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth)).toBe(760);
+  }
+  await noHorizontalScroll(page);
+  await features.nth(1).getByRole('link').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tab-analyse');
 });

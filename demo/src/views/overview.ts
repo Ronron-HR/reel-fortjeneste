@@ -152,7 +152,7 @@ function goalCard(context: Context): HTMLElement {
     ] : h('p', {}, 'Du har ikke sat et mål endnu. ', h('a', { href: '#/indstillinger?sektion=maal' }, 'Sæt et månedsmål')),
     h('p', { 'data-test': 'forecast' }, tag('Skøn'), ` Med samme tempo ender ${found.month} på ca. ${formatKr(found.forecast)}`,
       target > 0 ? `, ${formatKr(Math.abs(gap))} ${gap < 0 ? 'under' : 'over'} målet.` : ''),
-    h('p', { class: 'muted' }, `Data til og med ${day(report.to)}. `,
+    h('p', { class: 'muted' }, `Data til og med ${day(report.to)} `,
       explainLink(`prognose for ${found.month}`, () => explainForecast(found, target))));
 }
 

@@ -1,4 +1,4 @@
-/** "Vis rundtur": fem trin, der fremhæver ét element ad gangen. Kan lukkes når som helst. */
+/** "Vis rundtur": ét element fremhæves ad gangen. Kan lukkes når som helst. */
 import { h } from './dom.ts';
 
 export interface TourStep {

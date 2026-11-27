@@ -18,6 +18,7 @@
     "preview": "npm run preview --workspace demo",
     "e2e": "playwright test",
     "screenshots": "node scripts/screenshots.ts",
+    "thumbnails": "node scripts/thumbnails.ts",
     "secret-scan": "bash scripts/secret-scan.sh"
   },
   "devDependencies": {

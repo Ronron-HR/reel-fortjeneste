@@ -4,7 +4,15 @@ import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
 import { explained, explainKpi } from '../explain.ts';
 import { kpis } from '../model.ts';
-import { bigMoney, rangeText, type Context } from '../ui.ts';
+import { bigMoney, rangeText, tag, type Context } from '../ui.ts';
+
+/** Billede, titel, én sætning, adresse og hvor funktionen findes i dag. */
+const FEATURES = [
+  ['overblik', 'Overblik', 'Hvad du har tilbage efter moms og alle udgifter, og om det går op eller ned.', '#/', 'I demo og app'],
+  ['hvorfor-tab', 'Hvorfor tab', 'Én sætning om, hvad der gjorde en ordre til et tab, og forslag til at gøre noget ved det.', '#/tab', 'I demo · planlagt i appen'],
+  ['maanedsmaal', 'Månedsmål', 'Sæt et mål, og se hvor måneden ender, hvis tempoet holder. Vist med et eksempel på 8.000 kr.', '#/indstillinger?sektion=maal', 'I demo · planlagt i appen'],
+  ['ugerapport', 'Ugerapport', 'Ugens tal og én anbefaling, klar til at læse på to minutter. Mailen sendes ikke endnu.', '#/rapporter', 'Eksempel · planlagt i appen'],
+] as const;
 
 export function start(context: Context, startTour: () => void): Child {
   const report = context.report(DATA_RANGE);
@@ -36,6 +44,14 @@ export function start(context: Context, startTour: () => void): Child {
     h('div', { class: 'start-actions' },
       h('a', { class: 'button primary large', href: '#/' }, 'Se demoen'),
       h('button', { type: 'button', class: 'button large', onclick: startTour }, 'Vis rundtur')),
+    h('h2', {}, 'Det kan appen'),
+    h('ul', { class: 'features' }, FEATURES.map(([image, title, text, href, status]) => h('li', { class: 'card' },
+      h('a', { href },
+        h('img', { src: `${import.meta.env.BASE_URL}thumbs/${image}.jpg`, width: '760', height: '475', loading: 'lazy', alt: `Skærmbillede fra demoen: ${title}` }),
+        h('h3', {}, title)),
+      h('p', {}, text),
+      h('p', {}, tag(status, 'tag-demo'))))),
+    h('p', { class: 'muted' }, 'Billederne viser demoen med fiktive data. Shopify-appen har overblik, ordrer og produkter, men er ikke prøvet i en rigtig butik.'),
     h('h2', {}, 'Hvorfor Reel fortjeneste'),
     h('ul', { class: 'reasons' },
       reason('Dansk moms regnet rigtigt',

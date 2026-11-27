@@ -301,6 +301,15 @@ tr.editable td { vertical-align: middle; }
 .reason h3 { margin: 0 0 8px; font-size: 15px; line-height: 24px; }
 .reason p { font-size: 14px; color: var(--text-secondary); }
 .coming { font-size: 14px; color: var(--text-secondary); }
+.features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; padding: 0; text-align: left; }
+.features li { overflow: hidden; display: flex; flex-direction: column; }
+.features a { text-decoration: none; }
+.features img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); background: var(--bg); }
+.features h3 { margin: 12px 16px 0; font-size: 15px; line-height: 24px; }
+.features a:hover h3 { text-decoration: underline; }
+.features p { margin: 4px 16px 0; font-size: 14px; color: var(--text-secondary); }
+.features p:last-child { margin: auto 16px 16px; padding-top: 8px; }
+.features .tag { margin-left: 0; }
 .coming a { color: var(--accent); font-weight: 500; white-space: nowrap; }
 
 .tag-active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
@@ -557,7 +566,7 @@ table.sources td:last-child { text-align: left; white-space: normal; }
   .compare-line > span { padding: 12px 8px; }
   .compare-line .big { font-size: 30px; line-height: 38px; }
   .start-actions > * { flex: 1 1 100%; }
-  .reasons { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .reasons, .features { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .tour-card { left: 8px; right: 8px; width: auto; bottom: calc(var(--bottom-menu) + env(safe-area-inset-bottom) + 8px); padding: 12px; font-size: 14px; }
   .cards { gap: 8px; }
   .kpi { padding: 12px; }

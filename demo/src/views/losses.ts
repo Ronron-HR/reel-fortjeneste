@@ -25,7 +25,7 @@ export function losses(context: Context): Child {
           'samlet tab', () => explainLosses(report))],
       `${rangeText(report)}. Hver ordre står ét sted: ved den post, der trak mest ned.`),
     h('div', { class: 'groups' },
-      found.groups.map((group) => card(group, report, query)),
+      found.groups.map((group, i) => card(group, report, query, i === 0)),
       found.unknown.length > 0 && unknownCard(found.unknown, report, query)),
     h('div', { class: 'insights' }, minimumCard(report)),
     found.count > 0 && h('p', {}, h('a', { href: `#/ordrer?${new URLSearchParams({ ...Object.fromEntries(query), vis: 'tab', sortering: 'fortjeneste', retning: 'op' })}` },
@@ -42,8 +42,8 @@ function orderList(orders: PeriodOrder[], query: URLSearchParams, loss: boolean)
         loss ? result(o.totals.after) : money(o.totals.heldOut))))));
 }
 
-function card(group: LossGroup, report: PeriodReport, query: URLSearchParams): HTMLElement {
-  return h('section', { class: 'card group-card', 'data-group': group.cause },
+function card(group: LossGroup, report: PeriodReport, query: URLSearchParams, first: boolean): HTMLElement {
+  return h('section', { class: 'card group-card', 'data-group': group.cause, 'data-tour': first ? 'tab' : undefined },
     h('div', { class: 'group-head' },
       h('h2', {}, CAUSE_LABEL[group.cause]),
       h('p', { class: 'group-loss' }, explained(h('span', { class: 'amount loss', 'data-test': 'group-loss' }, formatKr(group.loss)),
