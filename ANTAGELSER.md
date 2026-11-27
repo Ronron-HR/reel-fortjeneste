@@ -77,4 +77,4 @@ A11. Uden importerede annoncedata for dagen vises annoncer som "Mangler", og res
 A12. Dagens annoncer fordeles kun på betalte ordrer. Testordrer og rigtige ordrer får hver deres fordeling.
 A13. Appen viser én ordre ad gangen. Periodeoversigt og ufordelte annoncer findes kun i demoen i denne version.
 A14. En ny import erstatter tidligere beløb for samme ordre eller samme dag og kilde. En fil med fejl afvises helt.
-A15. Importerede omkostninger bliver i databasen ved afinstallation; kun sessioner slettes.
+A15. Ved afinstallation slettes adgangsnøgler straks. Al øvrig butiksdata (importerede omkostninger, gemte kostpriser) slettes, når Shopify sender `shop/redact` 48 timer efter; fristen er 30 dage. `customers/data_request` og `customers/redact` besvares med 200 uden handling, fordi appen ingen kundeoplysninger gemmer (kun ordrenummer, linje-id og butikkens egne beløb). Ugyldig signatur afvises med 401. Butikken til sletning læses fra den signerede besked. Testet lokalt med egne signaturer, ikke leveret af Shopify. Juridisk vurdering er ikke foretaget.
