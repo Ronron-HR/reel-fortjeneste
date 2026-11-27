@@ -277,6 +277,7 @@ export function dailyChart(options: {
       h('h2', {}, 'Salg og fortjeneste pr. dag', options.simulated && [' ', simTag()]),
       toggle),
     legend, plot, floorNote,
+    h('p', { class: 'muted chart-note' }, 'Faste udgifter er fordelt jævnt på periodens dage.'),
     h('div', { class: 'hidden-text' }, h('table', { 'data-test': 'daily' },
       h('caption', {}, 'Tal pr. dag'),
       h('thead', {}, h('tr', {}, ['Dato', 'Salg uden moms', 'Udgifter', 'Ikke regnet med', 'Fortjeneste', 'Margin']

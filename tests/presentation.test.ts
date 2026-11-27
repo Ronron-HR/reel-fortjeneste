@@ -6,8 +6,8 @@ import {
 import { buildFullDataset } from '../demo/data/history.ts';
 import { DATA_RANGE, FACIT_RANGE, FULL_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
 import {
-  change, dailySeries, datesIn, incompleteOrders, kpis, lossOrders, orderWaterfall, periodWaterfall, previousRange,
-  type Step,
+  change, dailySeries, datesIn, graphSeries, incompleteOrders, kpis, lossOrders, orderWaterfall, periodWaterfall,
+  previousRange, type Step,
 } from '../demo/src/model.ts';
 import { markSimulated, withCostScenario } from '../demo/src/scenario.ts';
 
@@ -152,5 +152,33 @@ describe('"Tilføj kostpris" (simulering)', () => {
     expect(after).toMatchObject({ incomplete: false, simulated: true });
     expect(after.products.find((p) => p.productId === 'sweatshirt')!.simulated).toBe(true);
     expect(before.simulated).toBe(false);
+  });
+});
+
+describe('faste udgifter i dagsgrafen', () => {
+  const share = (d: { date: string; expenses: number }) => {
+    const { totals, adsTotal } = report({ from: d.date, to: d.date });
+    return d.expenses - totals.variable - adsTotal;
+  };
+
+  it('fordeles jævnt med største rest, og summen er præcis', () => {
+    const days = graphSeries(report, FACIT_RANGE);
+    expect(days.map(share)).toEqual([1143, 1143, 1143, 1143, 1143, 1143, 1142]);
+    expect(sum(days.map((d) => d.profit))).toBe(11900);
+    expect(sum(days.map((d) => d.expenses))).toBe(66100);
+  });
+
+  it('30 dage: 320 kr. giver 10,67 kr. på de første 20 dage og 10,66 kr. på resten', () => {
+    const days = graphSeries(report, DATA_RANGE);
+    expect(days.map(share)).toEqual([...Array(20).fill(1067), ...Array(10).fill(1066)]);
+    expect(days.find((d) => d.date === '2026-11-15')!).toMatchObject({ sales: 0, margin: null, expenses: 18366, profit: -18366 });
+    const total = kpis(report(DATA_RANGE));
+    for (const key of ['sales', 'expenses', 'excluded', 'profit'] as const) expect(sum(days.map((d) => d[key]))).toBe(total[key]);
+    for (const d of days) expect(d.sales - d.expenses - d.excluded).toBe(d.profit);
+  });
+
+  it('en periode uden faste udgifter er uændret', () => {
+    const range = { from: '2026-11-03', to: '2026-11-06' };
+    expect(graphSeries(report, range)).toEqual(dailySeries(report, range));
   });
 });

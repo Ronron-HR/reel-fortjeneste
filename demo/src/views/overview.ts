@@ -3,11 +3,13 @@ import { formatKr, formatTenths, type PeriodReport, type Range } from '@reel/eng
 import { FULL_RANGE } from '../../data/periods.ts';
 import { dailyChart, sparkline, waterfallChart, type ChartMode } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
-import { change, dailySeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange } from '../model.ts';
+import {
+  change, feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange, type Day,
+} from '../model.ts';
 import { link } from '../state.ts';
 import {
   bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText,
-  result, simTag, type Context,
+  result, simTag, tag, type Context,
 } from '../ui.ts';
 
 export function overview(context: Context, startTour: () => void): Child {
@@ -17,9 +19,9 @@ export function overview(context: Context, startTour: () => void): Child {
       h('h1', {}, 'Overblik'),
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'button', onclick: startTour }, 'Vis rundtur'),
-        period.key !== 'facit' && h('a', { class: 'button primary', href: link('/', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel')),
-      period.range && h('p', { class: 'muted' }, rangeText(period.range),
-        h('span', { class: 'separator' }, ' · '), h('span', { class: 'compare' }, previousText(period.range)))),
+        period.key !== 'facit' && h('a', { class: 'button', href: link('/', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel')),
+      period.range && h('p', { class: 'muted' }, rangeText(period.range), period.key !== 'facit' && [
+        h('span', { class: 'separator' }, ' · '), h('span', { class: 'compare' }, previousText(period.range))])),
     period.range ? figures(context, period.range) : invalidPeriod(),
     period.key === 'facit' && h('p', { class: 'muted' }, 'Regneeksemplet er tre ordrer. ',
       h('a', { href: link('/ordre/1042', query) }, 'Prøv en anden fragtomkostning på #1042'), '.'),
@@ -38,7 +40,7 @@ function figures(context: Context, range: Range): Child {
   if (report.orders.length === 0 && report.adsTotal === 0 && report.fixed === 0) {
     return empty('Ingen ordrer i perioden', 'Vælg en periode mellem 24. sep. og 22. nov. 2026.');
   }
-  const days = dailySeries(context.report, range);
+  const days = graphSeries(context.report, range);
   const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
   return [
     cards(context, report, days),
@@ -50,15 +52,18 @@ function figures(context: Context, range: Range): Child {
       h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
       waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
       vatNote(report)),
+    methodFees(report),
     attention(report, query),
     fullStatement(report),
   ];
 }
 
 /** Fire nøgletal med ændring mod forrige periode og udviklingen dag for dag. */
-function cards(context: Context, report: PeriodReport, days: ReturnType<typeof dailySeries>): Child {
+function cards(context: Context, report: PeriodReport, days: Day[]): Child {
   const now = kpis(report);
-  const previous = previousRange(report, FULL_RANGE.from);
+  // Regneeksemplet sammenlignes ikke med noget; det skal kunne efterregnes for sig.
+  const compare = context.period.key !== 'facit';
+  const previous = compare ? previousRange(report, FULL_RANGE.from) : null;
   const before = previous && kpis(context.report(previous));
   const sim = report.simulated;
   const missing = report.coverage.missing;
@@ -67,7 +72,7 @@ function cards(context: Context, report: PeriodReport, days: ReturnType<typeof d
     h('div', { class: primary ? 'card kpi primary' : 'card kpi' },
       h('dt', {}, label),
       h('dd', { class: 'value', 'data-test': name }, value),
-      h('dd', { class: 'change' }, badge),
+      compare && h('dd', { class: 'change' }, badge),
       h('dd', { class: 'trend' }, trend),
       note && h('dd', { class: 'note' }, note));
 
@@ -110,6 +115,21 @@ function vatNote(report: PeriodReport): HTMLElement {
   return h('p', { class: 'muted footnote' },
     'Kunderne betalte ', h('span', { 'data-test': 'paid' }, formatKr(paidGross)), ' ',
     refunds && `${refunds} `, `${tax} ${formatKr(vat)}`);
+}
+
+/** Betalingsgebyrer pr. metode. Summen er periodens gebyrer. */
+function methodFees(report: PeriodReport): Child {
+  const rows = feesByMethod(report);
+  if (rows.length === 0) return null;
+  const line = (label: string, orders: Child, fee: Child) =>
+    h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, orders), h('td', {}, fee));
+  return h('section', { class: 'card fees' },
+    h('h2', {}, 'Gebyrer pr. betalingsmetode ', tag('Demodata')),
+    h('table', {},
+      h('thead', {}, h('tr', {}, ['Metode', 'Ordrer', 'Gebyr'].map((label) => h('th', { scope: 'col' }, label)))),
+      h('tbody', {}, rows.map((r) => line(r.method, r.orders, money(r.fee)))),
+      h('tfoot', {}, line('I alt', rows.reduce((a, r) => a + r.orders, 0), money(report.totals.paymentFee)))),
+    h('p', { class: 'muted' }, 'Betalingsmetoderne er opdigtede. Demoens gebyrsats er ens for alle metoder.'));
 }
 
 function attention(report: PeriodReport, query: URLSearchParams): Child {

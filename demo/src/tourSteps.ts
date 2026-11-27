@@ -9,7 +9,7 @@ export function tourSteps(report: PeriodReport): TourStep[] {
   return [
     {
       path: '/', target: '.kpi:nth-of-type(-n+2)', title: 'Reel fortjeneste og margin',
-      text: 'Det vigtigste først: hvad du har tilbage efter udgifterne, hvor stor en del af salget det er, og om det går op eller ned.',
+      text: 'De vigtigste nøgletal først: hvad du har tilbage, hvor stor en del af salget det er, og om det går op eller ned.',
     },
     {
       path: '/', target: '[data-tour="graf"]', title: 'Dag for dag',

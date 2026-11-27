@@ -117,16 +117,18 @@ document.querySelector('#about')?.addEventListener('click', (event) => {
   window.scrollTo(0, 0);
 });
 
-// Periodemenuen lukkes med Escape og ved klik udenfor.
-const closeMenu = (except?: Node) => {
-  const menu = periodSlot.querySelector('details');
-  if (menu && !(except && menu.contains(except))) menu.open = false;
-};
-document.addEventListener('click', (event) => closeMenu(event.target as Node));
+// Topbarens menuer (butik og periode) lukkes med Escape, ved klik udenfor og efter et valg.
+const openMenus = () => [...document.querySelectorAll<HTMLDetailsElement>('.top details[open]')];
+document.addEventListener('click', (event) => {
+  const target = event.target as Element;
+  for (const menu of openMenus()) if (!menu.contains(target) || target.closest('.menu a')) menu.open = false;
+});
 document.addEventListener('keydown', (event) => {
-  if (event.key !== 'Escape' || !periodSlot.querySelector('details[open]')) return;
-  closeMenu();
-  periodSlot.querySelector('summary')?.focus();
+  if (event.key !== 'Escape') return;
+  for (const menu of openMenus()) {
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  }
 });
 
 // Vandfaldet skifter retning mellem mobil og bred skærm.

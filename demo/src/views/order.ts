@@ -1,6 +1,7 @@
 /** Ordredetaljen: svaret først, så en afregning i tre grupper ned til "Fortjeneste på ordren". */
 import { formatKr, marginTenths, parseKr, sumTotals, type OrderResult, type Ore } from '@reel/engine';
 import { shipmentOf } from '../../data/carriers.ts';
+import { methodOf } from '../../data/payments.ts';
 import { waterfallChart } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import { orderWaterfall } from '../model.ts';
@@ -122,7 +123,7 @@ function statementRows(found: OrderResult) {
   const returned = events.slice(1).reduce((a, e) => a - e.totals.cogs, 0);
   const charge = order.shippingCharge;
   const excluded = events[0]!.lines.filter((l) => l.heldOut > 0).map((l) => l.title).join(' og ');
-  const cost = (label: string, ore: Ore | null) => row(label, ore === null ? missingTag() : minus(ore), 'part');
+  const cost = (label: Child, ore: Ore | null) => row(label, ore === null ? missingTag() : minus(ore), 'part');
 
   const before = [
     group('Kunden betalte'),
@@ -147,7 +148,7 @@ function statementRows(found: OrderResult) {
   ];
   const returns = returned > 0 ? [row('Kostpris retur (varen er på lager igen)', money(returned), 'part')] : [];
   const after = [
-    cost('Betalingsgebyr', order.costs.paymentFee.ore),
+    cost(['Betalingsgebyr', h('small', {}, `${methodOf(order)} (demodata)`)], order.costs.paymentFee.ore),
     cost('Emballage', order.costs.packaging.ore),
     cost('Pluk og pak', order.costs.pickPack.ore),
     cost('Annoncer', totals.ads),
@@ -299,6 +300,7 @@ function about(found: OrderResult, shipment: ReturnType<typeof shipmentOf>): HTM
       item('Dato', dayYear(order.date)),
       item('Varer', `${units} stk.`),
       item('Fragt til kunden', order.shippingCharge.status === 'free' ? 'Gratis' : order.shippingCharge.status === 'charged' ? 'Betalt af kunden' : 'Mangler'),
+      item('Betalingsmetode', [`${methodOf(order)} `, tag('Demodata')]),
       shipment && item('Fragtfirma', [`${shipment.carrier}, pakke ${shipment.parcel} `, tag('Demodata')]),
       missing.length > 0 && item('Mangler', missingTags(missing))));
 }

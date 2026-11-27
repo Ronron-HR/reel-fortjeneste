@@ -37,7 +37,7 @@ export function start(context: Context, startTour: () => void): Child {
       reason('Dansk moms', tag('I demo og app', 'tag-active'),
         '25 % moms trækkes fra salget, før der regnes fortjeneste. Rabatter og refusioner regnes med.'),
       reason('Lokale betalinger og fragt', tag('Planlagt', 'tag-planned'),
-        'Målet er MobilePay, Klarna, GLS, PostNord og DAO. I dag viser demoen fragtfirmaer som demodata, og ingen af dem er koblet på.'),
+        'Målet er MobilePay, Klarna, GLS, PostNord og DAO. I dag viser demoen betalingsmetode og fragtfirma som demodata, og ingen af dem er koblet på.'),
       reason('Data i EU', tag('Planlagt', 'tag-planned'),
         'Ikke opfyldt endnu: demoen ligger på GitHub Pages, og appen er ikke sat i drift. Målet er drift i EU.')),
     h('p', { class: 'muted' }, 'Demoen kræver intet login og sender ingen data nogen steder.'));

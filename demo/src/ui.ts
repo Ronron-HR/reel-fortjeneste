@@ -115,7 +115,7 @@ export function periodPicker(path: string, period: Period, query: URLSearchParam
     ?? (!period.range ? 'Egen periode'
       : period.range.from === period.range.to ? day(period.range.from) : `${day(period.range.from)} – ${day(period.range.to)}`);
 
-  return h('details', { class: 'period' },
+  return h('details', { class: 'dropdown period' },
     h('summary', { 'aria-label': `Periode: ${label}` }, label),
     h('div', { class: 'menu' },
       h('ul', {}, PERIODS.map(([key, text]) => h('li', {},

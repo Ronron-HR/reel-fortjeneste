@@ -32,9 +32,9 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 
 21. **Definitioner.** Salg uden moms = nettoomsætning efter rabat og refusion. Udgifter i alt = varekøb, fragt, gebyrer, emballage, pluk/pak, annoncer og faste udgifter. Ikke regnet med = salg med manglende omkostning. Reel fortjeneste = salg uden moms − udgifter i alt − ikke regnet med.
 22. **Profitmargin** = reel fortjeneste / salg uden moms. Ordrer og produkter bruger fortjeneste på ordren / salg uden moms. Margin-kortet viser desuden margin før faste udgifter (facitugen: 15,3 % og 25,5 %).
-23. **Sammenligning.** Forrige periode er lige så mange dage umiddelbart før. Dækker historikken ikke hele den periode, vises ingen ændring. Beløb ændres relativt til forrige tals størrelse; margin i procentpoint (pp). Pilen viser retningen, farven om den er god: faldende udgifter er grønne.
+23. **Sammenligning.** Facitperioden viser ingen ændring mod forrige periode. Ellers er forrige periode lige så mange dage umiddelbart før. Dækker historikken ikke hele den periode, vises ingen ændring. Beløb ændres relativt til forrige tals størrelse; margin i procentpoint (pp). Pilen viser retningen, farven om den er god: faldende udgifter er grønne.
 24. **Historik.** Demoen har 30 ekstra dage (24. sep. til 23. okt., ordrenumre op til #1000, egne frø, ingen refusioner). Data fra 24. okt. er bitvis uændrede, hvilket en test kontrollerer.
-25. **Graf pr. dag.** Fortjeneste pr. dag er efter faste udgifter, så mandage bærer abonnementet. I margin-visningen har margin og salg hver deres felt, så to skalaer aldrig deler akse. Dage uden salg har ingen margin.
+25. **Graf pr. dag.** Periodens faste udgifter fordeles jævnt på periodens dage med største-rest-metoden i øre (også i kurverne i nøgletallene), så ingen dag bærer et helt abonnement. Dagene summerer præcist til periodens tal. En dags tal i grafen afhænger derfor af den valgte periode. I margin-visningen har margin og salg hver deres felt, så to skalaer aldrig deler akse. Dage uden salg har ingen margin.
 26. Dage med margin under −100 % tegnes ved bunden af margin-feltet (tooltippet viser det rigtige tal). Margin-kurven i nøgletallet stopper ved −50 % og samler dage uden salg.
 27. **Vandfald.** Moms vises ikke i periodens vandfald, kun i fodnoten. Ordresidens lille vandfald går fra betalt over refusion, moms og udgifter til fortjeneste.
 28. **Fodnoten** nævner kun refusion, når der er en: "Heraf er … senere refunderet. Momsen af resten er …". Vedrører refusionen et salg fra før perioden, siger noten det og kalder beløbet "Momsen efter refusion". Den foreslåede ordlyd med momsen i hele betalingen blev ikke brugt, fordi 5.415,50 kr. er momsen efter refusionen (momsen af 27.527,50 kr. er 5.505,50 kr.).
@@ -55,7 +55,9 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 40. "Forbindelser": "Aktiv" er kun Shopify, som er bygget i appen, men ikke verificeret i en butik. Meta og Google er "Demodata". Resten er "Planlagt".
 41. **Fragtfirmaer** (GLS, PostNord, DAO) er demodata afledt af ordren: pakke S = én vare, M = flere. Priserne er opdigtede (GLS 39/45, PostNord 45/45, DAO 39/39 kr. ekskl. moms), og hver ordre får et firma, hvis pris svarer til den fragtomkostning, ordren allerede havde. Ingen beløb er ændret.
 42. Filtreres der på fragtfirma, beholder hver ordre sin andel af annoncerne. Annoncer på dage uden salg hører ikke til et firma.
-43. **Ikke bygget:** betalingsmetode med forskellige gebyrer og returfragt ved refusionen. Begge flytter 30-dagestallene og kræver godkendelse.
+43. **Betalingsmetoder** (Kort, MobilePay, Klarna) er demodata: facitordrerne er "Kort", resten fordeles efter ordrenummerets sidste ciffer. Gebyrerne er uændrede og afhænger ikke af metoden. Overblikket summerer dem pr. metode.
+44. **Ikke bygget:** gebyrsatser, der varierer med betalingsmetoden, og returfragt ved refusionen. Begge flytter de låste 30-dagestal.
+45. **Topbaren:** "Reel fortjeneste" er appnavnet. Butiksvælgeren viser den ene demobutik, Fjordlin, og at flere butikker er planlagt.
 
 ## Shopify-appen
 

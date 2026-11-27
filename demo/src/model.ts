@@ -2,10 +2,11 @@
  * Præsentationens nøgletal. Alle beløb kommer fra motorens rapport; her grupperes og sammenlignes de kun.
  */
 import {
-  marginTenths, sumTotals, type Computed, type Dataset, type Ore, type OrderResult, type PeriodOrder, type PeriodReport,
+  allocate, marginTenths, sumTotals, type Computed, type Dataset, type Ore, type OrderResult, type PeriodOrder, type PeriodReport,
   type Range,
 } from '@reel/engine';
 import { shipmentOf, type Carrier } from '../data/carriers.ts';
+import { methodOf, METHODS, type Method } from '../data/payments.ts';
 
 export interface Kpis {
   /** Salg uden moms = nettoomsætning efter rabat og refusion. */
@@ -52,8 +53,34 @@ export interface Day extends Kpis {
   date: string;
 }
 
+/** Hver dags tal, med de faste udgifter på den dag, de er dateret. */
 export const dailySeries = (report: (range: Range) => PeriodReport, range: Range): Day[] =>
   datesIn(range).map((date) => ({ date, ...kpis(report({ from: date, to: date })) }));
+
+/**
+ * Tal pr. dag til graferne. Periodens faste udgifter fordeles jævnt på dagene (største rest i øre),
+ * så ingen dag bærer et helt abonnement, og dagene stadig summerer til periodens tal.
+ */
+export function graphSeries(report: (range: Range) => PeriodReport, range: Range): Day[] {
+  const fixed = report(range).fixed;
+  const dates = datesIn(range);
+  const shares = allocate(fixed, dates.map(() => 1));
+  return dates.map((date, i) => {
+    const own = report({ from: date, to: date });
+    const day = kpis(own);
+    const moved = shares[i]! - own.fixed;
+    const profit = day.profit - moved;
+    return { date, ...day, expenses: day.expenses + moved, profit, margin: marginTenths(profit, day.sales) };
+  });
+}
+
+/** Periodens betalingsgebyrer pr. metode. Metoder uden ordrer udelades. */
+export function feesByMethod(report: PeriodReport): { method: Method; orders: number; fee: Ore }[] {
+  return METHODS.map((method) => {
+    const own = report.orders.filter((o) => methodOf(o.result.order) === method);
+    return { method, orders: own.filter((o) => o.hasSale).length, fee: own.reduce((a, o) => a + o.totals.paymentFee, 0) };
+  }).filter((row) => row.orders > 0 || row.fee !== 0);
+}
 
 export interface Step {
   key: 'start' | 'refund' | 'vat' | 'goods' | 'shipping' | 'fees' | 'ads' | 'fixed' | 'expenses' | 'excluded' | 'profit';

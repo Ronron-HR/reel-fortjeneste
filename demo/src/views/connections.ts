@@ -28,8 +28,8 @@ export const CONNECTIONS: { group: string; sources: Source[] }[] = [
   {
     group: 'Betalinger',
     sources: [
-      { name: 'Vipps MobilePay', status: 'Planlagt', note: 'Ikke koblet på.' },
-      { name: 'Klarna', status: 'Planlagt', note: 'Ikke koblet på.' },
+      { name: 'Vipps MobilePay', status: 'Planlagt', note: 'Ikke koblet på. Demoen viser MobilePay pr. ordre som opdigtede data.' },
+      { name: 'Klarna', status: 'Planlagt', note: 'Ikke koblet på. Demoen viser Klarna pr. ordre som opdigtede data.' },
     ],
   },
   {
