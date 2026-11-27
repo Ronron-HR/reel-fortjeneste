@@ -1,4 +1,4 @@
-/** Periode og søgning ligger i adressen; fragtscenariet kun i brugerens egen browser. */
+/** Periode og søgning ligger i adressen; simuleringer kun i brugerens egen browser. */
 import { isIsoDate, type Ore, type Range } from '@reel/engine';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../data/periods.ts';
 
@@ -37,33 +37,45 @@ export function link(path: string, query: URLSearchParams): string {
 }
 
 export type Scenario = Record<string, Ore>;
-const KEY = 'reel-fortjeneste:fragtscenarie';
-let memory: Scenario | null = null;
+/** Butiksfragt gemmes pr. ordre-id, tilføjet kostpris pr. linje-id. */
+export type Kind = 'fragt' | 'kostpris';
+const KEYS: Record<Kind, string> = {
+  fragt: 'reel-fortjeneste:fragtscenarie',
+  kostpris: 'reel-fortjeneste:kostprisscenarie',
+};
+const memory: Partial<Record<Kind, Scenario>> = {};
 
-export function readScenario(): Scenario {
-  if (memory) return memory;
+export function readScenario(kind: Kind): Scenario {
+  const cached = memory[kind];
+  if (cached) return cached;
+  let loaded: Scenario = {};
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    memory = Object.fromEntries(
+    const stored: unknown = JSON.parse(localStorage.getItem(KEYS[kind]) ?? '{}');
+    loaded = Object.fromEntries(
       Object.entries(stored ?? {}).filter(([, ore]) => Number.isSafeInteger(ore) && ore >= 0 && ore <= 100_000_000),
     ) as Scenario;
   } catch {
-    memory = {};
+    // Ulæselig eller blokeret lagring: start uden scenarie.
   }
-  return memory;
+  return (memory[kind] = loaded);
 }
 
-export function setScenario(orderId: string, ore: Ore | null): void {
-  const next = { ...readScenario() };
-  if (ore === null) delete next[orderId];
-  else next[orderId] = ore;
-  saveScenario(next);
+export function setScenario(kind: Kind, id: string, ore: Ore | null): void {
+  const next = { ...readScenario(kind) };
+  if (ore === null) delete next[id];
+  else next[id] = ore;
+  save(kind, next);
 }
 
-export function saveScenario(next: Scenario): void {
-  memory = next;
+export function clearScenarios(): void {
+  save('fragt', {});
+  save('kostpris', {});
+}
+
+function save(kind: Kind, next: Scenario): void {
+  memory[kind] = next;
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(KEYS[kind], JSON.stringify(next));
   } catch {
     // Uden lagring virker scenariet stadig, indtil siden lukkes.
   }

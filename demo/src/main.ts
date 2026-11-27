@@ -1,49 +1,58 @@
 import './style.css';
-import { buildReport, computeDataset, emptyDataset, formatKr, mergeImport, withShippingScenario, type Dataset } from '@reel/engine';
+import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset } from '@reel/engine';
 import { h, type Child } from './dom.ts';
-import { link, periodFrom, readScenario, saveScenario } from './state.ts';
-import { empty, simTag, type Context } from './ui.ts';
+import { markSimulated, withCostScenario } from './scenario.ts';
+import { clearScenarios, link, periodFrom, readScenario } from './state.ts';
+import { empty, periodPicker, type Context } from './ui.ts';
 import { orderDetail } from './views/order.ts';
 import { orders } from './views/orders.ts';
 import { overview } from './views/overview.ts';
 import { productDetail, products } from './views/products.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
-const nav = document.querySelector<HTMLElement>('#nav')!;
-const banner = h('div', {});
-view.before(banner);
+const navs = document.querySelectorAll<HTMLElement>('nav[data-menu]');
+const periodSlot = document.querySelector<HTMLElement>('#period')!;
+const banner = document.querySelector<HTMLElement>('#simulation')!;
 
 let source: Dataset | null = null;
 
 function contextFor(query: URLSearchParams): Context {
-  const data = withShippingScenario(source!, readScenario());
+  const data = withCostScenario(withShippingScenario(source!, readScenario('fragt')), readScenario('kostpris'));
   const computed = computeDataset(data);
-  return { data, computed, query, period: periodFrom(query), report: (range) => buildReport(computed, range, data) };
+  return {
+    data, source: source!, computed, query, period: periodFrom(query),
+    report: (range) => markSimulated(buildReport(computed, range, data)),
+  };
 }
 
 function route() {
   const [path = '', search = ''] = location.hash.slice(1).split('?');
   const [section = '', id = ''] = path.split('/').filter(Boolean);
-  return { section, id, query: new URLSearchParams(search) };
+  return { path: path || '/', section, id, query: new URLSearchParams(search) };
 }
 
+/** Så længe en simulering er gemt, siger alle sider det. */
 function drawBanner() {
-  const changes = Object.entries(readScenario()).flatMap(([orderId, ore]) => {
-    const order = source?.orders.find((o) => o.id === orderId);
-    return order ? [`#${order.number}: ${formatKr(ore)}`] : [];
-  });
-  banner.replaceChildren(...(changes.length === 0 ? [] : [h('div', { class: 'scenario-banner', role: 'status' },
-    h('p', {}, simTag(), ` Ændret butiksfragt på ${changes.join(', ')}`),
-    h('button', { type: 'button', class: 'button', onclick: () => { saveScenario({}); render(); } }, 'Nulstil scenarie'))]));
+  const [shipping, costs] = [readScenario('fragt'), readScenario('kostpris')];
+  const active = source?.orders.some((o) => o.id in shipping || o.lines.some((l) => l.id in costs));
+  banner.replaceChildren(...(active ? [h('p', { role: 'status' }, 'Simulering aktiv · ',
+    h('button', {
+      type: 'button', class: 'link',
+      onmousedown: (event: Event) => event.preventDefault(),
+      onclick: () => { clearScenarios(); render(); },
+    }, 'Nulstil'))] : []));
 }
 
 function render() {
   if (!source) return;
-  const { section, id, query } = route();
+  const { path, section, id, query } = route();
   const context = contextFor(query);
   const current = section === '' ? '/' : section.startsWith('ordre') ? '/ordrer' : '/produkter';
-  nav.replaceChildren(...([['/', 'Overblik'], ['/ordrer', 'Ordrer'], ['/produkter', 'Produkter']] as const).map(([path, label]) =>
-    h('a', { href: link(path, query), 'aria-current': path === current ? 'page' : undefined }, label)));
+  for (const nav of navs) {
+    nav.replaceChildren(...([['/', 'Overblik'], ['/ordrer', 'Ordrer'], ['/produkter', 'Produkter']] as const).map(([target, label]) =>
+      h('a', { href: link(target, query), 'aria-current': target === current ? 'page' : undefined }, label)));
+  }
+  periodSlot.replaceChildren(periodPicker(path, context.period, query));
 
   let content: Child;
   if (section === '') content = overview(context);
@@ -79,6 +88,18 @@ async function load() {
       h('button', { type: 'button', class: 'button primary', onclick: () => void load() }, 'Prøv igen')));
   }
 }
+
+// Periodemenuen lukkes med Escape og ved klik udenfor.
+const closeMenu = (except?: Node) => {
+  const menu = periodSlot.querySelector('details');
+  if (menu && !(except && menu.contains(except))) menu.open = false;
+};
+document.addEventListener('click', (event) => closeMenu(event.target as Node));
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !periodSlot.querySelector('details[open]')) return;
+  closeMenu();
+  periodSlot.querySelector('summary')?.focus();
+});
 
 let lastPath = '';
 window.addEventListener('hashchange', () => {

@@ -1,28 +1,33 @@
-/** Fælles byggeklodser: beløb, datoer, mærker og periodevælger. */
-import { formatKr, type Computed, type Dataset, type MissingPart, type Ore, type PeriodReport } from '@reel/engine';
+/** Fælles byggeklodser: beløb, datoer, mærker, periodevælger og sorterbar tabel. */
+import { formatKr, type Computed, type Dataset, type MissingPart, type Ore, type PeriodReport, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
 import { link, type Period, type PeriodKey } from './state.ts';
 
 export interface Context {
   /** Data efter evt. fragtscenarie. */
   data: Dataset;
+  /** Data uden scenarie. */
+  source: Dataset;
   computed: Computed;
   query: URLSearchParams;
   period: Period;
-  report: (range: { from: string; to: string }) => PeriodReport;
+  report: (range: Range) => PeriodReport;
 }
 
 const dayFormat = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const day = (date: string): string => dayFormat.format(new Date(`${date}T00:00:00Z`));
 export const dayYear = (date: string): string => `${day(date)} ${date.slice(0, 4)}`;
+export const rangeText = (range: Range): string =>
+  range.from === range.to ? dayYear(range.from) : `${day(range.from)} til ${dayYear(range.to)}`;
 
-export const simTag = () => h('span', { class: 'tag tag-sim' }, 'Simuleret');
+export const tag = (text: string, kind = '') => h('span', { class: `tag ${kind}`.trim() }, text);
+export const simTag = () => tag('Simuleret', 'tag-sim');
 
 export const money = (ore: Ore) => h('span', { class: 'amount' }, formatKr(ore));
 
 /** Et resultat: tab vises med minus og tekst, ikke kun farve. */
 export const result = (ore: Ore) =>
-  h('span', { class: ore < 0 ? 'amount loss' : 'amount' }, formatKr(ore), ore < 0 ? ' · tab' : '');
+  h('span', { class: 'amount' }, formatKr(ore), ore < 0 ? ' · tab' : '');
 
 /** Pakker et tal ind med "Simuleret"-markering, når scenariet påvirker det. */
 export const marked = (value: Child, simulated: boolean) =>
@@ -37,64 +42,118 @@ export const MISSING_LABEL: Record<MissingPart, string> = {
   pickPack: 'Pluk/pak mangler',
 };
 
-export const missingTags = (missing: readonly MissingPart[]) =>
-  missing.map((part) => h('span', { class: 'tag tag-missing' }, MISSING_LABEL[part]));
+export const missingTags = (missing: readonly MissingPart[]) => missing.map((part) => tag(MISSING_LABEL[part], 'tag-missing'));
 
 export const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-
-export function incompleteNotice(report: PeriodReport): Child {
-  if (!report.incomplete) return null;
-  const parts = [
-    report.coverage.missing > 0 && plural(report.coverage.missing, 'linje uden kostpris', 'linjer uden kostpris'),
-    report.ordersMissingOther > 0 && plural(report.ordersMissingOther, 'ordre med manglende data', 'ordrer med manglende data'),
-  ].filter(Boolean);
-  return h('p', { class: 'notice', role: 'note' },
-    h('strong', {}, `Ufuldstændigt: ${parts.join(' og ')}`),
-    ' Omsætningen fra disse salg er ikke regnet med som fortjeneste.');
-}
 
 export const empty = (title: string, text: string, action?: Child) =>
   h('div', { class: 'state' }, h('p', {}, h('strong', {}, title)), h('p', {}, text), action);
 
-export function periodPicker(path: string, context: Context): Child {
-  const { period, query } = context;
-  const hrefFor = (key: PeriodKey) => {
-    const next = new URLSearchParams(query);
-    next.set('periode', key);
-    if (key === 'egen') {
-      next.set('fra', period.from);
-      next.set('til', period.to);
-    } else {
-      next.delete('fra');
-      next.delete('til');
-    }
-    return link(path, next);
+export const invalidPeriod = () =>
+  h('p', { class: 'state error', role: 'alert' }, 'Ugyldig periode: fra-datoen skal være før eller samme dag som til-datoen.');
+
+/** Det, skærmen svarer på: ét stort tal eller én sætning og en forklarende linje. */
+export const answer = (headline: Child, detail?: Child) =>
+  h('div', { class: 'answer' }, h('p', { class: 'headline', 'data-answer': true }, headline), detail && h('p', { class: 'muted' }, detail));
+
+const PERIODS: [Exclude<PeriodKey, 'egen'>, string][] = [['7', '7 dage'], ['30', '30 dage'], ['facit', 'Facitperiode']];
+
+/** Én periodevælger i topbaren, som gælder alle sider. */
+export function periodPicker(path: string, period: Period, query: URLSearchParams): HTMLElement {
+  const next = (values: Record<string, string>) => {
+    const copy = new URLSearchParams(query);
+    copy.delete('fra');
+    copy.delete('til');
+    for (const [name, value] of Object.entries(values)) copy.set(name, value);
+    return link(path, copy);
   };
-  const options: [PeriodKey, string][] = [['7', '7 dage'], ['30', '30 dage'], ['facit', 'Facitperiode'], ['egen', 'Egen periode']];
+  const label = PERIODS.find(([key]) => key === period.key)?.[1]
+    ?? (!period.range ? 'Egen periode'
+      : period.range.from === period.range.to ? day(period.range.from) : `${day(period.range.from)} – ${day(period.range.to)}`);
 
-  const custom = period.key === 'egen' && h('form', {
-    class: 'custom-period',
-    onsubmit: (event: Event) => {
-      event.preventDefault();
-      const form = new FormData(event.target as HTMLFormElement);
-      const next = new URLSearchParams(query);
-      next.set('periode', 'egen');
-      next.set('fra', String(form.get('fra')));
-      next.set('til', String(form.get('til')));
-      location.hash = link(path, next);
-    },
-  },
-    h('label', {}, 'Fra', h('input', { type: 'date', name: 'fra', value: period.from, required: true })),
-    h('label', {}, 'Til', h('input', { type: 'date', name: 'til', value: period.to, required: true })),
-    h('button', { type: 'submit', class: 'button' }, 'Vis periode'),
-  );
+  return h('details', { class: 'period' },
+    h('summary', { 'aria-label': `Periode: ${label}` }, label),
+    h('div', { class: 'menu' },
+      h('ul', {}, PERIODS.map(([key, text]) => h('li', {},
+        h('a', { href: next({ periode: key }), 'aria-current': period.key === key ? 'true' : undefined }, text)))),
+      h('form', {
+        onsubmit: (event: Event) => {
+          event.preventDefault();
+          const form = new FormData(event.target as HTMLFormElement);
+          const target = next({ periode: 'egen', fra: String(form.get('fra')), til: String(form.get('til')) });
+          if (target === location.hash) (event.target as HTMLElement).closest('details')!.open = false;
+          else location.hash = target;
+        },
+      },
+        h('p', {}, h('strong', {}, 'Egen periode')),
+        h('label', {}, 'Fra', h('input', { type: 'date', name: 'fra', value: period.from, required: true })),
+        h('label', {}, 'Til', h('input', { type: 'date', name: 'til', value: period.to, required: true })),
+        h('button', { type: 'submit', class: 'button' }, 'Vis periode'))));
+}
 
-  return h('div', { class: 'period' },
-    h('div', { class: 'segments', role: 'group', 'aria-label': 'Vælg periode' },
-      options.map(([key, label]) => h('a', { href: hrefFor(key), 'aria-current': period.key === key ? 'true' : undefined }, label))),
-    custom,
-    period.range
-      ? h('p', { class: 'muted' }, `${day(period.range.from)} til ${dayYear(period.range.to)}. Demodata slutter 22. nov. 2026.`)
-      : h('p', { class: 'state error', role: 'alert' }, 'Ugyldig periode: fra-datoen skal være før eller samme dag som til-datoen.'),
-  );
+export interface Column<T> {
+  key: string;
+  label: string;
+  cell: (row: T) => Child;
+  /** null = intet sammenligneligt tal; rækken står sidst uanset retning. */
+  value: (row: T) => number | string | null;
+}
+
+export interface Sort {
+  key: string;
+  descending: boolean;
+}
+
+export function sortFrom<T>(query: URLSearchParams, columns: Column<T>[], fallback: Sort): Sort {
+  const key = query.get('sortering');
+  if (!key || !columns.some((c) => c.key === key)) return fallback;
+  return { key, descending: query.get('retning') !== 'op' };
+}
+
+/** Gemmer søgning og sortering i adressen uden en ny post i historikken. */
+export function keepInAddress(path: string, query: URLSearchParams, values: Record<string, string>): void {
+  for (const [name, value] of Object.entries(values)) {
+    if (value) query.set(name, value);
+    else query.delete(name);
+  }
+  history.replaceState(null, '', `#${path}${query.size ? `?${query}` : ''}`);
+}
+
+export function sortRows<T>(rows: T[], columns: Column<T>[], sort: Sort, tiebreak: (a: T, b: T) => number): T[] {
+  const value = columns.find((c) => c.key === sort.key)!.value;
+  return [...rows].sort((a, b) => {
+    const [x, y] = [value(a), value(b)];
+    if (x === null || y === null) return Number(x === null) - Number(y === null) || tiebreak(a, b);
+    const order = typeof x === 'string' ? x.localeCompare(String(y), 'da') : x - (y as number);
+    return (sort.descending ? -order : order) || tiebreak(a, b);
+  });
+}
+
+/** Tabel med sorterbare kolonner, hvor hele rækken er klikbar. Første celle er det rigtige link. */
+export function table<T>(options: {
+  name: string;
+  columns: Column<T>[];
+  rows: T[];
+  sort: Sort;
+  href: (row: T) => string;
+  onSort: (sort: Sort) => void;
+}): HTMLElement {
+  const { columns, sort } = options;
+  return h('table', { class: `list ${options.name}` },
+    h('thead', {}, h('tr', {}, columns.map((column) => {
+      const active = column.key === sort.key;
+      return h('th', {
+        scope: 'col', class: `c-${column.key}`,
+        'aria-sort': active ? (sort.descending ? 'descending' : 'ascending') : undefined,
+      }, h('button', {
+        type: 'button',
+        onclick: () => options.onSort({ key: column.key, descending: active ? !sort.descending : true }),
+      }, column.label));
+    }))),
+    h('tbody', {}, options.rows.map((row) => h('tr', {
+      onclick: (event: Event) => {
+        if (!(event.target as HTMLElement).closest('a') && !window.getSelection()?.toString()) location.hash = options.href(row);
+      },
+    }, columns.map((column, i) => h('td', { class: `c-${column.key}` },
+      i === 0 ? h('a', { href: options.href(row) }, column.cell(row)) : column.cell(row)))))));
 }

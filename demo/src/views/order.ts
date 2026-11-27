@@ -1,16 +1,11 @@
-/** Ordredetaljen er en afregning fra "Kunden betalte" ned til "Tilbage efter annoncer". */
-import {
-  formatKr, formatTenths, marginTenths, parseKr, sumTotals, type CostKey, type OrderResult, type Source,
-} from '@reel/engine';
+/** Ordredetaljen: svaret først, så en afregning i tre grupper ned til "Fortjeneste på ordren". */
+import { formatKr, formatTenths, marginTenths, parseKr, sumTotals, type OrderResult, type Ore } from '@reel/engine';
 import { h, type Child } from '../dom.ts';
+import { isSimulated } from '../scenario.ts';
 import { link, readScenario, setScenario } from '../state.ts';
-import { dayYear, empty, marked, missingTags, money, result, type Context } from '../ui.ts';
+import { day, dayYear, empty, marked, MISSING_LABEL, missingTags, money, result, simTag, tag, type Context } from '../ui.ts';
 
-const COST_LABEL: Record<CostKey, string> = {
-  shipping: 'Butikkens fragtomkostning', paymentFee: 'Betalingsgebyr', packaging: 'Emballage', pickPack: 'Pluk/pak',
-};
-
-/** `current` genberegner data, så scenariet slår igennem uden at tegne indtastningsfeltet om. */
+/** `current` genberegner data, så en simulering slår igennem uden at tegne indtastningsfeltet om. */
 export function orderDetail(number: string, context: Context, current: () => Context, refreshBanner: () => void): Child {
   const found = context.computed.orders.find((o) => String(o.order.number) === number);
   if (!found) {
@@ -18,134 +13,250 @@ export function orderDetail(number: string, context: Context, current: () => Con
       h('a', { class: 'button primary', href: link('/ordrer', context.query) }, 'Se alle ordrer'));
   }
   const { order } = found;
-  const body = h('div', {});
-  const draw = () => {
+  const original = context.source.orders.find((o) => o.id === order.id)!;
+  const summary = h('div', {});
+  const before = h('tbody', {});
+  const returns = h('tbody', {});
+  const after = h('tbody', {});
+  const details = h('div', {});
+  const side = h('div', { class: 'side' });
+  const changed = () => { draw(); refreshBanner(); };
+
+  const shipping = editableRow({
+    id: 'shipping', title: 'Butikkens fragtomkostning', action: 'Prøv en anden fragtomkostning',
+    label: 'Prøv en anden fragtomkostning', hint: 'Beløb ekskl. moms, fx 59', quantity: 1,
+    original: original.costs.shipping.ore,
+    read: () => readScenario('fragt')[order.id],
+    write: (ore) => setScenario('fragt', order.id, ore),
+    changed,
+  });
+  // En kostpris, der mangler i data, kan prøves af her. Kendte kostpriser vises bare.
+  const costs = original.lines.map((line) => {
+    const title = `Kostpris, ${line.title}`;
+    if (line.unitCost.ore !== null) {
+      return { lineId: line.id, editor: null, element: h('tbody', {}, row(title, minus(line.unitCost.ore * line.quantity), 'part')) };
+    }
+    const editor = editableRow({
+      id: `cost-${line.id}`, title, action: 'Tilføj kostpris', label: `Tilføj kostpris, ${line.title}`,
+      hint: 'Kostpris pr. stk. uden moms', quantity: line.quantity, original: null,
+      read: () => readScenario('kostpris')[line.id],
+      write: (ore) => setScenario('kostpris', line.id, ore),
+      changed,
+    });
+    return { lineId: line.id, editor, element: editor.element };
+  });
+
+  function draw() {
     const next = current().computed.orders.find((o) => o.order.id === order.id)!;
-    body.replaceChildren(...[statement(next), allocation(next), timeline(next)].filter((n): n is HTMLElement => !!n));
-  };
+    const rows = statementRows(next);
+    summary.replaceChildren(verdict(next));
+    before.replaceChildren(...rows.before);
+    for (const cost of costs) cost.editor?.update(next.order.lines.find((l) => l.id === cost.lineId)!.unitCost.ore);
+    returns.replaceChildren(...rows.returns);
+    shipping.update(next.order.costs.shipping.ore);
+    after.replaceChildren(...rows.after);
+    const open = details.querySelector('details')?.open ?? false;
+    details.replaceChildren(...[allocation(next, open)].filter((n): n is HTMLElement => !!n));
+    side.replaceChildren(...[timeline(next), about(next)].filter((n): n is HTMLElement => !!n));
+  }
   draw();
+
+  // Fra "Tilføj kostpris" på overblikket: åbn feltet, så snart siden er tegnet.
+  const missingCost = costs.find((c) => c.editor)?.editor;
+  if (context.query.get('tilfoej') === 'kostpris' && missingCost) requestAnimationFrame(() => missingCost.open());
 
   return [
     h('p', {}, h('a', { href: link('/ordrer', context.query) }, 'Tilbage til ordrer')),
-    h('div', { class: 'heading' }, h('h1', {}, `Ordre #${order.number}`), h('p', { class: 'muted' }, dayYear(order.date))),
-    found.missing.length > 0 && h('p', { class: 'notice' },
-      h('strong', {}, 'Ufuldstændigt. '), missingTags(found.missing),
-      ' Omsætningen fra salg med manglende omkostninger er ikke regnet med som fortjeneste.'),
-    scenarioForm(order.id, () => { draw(); refreshBanner(); }),
-    body,
+    h('h1', {}, `Ordre #${order.number} · ${day(order.date)}`),
+    summary,
+    h('div', { class: 'columns' },
+      h('div', {},
+        h('table', { class: 'statement', 'aria-label': 'Afregning' },
+          before, costs.map((c) => c.element), returns, shipping.element, after),
+        details),
+      side),
   ];
 }
 
-function scenarioForm(orderId: string, changed: () => void): Child {
-  const stored = readScenario()[orderId];
-  const hint = h('p', { class: 'muted', id: 'scenario-hint', 'aria-live': 'polite' },
-    'Skriv et beløb ekskl. moms, fx 59. Kun din egen browser husker det.');
+/** Svaret øverst. Er noget ukendt, påstås der hverken gevinst eller tab. */
+function verdict(found: OrderResult): HTMLElement {
+  const { order, events, missing } = found;
+  const totals = sumTotals(events.map((e) => e.totals));
+  const paid = `${formatKr(totals.paidGross)} kunden betalte`;
+  const refunded = totals.refundGross > 0 ? ` (${formatKr(totals.refundGross)} refunderet)` : '';
+
+  const headline = missing.length > 0 ? MISSING_LABEL[missing[0]!]
+    : `Du ${totals.after < 0 ? 'tabte' : 'tjente'} ${formatKr(Math.abs(totals.after))}`;
+  const detail = missing.length > 0
+    ? ['Uden salget, der mangler data, står ordren i ', result(totals.after), `. Beløbet er ud af ${paid}${refunded}`]
+    : [`af ${paid}${refunded} · margin ${formatTenths(marginTenths(totals.after, totals.net))}`];
+
+  return h('div', { class: 'answer', 'data-test': 'order-result' },
+    h('p', { class: 'headline', 'data-answer': true }, marked(headline, isSimulated(order) && missing.length === 0)),
+    h('p', { class: 'muted' }, detail));
+}
+
+function row(label: Child, value: Child, kind = ''): HTMLElement {
+  return h('tr', { class: kind }, h('th', { scope: 'row' }, label), h('td', {}, value));
+}
+const group = (label: string) => h('tr', { class: 'group' }, h('th', { scope: 'rowgroup', colspan: '2' }, label));
+function minus(ore: Ore): HTMLElement {
+  return money(0 - ore);
+}
+const missingTag = () => tag('Mangler', 'tag-missing');
+
+/** De rækker, der tegnes om. Kostpriser og fragt har deres egne afsnit, så indtastningen bevares. */
+function statementRows(found: OrderResult) {
+  const { order, events } = found;
+  const totals = sumTotals(events.map((e) => e.totals));
+  const sim = isSimulated(order);
+  const returned = events.slice(1).reduce((a, e) => a - e.totals.cogs, 0);
+  const charge = order.shippingCharge;
+  const excluded = events[0]!.lines.filter((l) => l.heldOut > 0).map((l) => l.title).join(' og ');
+  const cost = (label: string, ore: Ore | null) => row(label, ore === null ? missingTag() : minus(ore), 'part');
+
+  const before = [
+    group('Kunden betalte'),
+    ...order.lines.flatMap((line) => [
+      row(`${line.quantity > 1 ? `${line.quantity} × ` : ''}${line.title}`, money(line.listGross), 'part'),
+      ...(line.discountGross > 0 ? [row(`Rabat, ${line.title}`, minus(line.discountGross), 'part')] : []),
+    ]),
+    row('Fragt betalt af kunden',
+      charge.status === 'charged' ? money(charge.gross)
+        : charge.status === 'free' ? h('span', {}, money(0), h('small', {}, 'Bekræftet gratis')) : missingTag(),
+      'part'),
+    ...(totals.refundGross > 0 ? [row('Refunderet til kunden', minus(totals.refundGross), 'part')] : []),
+    row(totals.refundGross > 0 ? 'Kunden betalte efter refusion' : 'Kunden betalte', money(totals.paidGross - totals.refundGross), 'sum'),
+    group('Moms'),
+    row('Moms (25 %)', minus(totals.vat), 'part'),
+    totals.heldOut > 0
+      ? row(['Salg uden moms, der regnes med',
+        h('small', {}, `${formatKr(totals.heldOut)} fra ${excluded} er ikke med, fordi data mangler`)],
+      money(totals.net - totals.heldOut), 'sum')
+      : row('Salg uden moms', money(totals.net), 'sum'),
+    group('Udgifter'),
+  ];
+  const returns = returned > 0 ? [row('Kostpris retur (varen er på lager igen)', money(returned), 'part')] : [];
+  const after = [
+    cost('Betalingsgebyr', order.costs.paymentFee.ore),
+    cost('Emballage', order.costs.packaging.ore),
+    cost('Pluk og pak', order.costs.pickPack.ore),
+    cost('Annoncer', totals.ads),
+    row('Udgifter i alt', marked(minus(totals.variable + totals.ads), sim), 'sum'),
+    row('Fortjeneste på ordren', marked(result(totals.after), sim), 'sum total'),
+  ];
+  return { before, returns, after };
+}
+
+/** Linjen er selv indtastningsfeltet: klik på beløbet, skriv et nyt, og se svaret ændre sig. */
+function editableRow(options: {
+  id: string;
+  title: string;
+  /** Teksten på linket, der åbner feltet. */
+  action: string;
+  label: string;
+  hint: string;
+  /** Beløbet i data pr. stk. null = mangler. */
+  original: Ore | null;
+  quantity: number;
+  read: () => Ore | undefined;
+  write: (ore: Ore | null) => void;
+  changed: () => void;
+}) {
+  const { original, hint, quantity } = options;
+  const note = h('small', { id: `${options.id}-hint`, 'aria-live': 'polite' }, hint);
   const input = h('input', {
-    id: 'shipping', inputmode: 'decimal', autocomplete: 'off', 'aria-describedby': 'scenario-hint',
-    value: stored === undefined ? '' : formatKr(stored).replace(' kr.', ''),
+    id: options.id, inputmode: 'decimal', autocomplete: 'off', 'aria-describedby': `${options.id}-hint`,
+    'aria-label': options.label,
     oninput: () => {
       const ore = parseKr(input.value);
       const invalid = input.value.trim() !== '' && ore === null;
       input.setAttribute('aria-invalid', String(invalid));
-      hint.textContent = invalid
-        ? 'Skriv et beløb på 0 kr. eller mere, fx 59 eller 59,50.'
-        : 'Skriv et beløb ekskl. moms, fx 59. Kun din egen browser husker det.';
+      note.textContent = invalid ? 'Skriv et beløb på 0 kr. eller mere, fx 59 eller 59,50.' : hint;
       if (invalid) return;
-      setScenario(orderId, ore);
-      reset.disabled = ore === null;
-      changed();
+      options.write(ore === original ? null : ore);
+      options.changed();
     },
+    onkeydown: (event: Event) => {
+      const { key } = event as KeyboardEvent;
+      if (key === 'Enter' || key === 'Escape') { event.preventDefault(); close(); amount.focus(); }
+    },
+    onblur: () => { if (input.getAttribute('aria-invalid') !== 'true') close(); },
   });
-  const reset = h('button', {
-    type: 'button', class: 'button', disabled: stored === undefined,
-    onclick: () => {
-      input.value = '';
-      input.setAttribute('aria-invalid', 'false');
-      setScenario(orderId, null);
-      reset.disabled = true;
-      changed();
-    },
-  }, 'Nulstil');
-  return h('form', { class: 'scenario', onsubmit: (event: Event) => event.preventDefault() },
-    h('label', { for: 'shipping' }, 'Prøv en anden fragtomkostning'),
-    h('div', {}, input, h('span', {}, 'kr.'), reset),
-    hint);
+  const editor = h('span', { class: 'editor', hidden: true }, input, ' kr.', note);
+  const amount = h('button', { type: 'button', class: 'edit', onclick: () => open() });
+  const prompt = h('button', { type: 'button', class: 'link', onclick: () => open() }, options.action);
+  const change = h('div', { class: 'change' });
+  const element = h('tbody', {}, h('tr', { class: 'part editable' },
+    h('th', { scope: 'row' }, options.title, prompt, change),
+    h('td', {}, amount, editor)));
+
+  function open() {
+    const value = options.read() ?? original;
+    input.value = value === null ? '' : formatKr(value).replace(' kr.', '');
+    input.setAttribute('aria-invalid', 'false');
+    note.textContent = hint;
+    amount.hidden = prompt.hidden = true;
+    editor.hidden = false;
+    input.focus();
+    input.select();
+  }
+  function close() {
+    editor.hidden = true;
+    amount.hidden = false;
+    prompt.hidden = options.read() !== undefined;
+  }
+  function update(now: Ore | null) {
+    const simulated = options.read() !== undefined;
+    element.classList.toggle('simulated', simulated);
+    amount.replaceChildren(now === null ? missingTag() : minus(now * quantity));
+    amount.setAttribute('aria-label', `${options.label}. Nu ${now === null ? 'mangler beløbet' : formatKr(now * quantity)}`);
+    prompt.hidden = simulated || !editor.hidden;
+    change.replaceChildren(...(simulated && now !== null ? [
+      h('span', { class: 'amount' }, original === null ? 'Mangler' : formatKr(original).replace(' kr.', ''),
+        h('span', { class: 'arrow', 'aria-hidden': 'true' }), h('span', { class: 'hidden-text' }, ' til '),
+        formatKr(now), quantity > 1 ? ' pr. stk.' : ''),
+      simTag(),
+      h('button', {
+        type: 'button', class: 'link',
+        // mousedown: feltet må ikke nå at lukke og flytte knappen, før klikket registreres.
+        onmousedown: (event: Event) => event.preventDefault(),
+        onclick: () => {
+          options.write(null);
+          input.setAttribute('aria-invalid', 'false');
+          editor.hidden = true;
+          amount.hidden = false;
+          options.changed();
+        },
+      }, 'Nulstil'),
+    ] : []));
+  }
+  return { element, update, open };
 }
 
-function statement(found: OrderResult): HTMLElement {
-  const { order, events } = found;
-  const totals = sumTotals(events.map((e) => e.totals));
-  const sale = events[0]!.totals;
-  const refunds = events.slice(1);
-  const sim = order.costs.shipping.source === 'Simuleret';
-  const returned = refunds.reduce((a, e) => a - e.totals.cogs, 0);
-  const refundNet = refunds.reduce((a, e) => a - e.totals.net, 0);
-
-  const row = (label: string, value: Child, source: Source | 'Beregnet' | string, kind = '') =>
-    h('tr', { class: kind }, h('th', { scope: 'row' }, label, h('small', {}, `Kilde: ${source}`)), h('td', {}, value));
-  const missing = () => h('span', { class: 'tag tag-missing' }, 'Mangler');
-  const minus = (ore: number) => money(0 - ore);
-
-  const goods = order.lines.flatMap((line) => [
-    row(`${line.quantity > 1 ? `${line.quantity} × ` : ''}${line.title}${line.discountGross ? ', listepris' : ''}`,
-      money(line.listGross), order.source, 'part'),
-    line.discountGross > 0 && row(`Rabat, ${line.title}`, minus(line.discountGross), order.source, 'part'),
-  ]);
-  const charge = order.shippingCharge;
-
-  return h('section', {},
-    h('h2', {}, 'Afregning'),
-    h('table', { class: 'statement' }, h('tbody', {},
-      goods,
-      row('Kundebetalt fragt',
-        charge.status === 'charged' ? money(charge.gross)
-          : charge.status === 'free' ? h('span', {}, money(0), h('small', {}, 'Bekræftet gratis')) : missing(),
-        order.source, 'part'),
-      row('Kunden betalte', money(sale.paidGross), 'Beregnet · inkl. moms efter rabat', 'sum'),
-      row('Moms', minus(sale.vat), 'Beregnet · 25 %'),
-      refunds.length > 0 && row('Refunderet ekskl. moms', minus(refundNet), `${order.source} · se tidslinjen`),
-      row('Nettoomsætning', money(totals.net), 'Beregnet', 'sum'),
-      totals.heldOut > 0 && row('Salg med manglende omkostning, ikke regnet med', minus(totals.heldOut), 'Beregnet'),
-      order.lines.map((line) => row(`Kostpris, ${line.title}`,
-        line.unitCost.ore === null ? missing() : minus(line.unitCost.ore * line.quantity), line.unitCost.source)),
-      returned > 0 && row('Kostpris tilbageført (retur på lager)', money(returned), 'Beregnet'),
-      (Object.keys(COST_LABEL) as CostKey[]).map((key) => {
-        const cost = order.costs[key];
-        const simulated = cost.source === 'Simuleret';
-        return row(COST_LABEL[key], cost.ore === null ? missing() : marked(minus(cost.ore), simulated),
-          cost.source, simulated ? 'simulated' : '');
-      }),
-      row('Bidrag før annoncer', marked(result(totals.before), sim), 'Beregnet', 'sum'),
-      row('Annonceudgift, fordelt', minus(totals.ads), 'Demodata · dagens udgift fordelt efter nettoomsætning'),
-      h('tr', { class: 'sum total' },
-        h('th', { scope: 'row' }, 'Tilbage efter annoncer', h('small', {}, 'Kilde: Beregnet')),
-        h('td', { 'data-test': 'order-result' }, marked(result(totals.after), sim),
-          h('small', {}, marked(`Margin ${formatTenths(marginTenths(totals.after, totals.net))}`, sim)),
-          found.missing.length > 0 && h('small', {}, 'Ufuldstændigt tal'))))));
-}
-
-function allocation(found: OrderResult): HTMLElement | null {
+/** Linjefordelingen ligger et klik væk. */
+function allocation(found: OrderResult, open: boolean): HTMLElement | null {
   if (found.order.lines.length < 2) return null;
   const lines = found.events[0]!.lines;
-  const sim = found.order.costs.shipping.source === 'Simuleret';
+  const sim = isSimulated(found.order);
   const columns = [
-    ['Fragtindtægt', 'shippingIncome'], ['Omk.-pulje', 'pool'], ['Annoncer', 'ads'], ['Netto', 'net'],
-    ['Bidrag før', 'before'], ['Efter annoncer', 'after'],
+    ['Fragt fra kunden', 'shippingIncome'], ['Fælles udgifter', 'pool'], ['Annoncer', 'ads'], ['Salg uden moms', 'net'],
+    ['Før annoncer', 'before'], ['Fortjeneste', 'after'],
   ] as const;
-  const affected = new Set(['pool', 'before', 'after']);
-  const cells = (values: Record<(typeof columns)[number][1], number>) => columns.map(([label, key]) => {
+  type Key = (typeof columns)[number][1];
+  const affected = new Set<Key>(['pool', 'before', 'after']);
+  const cells = (values: Record<Key, number>) => columns.map(([label, key]) => {
     const value = key === 'before' || key === 'after' ? result(values[key]) : money(values[key]);
     return h('td', { 'data-label': label }, marked(value, sim && affected.has(key)));
   });
-  const total = Object.fromEntries(columns.map(([, key]) => [key, lines.reduce((a, l) => a + l[key], 0)])) as
-    Record<(typeof columns)[number][1], number>;
+  const total = Object.fromEntries(columns.map(([, key]) => [key, lines.reduce((a, l) => a + l[key], 0)])) as Record<Key, number>;
 
-  return h('section', {},
-    h('h2', {}, 'Fordeling på varer'),
+  return h('details', { class: 'more', open },
+    h('summary', {}, 'Se fordelingen på varer'),
     h('p', { class: 'muted' },
-      'Fragtindtægt, omkostningspulje og annoncer fordeles hver for sig efter varens salg ekskl. moms, og overskydende øre går til den største brøkdel.',
+      'Fragt fra kunden, fælles udgifter og annoncer fordeles hver for sig efter varens salg uden moms, og overskydende øre går til den største brøkdel.',
       found.events.length > 1 ? ' Tabellen viser salget før refusion.' : ''),
-    h('table', { class: 'list allocation' },
+    h('table', { class: 'allocation' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Vare'), columns.map(([label]) => h('th', { scope: 'col' }, label)))),
       h('tbody', {}, lines.map((line) => h('tr', {}, h('th', { scope: 'row' }, line.title), cells(line)))),
       h('tfoot', {}, h('tr', {}, h('th', { scope: 'row' }, 'Sum'), cells(total)))));
@@ -153,7 +264,7 @@ function allocation(found: OrderResult): HTMLElement | null {
 
 function timeline(found: OrderResult): HTMLElement | null {
   if (found.events.length < 2) return null;
-  const sim = found.order.costs.shipping.source === 'Simuleret';
+  const sim = isSimulated(found.order);
   const title = new Map(found.order.lines.map((l) => [l.id, l.title]));
   return h('section', {},
     h('h2', {}, 'Forløb'),
@@ -162,7 +273,20 @@ function timeline(found: OrderResult): HTMLElement | null {
       event.refund && h('ul', {}, event.refund.items.map((item) => h('li', {},
         `${item.lineId ? title.get(item.lineId) : 'Hele ordren'}: ${formatKr(item.amountGross)} inkl. moms. ${item.note}.`,
         item.restockedQuantity > 0 ? ' Kostpris tilbageført.' : ' Kostpris ikke tilbageført.'))),
-      h('p', {}, event.kind === 'sale' ? 'Bidrag efter annoncer: ' : 'Ændring i bidrag: ',
+      h('p', {}, event.kind === 'sale' ? 'Fortjeneste ved salget: ' : 'Ændring i fortjeneste: ',
         marked(result(event.totals.after), sim && event.kind === 'sale'))))),
-    h('p', {}, 'Hver post tæller i den periode, hvor den er dateret.'));
+    h('p', { class: 'muted' }, 'Hver post tæller i den periode, hvor den er dateret.'));
+}
+
+function about(found: OrderResult): HTMLElement {
+  const { order, missing } = found;
+  const units = order.lines.reduce((a, l) => a + l.quantity, 0);
+  const item = (label: string, value: Child) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
+  return h('section', {},
+    h('h2', {}, 'Om ordren'),
+    h('dl', { class: 'facts' },
+      item('Dato', dayYear(order.date)),
+      item('Varer', `${units} stk.`),
+      item('Fragt til kunden', order.shippingCharge.status === 'free' ? 'Gratis' : order.shippingCharge.status === 'charged' ? 'Betalt af kunden' : 'Mangler'),
+      missing.length > 0 && item('Mangler', missingTags(missing))));
 }

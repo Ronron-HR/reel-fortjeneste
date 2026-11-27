@@ -2,7 +2,7 @@
 <html lang="da">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <meta name="description" content="Demo med fiktive data: se hvad en webshop reelt tjener på hver ordre og hvert produkt." />
     <title>Reel fortjeneste · Fjordlin demobutik</title>
@@ -10,15 +10,21 @@
   </head>
   <body>
     <header class="top">
-      <p class="demo-mark">Demobutik · fiktive data</p>
       <div class="bar">
-        <p class="brand">Fjordlin <span>Reel fortjeneste</span></p>
-        <nav aria-label="Hovedmenu" id="nav"></nav>
+        <a class="brand" href="#/">Fjordlin</a>
+        <nav class="menu-top" data-menu aria-label="Hovedmenu"></nav>
+        <div id="period"></div>
+        <p class="demo-mark">Demobutik · fiktive data</p>
       </div>
+      <div id="simulation"></div>
     </header>
     <main id="view" tabindex="-1">
       <p class="state" role="status">Henter demodata…</p>
     </main>
+    <footer>
+      <p>Alle tal er fiktive demodata til og med 22. nov. 2026; moms og summer beregnes af demoen. Et tal får kun et mærke, når det er importeret, mangler eller er simuleret.</p>
+    </footer>
+    <nav class="menu-bottom" data-menu aria-label="Hovedmenu"></nav>
     <noscript><p class="state">Demoen kræver JavaScript.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>

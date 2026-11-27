@@ -1,51 +1,76 @@
-import { formatKr, type PeriodReport, type ProductRow } from '@reel/engine';
+import { formatKr, type PeriodReport, type ProductOrder, type ProductRow } from '@reel/engine';
 import { h, type Child } from '../dom.ts';
 import { link } from '../state.ts';
-import { day, empty, incompleteNotice, marked, money, periodPicker, plural, result, type Context } from '../ui.ts';
+import {
+  answer, day, empty, invalidPeriod, keepInAddress, marked, money, plural, rangeText, result, sortFrom, sortRows,
+  table, tag, type Column, type Context, type Sort,
+} from '../ui.ts';
+
+const units = (row: { units: number; returnedUnits: number }) =>
+  [h('span', { class: 'count' }, row.units), row.returnedUnits > 0 && h('small', {}, `${row.returnedUnits} retur`)];
+
+/** Sorterbar tabel, der gemmer valget i adressen. */
+function sortable<T>(
+  name: string, path: string, query: URLSearchParams, columns: Column<T>[], rows: T[], fallback: Sort,
+  href: (row: T) => string, tiebreak: (a: T, b: T) => number,
+): HTMLElement {
+  const holder = h('div', {});
+  const draw = (sort: Sort) => holder.replaceChildren(table({
+    name, columns, sort, href, rows: sortRows(rows, columns, sort, tiebreak),
+    onSort: (next) => {
+      keepInAddress(path, query, { sortering: next.key, retning: next.descending ? '' : 'op' });
+      draw(next);
+    },
+  }));
+  draw(sortFrom(query, columns, fallback));
+  return holder;
+}
 
 export function products(context: Context): Child {
   const { period } = context;
-  const report = period.range && context.report(period.range);
+  if (!period.range) return [h('h1', {}, 'Produkter'), invalidPeriod()];
+  const report = context.report(period.range);
   return [
-    h('div', { class: 'heading' }, h('h1', {}, 'Produkter')),
-    periodPicker('/produkter', context),
-    report && (report.products.length === 0
-      ? empty('Ingen salg i perioden', 'Vælg en anden periode.')
-      : [incompleteNotice(report), productTable(report, context.query)]),
+    h('h1', {}, 'Produkter'),
+    report.products.length === 0
+      ? empty('Ingen salg i perioden', 'Vælg en anden periode i toppen.')
+      : productList(report, context.query),
   ];
 }
 
-const units = (row: { units: number; returnedUnits: number }) =>
-  [String(row.units), row.returnedUnits > 0 && h('small', {}, `${row.returnedUnits} retur`)];
+function productList(report: PeriodReport, query: URLSearchParams): Child {
+  const rows = report.products;
+  const sellsMost = [...rows].sort((a, b) => b.units - a.units)[0]!;
+  const topRevenue = [...rows].sort((a, b) => b.net - a.net)[0]!;
+  const earnsMost = rows[0]!;
+  const differ = topRevenue !== earnsMost;
+  const simulated = rows.some((r) => r.simulated);
 
-const flags = (row: ProductRow) =>
-  row.incomplete && h('span', { class: 'tag tag-missing' },
-    row.linesWithoutCost > 0 ? `Kostpris mangler på ${plural(row.linesWithoutCost, 'linje', 'linjer')}` : 'Ufuldstændigt');
-
-function productTable(report: PeriodReport, query: URLSearchParams): Child {
-  const topRevenue = [...report.products].sort((a, b) => b.net - a.net)[0]!;
-  const topContribution = report.products[0]!;
-  const differ = topRevenue.productId !== topContribution.productId;
-  const total = report.products.reduce((a, p) => a + p.after, 0);
+  const columns: Column<ProductRow>[] = [
+    {
+      key: 'produkt', label: 'Produkt', value: (r) => r.title,
+      cell: (r) => [r.title,
+        differ && r === topRevenue && tag('Højeste omsætning'),
+        differ && r === earnsMost && tag('Højeste fortjeneste'),
+        r.incomplete && tag(r.linesWithoutCost > 0 ? `Kostpris mangler på ${plural(r.linesWithoutCost, 'linje', 'linjer')}` : 'Ufuldstændigt', 'tag-missing')],
+    },
+    { key: 'solgt', label: 'Solgt', value: (r) => r.units, cell: units },
+    { key: 'omsaetning', label: 'Omsætning', value: (r) => r.net, cell: (r) => money(r.net) },
+    { key: 'fortjeneste', label: 'Fortjeneste i alt', value: (r) => r.after, cell: (r) => marked(result(r.after), r.simulated) },
+    { key: 'stk', label: 'Pr. stk.', value: (r) => r.perUnit, cell: (r) => (r.perUnit === null ? '–' : marked(result(r.perUnit), r.simulated)) },
+  ];
 
   return [
-    differ && h('p', { class: 'lead' },
-      `${topRevenue.title} giver mest omsætning, men ${topContribution.title} giver det højeste bidrag efter annoncer.`),
-    h('table', { class: 'list products' },
-      h('thead', {}, h('tr', {}, ['Produkt', 'Antal solgt', 'Nettoomsætning', 'Samlet bidrag efter annoncer', 'Bidrag pr. enhed']
-        .map((label) => h('th', { scope: 'col' }, label)))),
-      h('tbody', {}, report.products.map((row) => h('tr', {},
-        h('th', { scope: 'row' }, h('a', { href: link(`/produkt/${row.productId}`, query) }, row.title),
-          differ && row === topRevenue && h('span', { class: 'tag tag-top' }, 'Højeste omsætning'),
-          differ && row === topContribution && h('span', { class: 'tag tag-top' }, 'Højeste bidrag'),
-          flags(row)),
-        h('td', { 'data-label': 'Antal solgt' }, units(row)),
-        h('td', { 'data-label': 'Nettoomsætning' }, money(row.net)),
-        h('td', { 'data-label': 'Bidrag efter annoncer' }, marked(result(row.after), row.simulated)),
-        h('td', { 'data-label': 'Bidrag pr. enhed' }, row.perUnit === null ? '–' : marked(result(row.perUnit), row.simulated)))))),
-    h('p', { class: 'muted' }, `Produkterne giver tilsammen ${formatKr(total)}`,
+    answer(sellsMost === earnsMost
+      ? `${earnsMost.title} sælger mest og tjener mest.`
+      : `${sellsMost.title} sælger mest, men ${earnsMost.title} tjener mest.`,
+    [`${earnsMost.title} tjente `, marked(result(earnsMost.after), simulated && earnsMost.simulated),
+      ` · ${sellsMost.title} solgte ${sellsMost.units} stk. · ${rangeText(report)}`]),
+    sortable('products', '/produkter', query, columns, rows, { key: 'fortjeneste', descending: true },
+      (r) => link(`/produkt/${r.productId}`, query), (a, b) => a.title.localeCompare(b.title, 'da')),
+    h('p', { class: 'muted' }, 'Omsætning er uden moms.',
       report.adsUnallocated > 0
-        ? ` Annoncer på dage uden salg (${formatKr(report.adsUnallocated)}) hører ikke til et produkt og trækkes i overblikket.`
+        ? ` Annoncer på dage uden salg (${formatKr(report.adsUnallocated)}) hører ikke til et produkt.`
         : ''),
   ];
 }
@@ -57,34 +82,37 @@ export function productDetail(id: string, context: Context): Child {
     return empty('Produktet findes ikke', 'Vælg et produkt fra listen.',
       h('a', { class: 'button primary', href: link('/produkter', query) }, 'Se alle produkter'));
   }
-  const row = period.range ? context.report(period.range).products.find((p) => p.productId === id) : undefined;
+  const report = period.range && context.report(period.range);
+  const row = report ? report.products.find((p) => p.productId === id) : undefined;
+
+  const columns: Column<ProductOrder>[] = [
+    { key: 'ordre', label: 'Ordre', value: (e) => e.order.result.order.number, cell: (e) => `#${e.order.result.order.number}` },
+    { key: 'dato', label: 'Dato', value: (e) => e.order.result.order.date, cell: (e) => day(e.order.result.order.date) },
+    { key: 'solgt', label: 'Solgt', value: (e) => e.units, cell: units },
+    { key: 'omsaetning', label: 'Omsætning', value: (e) => e.net, cell: (e) => money(e.net) },
+    {
+      key: 'fortjeneste', label: 'Fortjeneste', value: (e) => (e.incomplete ? null : e.after),
+      cell: (e) => [marked(result(e.after), e.order.simulated), e.incomplete && h('small', {}, 'Ufuldstændigt')],
+    },
+  ];
+
   return [
     h('p', {}, h('a', { href: link('/produkter', query) }, 'Tilbage til produkter')),
-    h('div', { class: 'heading' }, h('h1', {}, known.title)),
-    periodPicker(`/produkt/${encodeURIComponent(id)}`, context),
-    period.range && !row && empty('Ingen salg i perioden', 'Vælg en anden periode.'),
-    row && [
-      h('dl', { class: 'kpis' }, ([
-        ['Samlet bidrag efter annoncer', marked(result(row.after), row.simulated)],
-        ['Antal solgt', units(row)],
-        ['Nettoomsætning', money(row.net)],
-        ['Bidrag pr. enhed', row.perUnit === null ? '–' : marked(result(row.perUnit), row.simulated)],
-      ] as [string, Child][]).map(([label, value]) => h('div', { class: 'kpi' }, h('dt', {}, label), h('dd', {}, value)))),
-      flags(row) && h('p', { class: 'notice' }, flags(row), ' Salget uden kostpris er ikke regnet med som fortjeneste.'),
-      h('h2', {}, 'Ordrerne bag tallene'),
-      h('table', { class: 'list' },
-        h('thead', {}, h('tr', {}, ['Ordre', 'Dato', 'Antal', 'Nettoomsætning', 'Bidrag efter annoncer']
-          .map((label) => h('th', { scope: 'col' }, label)))),
-        h('tbody', {}, [...row.orders].sort((a, b) => a.after - b.after).map((entry) => {
-          const { order } = entry.order.result;
-          return h('tr', {},
-            h('td', {}, h('a', { href: link(`/ordre/${order.number}`, query) }, `#${order.number}`)),
-            h('td', {}, day(order.date)),
-            h('td', { 'data-label': 'Antal' }, units(entry)),
-            h('td', { 'data-label': 'Netto' }, money(entry.net)),
-            h('td', { 'data-label': 'Efter annoncer' }, marked(result(entry.after), entry.order.simulated),
-              entry.incomplete && h('small', {}, 'Ufuldstændigt')));
-        }))),
+    h('h1', {}, known.title),
+    !report && invalidPeriod(),
+    report && !row && empty('Ingen salg i perioden', 'Vælg en anden periode i toppen.'),
+    report && row && [
+      answer([`${row.title} ${row.after < 0 ? 'tabte' : 'tjente'} `, marked(formatKr(Math.abs(row.after)), row.simulated)], [
+        `${row.units} solgt${row.returnedUnits ? ` (${row.returnedUnits} retur)` : ''} · omsætning ${formatKr(row.net)}`,
+        row.perUnit === null ? '' : ` · ${formatKr(row.perUnit)} pr. stk.`, ` · ${rangeText(report)}`,
+      ]),
+      row.incomplete && h('p', { class: 'muted' },
+        tag(row.linesWithoutCost > 0 ? `Kostpris mangler på ${plural(row.linesWithoutCost, 'linje', 'linjer')}` : 'Ufuldstændigt', 'tag-missing'),
+        ' Salget uden kostpris er ikke regnet med som fortjeneste.'),
+      h('h2', {}, 'Ordrerne bag tallet'),
+      sortable('product-orders', `/produkt/${encodeURIComponent(id)}`, query, columns, row.orders, { key: 'dato', descending: true },
+        (e) => link(`/ordre/${e.order.result.order.number}`, query),
+        (a, b) => b.order.result.order.number - a.order.result.order.number),
       h('p', { class: 'muted' }, 'Kun varens egen andel af hver ordre er talt med.'),
     ],
   ];
