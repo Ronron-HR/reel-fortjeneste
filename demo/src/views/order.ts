@@ -290,7 +290,7 @@ function timeline(found: OrderResult): HTMLElement | null {
       event.refund && h('ul', {}, event.refund.items.map((item) => h('li', {},
         `${item.lineId ? title.get(item.lineId) : 'Hele ordren'}: ${formatKr(item.amountGross)} inkl. moms. ${item.note}.`,
         item.restockedQuantity > 0 ? ' Kostpris tilbageført.' : ' Kostpris ikke tilbageført.'))),
-      event.refund?.returnShipping && h('p', {}, `Returfragt: ${formatKr(event.refund.returnShipping.ore)}.`),
+      event.refund?.returnShipping && h('p', {}, `Returfragt: ${formatKr(event.refund.returnShipping.ore)}`),
       h('p', {}, event.kind === 'sale' ? 'Fortjeneste ved salget: ' : 'Ændring i fortjeneste: ',
         marked(result(event.totals.after), sim && event.kind === 'sale'))))),
     h('p', { class: 'muted' }, 'Hver post tæller i den periode, hvor den er dateret.'));

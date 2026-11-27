@@ -120,7 +120,11 @@ export function OverviewView({ overview }: { overview: Overview }) {
           <>
             <s-paragraph>{ads.text}</s-paragraph>
             <s-paragraph>
-              <s-text color="subdued">Alt salg uden moms tæller, også salg der ikke kom fra annoncer. Før faste udgifter.</s-text>
+              <s-text color="subdued">
+                Alt salg uden moms tæller med, også salg uden om annoncerne. Før faste udgifter.
+                {ads.breakEven !== null && t.heldOut > 0
+                  ? ` Grænsen er sat forsigtigt: salg for ${money(t.heldOut)} uden kendte omkostninger giver intet bidrag.` : ""}
+              </s-text>
             </s-paragraph>
           </>
         )}

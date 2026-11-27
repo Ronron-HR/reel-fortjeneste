@@ -884,6 +884,8 @@ test('indstillinger: en regel udfylder kun det, data mangler, og kan nulstilles'
   await expect(page.locator('[data-test="quality"]')).toContainText('45 skøn, 22 mangler');
   await menu(page, 'Overblik').click();
   await expect(page.locator('[data-test="fee-insight"]')).toContainText('ingen ordrer betalt med MobilePay med kendt gebyr');
+  await expect(page.getByText('Ufuldstændigt: data mangler på 22 ordrer')).toBeVisible();
+  await expect(page.locator('[data-test="ads-efficiency"]')).toContainText('Hvor grænsen går, kan ikke afgøres');
   await page.goto('./#/?periode=facit');
   await expect(afterFixed(page)).toHaveText('119,00 kr.');
   await menu(page, 'Indstillinger').click();

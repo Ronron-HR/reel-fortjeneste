@@ -192,6 +192,24 @@ describe('annoncenøgletal', () => {
   });
 });
 
+describe('annoncenøgletal med manglende data', () => {
+  const of = (ads: number, before: number, heldOut: number) =>
+    adEfficiency({ totals: { ...zeroTotals(), net: 100000, before, heldOut }, adsTotal: ads });
+
+  it('kan det udeladte salg vende konklusionen, påstås der hverken gevinst eller tab', () => {
+    expect(of(20000, -5000, 60000)).toMatchObject({
+      mer: 500, breakEven: null, verdict: 'unknown',
+      text: 'Dine annoncer giver 5,00 kr. i salg pr. krone. Hvor grænsen går, kan ikke afgøres, fordi salg for 600,00 kr. mangler omkostninger.',
+    });
+    expect(of(0, -5000, 60000).text).toContain('Ingen annonceudgift i perioden. Hvor grænsen går, kan ikke afgøres');
+  });
+
+  it('holder konklusionen alligevel, vises grænsen', () => {
+    expect(of(20000, 30000, 60000).verdict).toBe('over');
+    expect(of(90000, 10000, 60000).verdict).toBe('under');
+  });
+});
+
 describe('gebyr pr. metode', () => {
   const entries = (method: string, ...fees: number[]) => fees.map((fee) => ({ method, fee }));
 

@@ -31,8 +31,14 @@ export function adEfficiency(report: Pick<PeriodReport, 'totals' | 'adsTotal'>):
     };
   }
   const mer = ads > 0 ? ratio(sales, ads) : null;
-  const breakEven = contribution > 0 ? ratio(sales, contribution) : null;
   const gives = mer === null ? null : `Dine annoncer giver ${formatKr(mer)} i salg pr. krone.`;
+  // Salg uden kendte omkostninger giver intet bidrag. Kan det alene vende konklusionen, siges der ingenting.
+  const { heldOut } = report.totals;
+  if (heldOut > 0 && contribution <= ads && contribution + heldOut > ads) {
+    const open = `Hvor grænsen går, kan ikke afgøres, fordi salg for ${formatKr(heldOut)} mangler omkostninger.`;
+    return { ...base, mer, breakEven: null, verdict: 'unknown', text: `${gives ?? 'Ingen annonceudgift i perioden.'} ${open}` };
+  }
+  const breakEven = contribution > 0 ? ratio(sales, contribution) : null;
   if (breakEven === null) {
     const none = 'Salget giver intet bidrag før annoncer, så annoncer kan ikke tjene sig hjem på disse tal.';
     return { ...base, mer, breakEven, verdict: ads > 0 ? 'under' : 'unknown', text: gives ? `${gives} ${none}` : `Ingen annonceudgift i perioden. ${none}` };

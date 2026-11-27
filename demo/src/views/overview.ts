@@ -83,10 +83,12 @@ function cards(context: Context, report: PeriodReport, days: Day[]): Child {
       card('after-fixed', 'Reel fortjeneste', marked(bigMoney(now.profit, false), sim),
         changeBadge(before ? change(now.profit, before.profit) : null, { goodWhenUp: true }),
         sparkline(days.map((d) => d.profit), 'profit'),
-        report.incomplete && (missing > 0 ? `Ufuldstændigt: ${plural(missing, 'linje', 'linjer')} uden kostpris` : 'Ufuldstændigt: der mangler data'),
+        report.incomplete && (missing > 0 && report.ordersMissingOther === 0
+          ? `Ufuldstændigt: ${plural(missing, 'linje', 'linjer')} uden kostpris`
+          : `Ufuldstændigt: data mangler på ${plural(incompleteOrders(report).length, 'ordre', 'ordrer')}`),
         true,
         report.estimatedCosts > 0 && h('dd', { class: 'note', 'data-test': 'estimated' },
-          tag('Skøn'), ` ${formatKr(report.estimatedCosts)} af udgifterne`)),
+          `Skøn i udgifterne: ${formatKr(report.estimatedCosts)}`)),
       card('margin', 'Profitmargin', marked(marginValue(now.margin), sim),
         changeBadge(before && now.margin !== null && before.margin !== null ? now.margin - before.margin : null,
           { goodWhenUp: true, points: true }),
@@ -134,8 +136,9 @@ function adsCard(report: PeriodReport): Child {
     h('h2', {}, 'Annoncer', report.simulated && [' ', simTag()]),
     h('p', { class: 'headline' }, ads.text),
     verdict && h('p', { class: `verdict ${ads.verdict}` }, verdict),
-    h('p', { class: 'muted' }, 'Alt salg uden moms tæller, også salg der ikke kom fra annoncer. Grænsen er før faste udgifter',
-      report.totals.heldOut > 0 ? '; salg uden kostpris tæller i salget, men ikke i bidraget.' : '.'));
+    h('p', { class: 'muted' }, 'Alt salg uden moms tæller med, også salg uden om annoncerne. Før faste udgifter.',
+      ads.breakEven !== null && report.totals.heldOut > 0 &&
+        ` Grænsen er sat forsigtigt: salg for ${formatKr(report.totals.heldOut)} uden kendte omkostninger giver intet bidrag.`));
 }
 
 /** Én sætning om forskellen i gebyr. Vises kun, når perioden har skønnede gebyrer. */
@@ -148,9 +151,10 @@ function feeCard(report: PeriodReport): Child {
   return h('section', { class: 'card insight', 'data-test': 'fee-insight' },
     h('h2', {}, 'Betalingsgebyrer'),
     h('p', { class: 'headline' }, found.text),
-    found.difference !== null && h('p', {}, `Gennemsnit af ${found.count} MobilePay- og ${found.referenceCount} kortordrer.`),
-    h('p', { class: 'muted' }, tag(readRules() ? 'Dine satser' : 'Opdigtede satser', 'tag-demo'), ' Gebyrerne er skøn. ',
-      h('a', { href: '#/indstillinger' }, 'Se satserne')));
+    found.difference !== null && h('p', { class: 'muted' },
+      `Gennemsnit af ${found.count} MobilePay- og ${found.referenceCount} kortordrer.`),
+    h('p', { class: 'muted' }, tag(readRules() ? 'Dine satser' : 'Opdigtede satser', 'tag-demo'), ' Gebyrerne er skøn.'),
+    h('a', { class: 'more-link', href: '#/indstillinger' }, 'Se satserne'));
 }
 
 function attention(report: PeriodReport, query: URLSearchParams): Child {
@@ -251,6 +255,6 @@ function dataCard(report: PeriodReport): Child {
       h('li', {}, h('span', { class: `dot ${kind}`, 'aria-hidden': 'true' }), `${label} ${count}`))),
     h('p', { class: 'muted' },
       'Omkostningsbeløb i periodens salg. ',
-      coverage.missing > 0 && `${coverage.lines - coverage.missing} af ${coverage.lines} ordrelinjer har kostpris. `,
-      h('a', { href: '#/indstillinger' }, 'Se omkostningsreglerne')));
+      coverage.missing > 0 && `${coverage.lines - coverage.missing} af ${coverage.lines} ordrelinjer har kostpris.`),
+    h('a', { class: 'more-link', href: '#/indstillinger' }, 'Se omkostningsreglerne'));
 }
