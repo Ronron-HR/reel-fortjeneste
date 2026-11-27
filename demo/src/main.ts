@@ -7,7 +7,7 @@ import { DEMO_RULES, withRules } from '../data/rules.ts';
 import { byCarrier } from './model.ts';
 import { drawMenus, sectionOf } from './nav.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
-import { clearScenarios, periodFrom, readRules, readScenario, saveRules } from './state.ts';
+import { clearScenarios, periodFrom, readRules, readScenario, saveRules, tick } from './state.ts';
 import { endTour, startTour } from './tour.ts';
 import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
@@ -68,6 +68,9 @@ function render() {
   // Uden adresse vises startsiden. Alle direkte links går uden om den.
   const landing = location.hash === '';
   document.body.classList.toggle('on-start', landing);
+  // Kom-i-gang-listen krydser af, når siden er set.
+  if (section === 'tab') tick({ tab: true });
+  if (section === 'indstillinger' && query.get('sektion') === 'regler') tick({ rules: true });
   drawMenus(sectionOf(section), query);
   // Perioden styrer tal; startside, forbindelser og indstillinger har ingen.
   periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter'

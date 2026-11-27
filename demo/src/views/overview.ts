@@ -13,6 +13,7 @@ import {
   change, feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange, type Day,
 } from '../model.ts';
 import { goal, link, readRules, warningRules } from '../state.ts';
+import { checklistCard } from './checklist.ts';
 import {
   bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText,
   result, simTag, tag, type Context,
@@ -50,6 +51,7 @@ function figures(context: Context, range: Range): Child {
   const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
   return [
     cards(context, report, days),
+    checklistCard(() => document.querySelector<HTMLElement>('main h1')?.focus()),
     goalCard(context),
     dailyChart({
       days, mode, simulated: report.simulated,

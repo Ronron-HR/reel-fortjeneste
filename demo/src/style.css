@@ -416,6 +416,18 @@ tr.editable td { vertical-align: middle; }
 .advice-card { padding: 12px 16px; font-size: 15px; }
 .advice-card .tag { margin: 0 4px 0 0; }
 
+/* Kom i gang */
+.checklist > * + * { margin-top: 8px; }
+.checklist h2 { margin: 0; }
+.count-of { margin-left: 4px; font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.checklist ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; list-style: none; padding: 0; }
+.checklist li { border-top: 1px solid var(--line); }
+.checklist a { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; font-weight: 500; text-decoration: none; }
+.checklist a:hover span:nth-child(2) { text-decoration: underline; }
+.checklist .box { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; border: 1px solid var(--sales-bar); border-radius: 999px; }
+.checklist .done .box { background: var(--positive); border-color: var(--positive); color: var(--on-accent); }
+.checklist .done a { color: var(--text-secondary); }
+
 /* Indstillinger */
 .quality-line .tag { margin-left: 0; }
 .quality-line { font-size: 14px; color: var(--text-secondary); margin: 12px 0 16px; }
@@ -452,7 +464,7 @@ tr.editable td { vertical-align: middle; }
   .summary { padding: 16px; }
   .connections, .rule-groups { columns: 1; }
   .groups { grid-template-columns: minmax(0, 1fr); }
-  .insights { grid-template-columns: minmax(0, 1fr); }
+  .insights, .checklist ol { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

@@ -151,3 +151,15 @@ export const warningRules = saved<WarningRules>('advarsler', DEFAULT_WARNINGS, (
     const rule = (v as Record<string, { on?: unknown; limit?: unknown }>)[k];
     return typeof rule?.on === 'boolean' && Number.isSafeInteger(rule.limit) && (rule.limit as number) >= 0;
   }));
+
+export interface Checklist {
+  closed: boolean;
+  /** Set via tjeklistens link eller ved at gemme regler. */
+  rules: boolean;
+  tab: boolean;
+}
+
+export const checklist = saved<Checklist>('komigang', { closed: false, rules: false, tab: false }, (v): v is Checklist =>
+  typeof v === 'object' && v !== null && (['closed', 'rules', 'tab'] as const).every((k) => typeof (v as Checklist)[k] === 'boolean'));
+
+export const tick = (change: Partial<Checklist>): void => checklist.write({ ...checklist.read(), ...change });

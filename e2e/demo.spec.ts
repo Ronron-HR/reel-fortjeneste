@@ -1061,3 +1061,26 @@ test('navigation: fem sider øverst eller fire og "Mere"; resten ligger i en men
     }
   }
 });
+
+test('kom i gang: fremdrift følger det, man gør, og listen kan lukkes for altid', async ({ page }) => {
+  await page.goto('./#/');
+  const list = page.getByRole('region', { name: 'Kom i gang' });
+  const steps = list.locator('[data-test="steps"]');
+  await expect(steps).toHaveText('0/4');
+  await list.getByRole('link', { name: /Se hvorfor ordrer giver tab/ }).click();
+  await menu(page, 'Overblik').click();
+  await expect(steps).toHaveText('1/4');
+  await list.getByRole('link', { name: /Tjek dine omkostningsregler/ }).click();
+  await page.goto('./#/indstillinger?sektion=maal');
+  await page.getByLabel('Fortjenestemål pr. måned (kr.)').fill('8000');
+  await page.getByRole('button', { name: 'Gem mål' }).click();
+  await page.getByLabel('Kostpris mangler på mindst').check();
+  await page.getByRole('button', { name: 'Gem advarsler' }).click();
+  await menu(page, 'Overblik').click();
+  await expect(steps).toHaveText('4/4');
+  await list.getByRole('button', { name: 'Luk kom i gang' }).click();
+  await expect(list).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.kpi')).toHaveCount(4);
+  await expect(list).toHaveCount(0);
+});

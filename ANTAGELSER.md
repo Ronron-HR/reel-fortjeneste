@@ -79,6 +79,7 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 60. **Advarsler** vurderes på den valgte periodes tal og vises kun i demoen; intet sendes. Margin: periodens profitmargin under grænsen. Tab: ordrer, hvis tab i perioden er større end grænsen. Annoncer: kun når perioden ligger under grænsen i punkt 51-53 (grænsen beregnes og kan ikke sættes). Kostpris: mindst så mange varelinjer uden kostpris. Datoen er den seneste datadag bag advarslen (margin og annoncer: periodens seneste dag med data). Alle er slået fra fra start.
 61. **Ugerapport:** de seneste 7 datadage (16.-22. nov.) mod de 7 før. Bedste og dårligste produkt er højeste og laveste fortjeneste efter returer i ugen. Anbefalingen er forslaget til ugens største tabsgruppe; uden tab: manglende data, ellers en neutral besked. Intet sendes.
 62. **Returandel** = varer retur på salgbart lager (uanset dato) delt med solgte varer i periodens salg. Kompensationer og returer, der ikke lægges på lager, tæller ikke. Sætningen om høj returandel vises først ved mindst 10 solgte, mindst 2 returer og mindst 10 %. "Fortjeneste efter returer" er produktets fortjeneste med periodens refusioner trukket fra.
+63. **Kom i gang:** reglerne krydses af, når afsnittet åbnes fra listen, eller reglerne gemmes; målet, når der er et mål; tab, når tab-analysen er set; advarsler, når mindst én er slået til. Alt gemmes kun i browseren.
 
 ## Ændrede 30-dagestal (punkt 48 og 49)
 

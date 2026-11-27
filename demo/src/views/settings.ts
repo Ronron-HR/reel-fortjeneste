@@ -8,7 +8,7 @@ import { h, type Child } from '../dom.ts';
 import { explainLink, explainQuality } from '../explain.ts';
 import { adEfficiency, formatKr, formatTenths, parseKr } from '@reel/engine';
 import { WARNING_KEYS, type WarningKey, type WarningRules } from '../analysis.ts';
-import { goal, readRules, saveRules, warningRules } from '../state.ts';
+import { goal, readRules, saveRules, tick, warningRules } from '../state.ts';
 import { answer, plural, rangeText, tag, type Context } from '../ui.ts';
 
 /** Antal ordrer i demodata, hvor en regel i gruppen har noget at udfylde. */
@@ -77,6 +77,7 @@ export function settings(context: Context, changed: () => void): Child {
         return;
       }
       saveRules(parsed.rules);
+      tick({ rules: true });
       changed();
     },
   },
