@@ -139,15 +139,16 @@ test('søgning med og uden #, tomt resultat og ryd søgning', async ({ page }) =
 
 test('sortering efter lavest bidrag og tilbage-navigation', async ({ page }) => {
   await page.goto('#/ordrer?periode=facit');
-  const numbers = () => page.locator('tbody tr td:first-child').allInnerTexts();
-  expect(await numbers()).toEqual(['#1041', '#1043', '#1042']);
+  // toHaveText venter på, at listen er tegnet.
+  const numbers = page.locator('tbody tr td:first-child');
+  await expect(numbers).toHaveText(['#1041', '#1043', '#1042']);
   await page.getByLabel('Sortering').selectOption('hoejest');
-  expect(await numbers()).toEqual(['#1042', '#1043', '#1041']);
+  await expect(numbers).toHaveText(['#1042', '#1043', '#1041']);
   await page.getByRole('link', { name: '#1043' }).click();
   await expect(page.getByRole('heading', { name: 'Ordre #1043' })).toBeVisible();
   await page.goBack();
   await expect(page.getByLabel('Sortering')).toHaveValue('hoejest');
-  expect(await numbers()).toEqual(['#1042', '#1043', '#1041']);
+  await expect(numbers).toHaveText(['#1042', '#1043', '#1041']);
 });
 
 test('periodeskift opdaterer hele visningen, også egen og ugyldig periode', async ({ page }) => {

@@ -12,7 +12,7 @@
   "scripts": {
     "data": "node scripts/build-data.ts",
     "dev": "npm run data && npm run dev --workspace demo",
-    "test": "vitest run",
+    "test": "vitest run --dir tests",
     "typecheck": "tsc --noEmit",
     "build": "npm run data && npm run build --workspace demo",
     "preview": "npm run preview --workspace demo",
