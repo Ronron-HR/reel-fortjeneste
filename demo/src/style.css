@@ -334,6 +334,26 @@ tr.editable td { vertical-align: middle; }
 .estimate { background: var(--sales-bar); }
 .missing { background: var(--cost-shipping); }
 
+/* Tab-analyse */
+.groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.group-card { display: flex; flex-direction: column; gap: 8px; }
+.group-card > * + * { margin-top: 0; }
+.group-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.group-head h2 { margin: 0; }
+.group-head .tag { margin: 0; }
+.group-loss { font-size: 20px; font-weight: 600; }
+.group-loss .amount + * { font-size: 14px; }
+.share-bar { height: 6px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.share-bar span { display: block; height: 100%; background: var(--negative); }
+.advice { font-size: 15px; line-height: 22px; }
+.advice .tag { margin: 0 4px 0 0; }
+.tag-advice { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.orders-in-group summary { cursor: pointer; font-size: 14px; font-weight: 500; color: var(--accent); min-height: 32px; display: flex; align-items: center; }
+.orders-in-group ul { list-style: none; padding: 0; margin-top: 4px; }
+.orders-in-group li + li { border-top: 1px solid var(--line); }
+.orders-in-group a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; text-decoration: none; }
+.orders-in-group a:hover span:first-child { text-decoration: underline; }
+
 /* Indstillinger */
 .quality-line .tag { margin-left: 0; }
 .quality-line { font-size: 14px; color: var(--text-secondary); margin: 12px 0 16px; }
@@ -369,6 +389,7 @@ tr.editable td { vertical-align: middle; }
   .columns, .summary { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .summary { padding: 16px; }
   .connections, .rule-groups { columns: 1; }
+  .groups { grid-template-columns: minmax(0, 1fr); }
   .insights { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

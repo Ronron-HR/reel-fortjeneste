@@ -11,6 +11,7 @@ import { endTour, startTour } from './tour.ts';
 import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
 import { connections } from './views/connections.ts';
+import { losses } from './views/losses.ts';
 import { orderDetail } from './views/order.ts';
 import { orders } from './views/orders.ts';
 import { overview } from './views/overview.ts';
@@ -67,7 +68,8 @@ function render() {
   const landing = location.hash === '';
   document.body.classList.toggle('on-start', landing);
   const current = section === '' ? '/' : section.startsWith('ordre') ? '/ordrer'
-    : section === 'forbindelser' ? '/forbindelser' : section === 'indstillinger' ? '/indstillinger' : '/produkter';
+    : section === 'forbindelser' ? '/forbindelser' : section === 'indstillinger' ? '/indstillinger'
+    : section === 'tab' ? '/ordrer' : '/produkter';
   for (const nav of navs) {
     nav.replaceChildren(...([['/', 'Overblik'], ['/ordrer', 'Ordrer'], ['/produkter', 'Produkter'], ['/forbindelser', 'Forbindelser'],
       ['/indstillinger', 'Indstillinger']] as const)
@@ -87,6 +89,7 @@ function render() {
   else if (section === 'forbindelser') content = connections();
   else if (section === 'indstillinger') content = settings(context, render);
   else if (section === 'ordrer' && !id) content = orders(context);
+  else if (section === 'tab' && !id) content = losses(context);
   else if (section === 'ordre') content = orderDetail(id, context, () => contextFor(query), drawBanner);
   else if (section === 'produkter' && !id) content = products(context);
   else if (section === 'produkt') content = productDetail(decodeURIComponentSafe(id), context);

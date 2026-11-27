@@ -431,8 +431,11 @@ test('"Kræver din opmærksomhed" linker til de relevante ordrer', async ({ page
   await page.goto('./#/');
   await expect(page.locator('.attention li')).toHaveCount(3);
   await page.getByRole('link', { name: '10 ordrer gav tab' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tab-analyse');
+  await page.getByRole('link', { name: 'Se alle tabsordrer i listen' }).click();
   await expect(page.locator('.list tbody tr')).toHaveCount(10);
   for (const cell of await page.locator('.list tbody td.c-fortjeneste').allInnerTexts()) expect(cell).toContain('· tab');
+  await page.goBack();
   await page.goBack();
   await page.getByRole('link', { name: '203,00 kr. i annoncer på dage uden salg' }).click();
   await expect(row(page, /^7\. nov\./)).toContainText('30,00 kr.');
@@ -548,7 +551,7 @@ test('kilder vises kun, når de er usædvanlige', async ({ page }) => {
 const VIEWS = [
   '#/', '#/?periode=facit', '#/?graf=margin', '#/?periode=7', '#/ordrer', '#/ordrer?vis=tab', '#/ordrer?vis=uden-salg',
   '#/ordre/1041', '#/ordre/1042', '#/ordre/1056', '#/ordre/1071', '#/produkter', '#/produkt/hoodie', '#/produkt/t-shirt',
-  '#/ordrer?fragt=DAO', '#/produkter?fragt=GLS', '#/forbindelser',
+  '#/ordrer?fragt=DAO', '#/produkter?fragt=GLS', '#/forbindelser', '#/tab', '#/tab?periode=facit',
 ];
 
 test('5-sekunderstest: hver skærms svar ses uden scroll', async ({ page }) => {
@@ -921,4 +924,22 @@ test('overblikket viser mindste ordre med overskud, når der er ordrer nok', asy
   await page.goto('./#/?periode=facit');
   await expect(page.locator('[data-test="ads-efficiency"]')).toBeVisible();
   await expect(card).toHaveCount(0);
+});
+
+test('tab-analysen grupperer tabene, og grupperne summerer til totalen', async ({ page }) => {
+  await page.goto('./#/tab');
+  await expect(page.locator('.answer .headline')).toHaveText('10 ordrer gav tab på 129,43 kr.');
+  await expect(page.locator('[data-test="group-loss"]')).toHaveText(['73,84 kr.', '55,59 kr.']);
+  await expect(page.locator('[data-test="group-count"]')).toHaveText(['9 ordrer', '1 ordre']);
+  await expect(page.locator('[data-group="smaa"] .advice')).toContainText('Forslag Ordrer under 175,45 kr. uden moms giver i gennemsnit tab');
+  await expect(page.locator('[data-group="refusion"] .advice')).toContainText('43 % af tabet');
+  await expect(page.locator('[data-group="annoncer"]')).toHaveCount(0);
+  await expect(page.locator('[data-group="mangler"]')).toContainText('Ikke talt med i tabet');
+  await expect(page.locator('[data-test="minimum-order"]')).toContainText('175,45 kr.');
+  await page.locator('[data-group="refusion"] summary').click();
+  await page.locator('[data-group="refusion"] .orders-in-group a').click();
+  await expect(page.locator('.why')).toBeVisible();
+  await page.goto('./#/tab?periode=facit');
+  await expect(page.locator('.answer .headline')).toHaveText('Ingen ordrer gav tab i perioden');
+  await noHorizontalScroll(page);
 });

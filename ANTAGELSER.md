@@ -73,6 +73,8 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 
 55. **Hvorfor tab:** på en ordre med kendt tab sammenlignes tre poster: det refusionerne trak fra resultatet (inkl. returfragt og tilbageført kostpris), annonceudgiften på ordren og ordrens egne omkostninger (fragt, gebyr, emballage, pluk/pak). Den største nævnes (ved lighed i den rækkefølge). Varens kostpris og rabat er ikke selvstændige årsager. Er de egne omkostninger størst, hedder det "for lille ordre". Ordrer med manglende data får ingen årsag.
 56. **Mindste ordre med overskud** (skøn) = (gennemsnitlig fragt, gebyr, emballage og pluk/pak pr. komplet salg + al annonceudgift delt på alle salg) / andelen af salget efter varekøb (komplette salg). Rundet op til øre; med moms × 1,25. Refusioner, returfragt og faste udgifter er ikke med. Vises ikke ved under 5 komplette salg, eller når varekøbet er mindst lige så stort som salget. 30 dage: 175,45 kr.
+57. **Tab-analyse:** periodens tabsordrer (kendt tab af det, der er bogført i perioden) står hver i netop én gruppe efter punkt 55 anvendt på periodens poster. Grupperne summerer til tabet; andelene fordeles med største rest, så de giver 100 %. Ordrer med manglende data er ikke tabsordrer (punkt 9) og vises for sig uden for summen. En refusionsordre kan derfor have et andet tab i en periode end på ordresiden, der viser hele ordren.
+58. **Forslag:** "Små ordrer" nævner mindste ordre med overskud, hvis de komplette ordrer under beløbet i gennemsnit gav tab; ellers gruppens gennemsnitlige salg. Annoncedage er dage, hvor al annonceudgift var større end salget efter vare, fragt, gebyr og pakning; dage med manglende omkostninger tælles ikke.
 
 ## Ændrede 30-dagestal (punkt 48 og 49)
 

@@ -1,0 +1,66 @@
+/** "Tab-analyse": hvorfor ordrer gav tab, samlet pr. årsag, med et konkret forslag til hver. */
+import { formatKr, type PeriodOrder, type PeriodReport } from '@reel/engine';
+import { CAUSE_LABEL, lossGroups, suggestion, type LossGroup } from '../analysis.ts';
+import { h, type Child } from '../dom.ts';
+import { link } from '../state.ts';
+import { answer, day, empty, invalidPeriod, money, plural, rangeText, result, tag, type Context } from '../ui.ts';
+import { minimumCard } from './overview.ts';
+
+export function losses(context: Context): Child {
+  const { period, query } = context;
+  const title = h('h1', {}, 'Tab-analyse');
+  if (!period.range) return [title, invalidPeriod()];
+  const report = context.report(period.range);
+  if (report.orders.length === 0) {
+    return [title, empty('Ingen ordrer i perioden', 'Vælg en anden periode i toppen.')];
+  }
+  const found = lossGroups(report);
+  return [
+    title,
+    found.count === 0
+      ? answer('Ingen ordrer gav tab i perioden', rangeText(report))
+      : answer([`${plural(found.count, 'ordre gav tab', 'ordrer gav tab')} på `,
+        h('span', { class: 'loss amount', 'data-test': 'loss-total' }, formatKr(found.total))],
+      `${rangeText(report)}. Hver ordre står ét sted: ved den post, der trak mest ned.`),
+    h('div', { class: 'groups' },
+      found.groups.map((group) => card(group, report, query)),
+      found.unknown.length > 0 && unknownCard(found.unknown, report, query)),
+    h('div', { class: 'insights' }, minimumCard(report)),
+    found.count > 0 && h('p', {}, h('a', { href: `#/ordrer?${new URLSearchParams({ ...Object.fromEntries(query), vis: 'tab', sortering: 'fortjeneste', retning: 'op' })}` },
+      'Se alle tabsordrer i listen')),
+  ];
+}
+
+function orderList(orders: PeriodOrder[], query: URLSearchParams, loss: boolean): HTMLElement {
+  return h('details', { class: 'orders-in-group' },
+    h('summary', {}, orders.length === 1 ? 'Se ordren' : `Se de ${orders.length} ordrer`),
+    h('ul', {}, orders.map((o) => h('li', {},
+      h('a', { href: link(`/ordre/${o.result.order.number}`, query) },
+        h('span', {}, `#${o.result.order.number} · ${day(o.result.order.date)} · ${o.result.order.lines.map((l) => l.title).join(', ')}`),
+        loss ? result(o.totals.after) : money(o.totals.heldOut))))));
+}
+
+function card(group: LossGroup, report: PeriodReport, query: URLSearchParams): HTMLElement {
+  return h('section', { class: 'card group-card', 'data-group': group.cause },
+    h('div', { class: 'group-head' },
+      h('h2', {}, CAUSE_LABEL[group.cause]),
+      h('p', { class: 'group-loss' }, h('span', { class: 'amount loss', 'data-test': 'group-loss' }, formatKr(group.loss)), ' tabt')),
+    h('p', { class: 'muted' }, h('span', { 'data-test': 'group-count' }, plural(group.orders.length, 'ordre', 'ordrer')), ` · ${group.share} % af tabet`),
+    h('div', { class: 'share-bar', 'aria-hidden': 'true' }, h('span', { style: `width: ${group.share}%` })),
+    h('p', { class: 'advice' }, tag('Forslag', 'tag-advice'), ' ', suggestion(group, report),
+      group.cause === 'refusion' && [' ', h('a', { href: link('/produkter', query) }, 'Se produkterne')]),
+    orderList(group.orders, query, true));
+}
+
+function unknownCard(orders: PeriodOrder[], report: PeriodReport, query: URLSearchParams): HTMLElement {
+  const onlyCost = report.ordersMissingOther === 0;
+  const first = `${link(`/ordre/${orders[0]!.result.order.number}`, query)}${query.has('periode') ? '&' : '?'}tilfoej=kostpris`;
+  return h('section', { class: 'card group-card unknown', 'data-group': 'mangler' },
+    h('div', { class: 'group-head' }, h('h2', {}, 'Manglende data'), tag('Ikke talt med i tabet', 'tag-missing')),
+    h('p', { class: 'muted' }, `${plural(orders.length, 'ordre kan', 'ordrer kan')} ikke vurderes. `,
+      `${formatKr(report.totals.heldOut)} salg uden moms er ikke regnet med.`),
+    h('p', { class: 'advice' }, tag('Forslag', 'tag-advice'), ' ',
+      onlyCost ? 'Tilføj den manglende kostpris, så ordren kan vurderes. ' : 'Udfyld de manglende beløb i Indstillinger eller på ordren. ',
+      h('a', { href: onlyCost ? first : '#/indstillinger' }, onlyCost ? 'Tilføj kostpris' : 'Se omkostningsreglerne')),
+    orderList(orders, query, false));
+}

@@ -2,7 +2,10 @@
  * Hvorfor en ordre gav tab, og hvad ejeren kan gøre. Rene funktioner oven på motorens resultater:
  * ingen beløb ændres, de grupperes og forklares kun.
  */
-import { formatKr, sumTotals, type Ore, type OrderEvent, type OrderResult, type PeriodReport } from '@reel/engine';
+import {
+  allocate, formatKr, sumTotals, type Ore, type OrderEvent, type OrderResult, type PeriodOrder, type PeriodReport,
+} from '@reel/engine';
+import { lossOrders } from './model.ts';
 
 export type Cause = 'smaa' | 'refusion' | 'annoncer';
 
@@ -97,4 +100,82 @@ export function breakEvenOrder(report: Pick<PeriodReport, 'orders' | 'adsTotal'>
     minimum, gross: Math.ceil((minimum * 5) / 4), orders: complete.length,
     costs: Math.round(costs), ads: Math.round(ads), kept: Math.floor((left * 100) / sale.net),
   };
+}
+
+export const CAUSE_LABEL: Record<Cause, string> = { smaa: 'Små ordrer', refusion: 'Refusioner', annoncer: 'Annoncer' };
+
+export interface LossGroup {
+  cause: Cause;
+  orders: PeriodOrder[];
+  /** Gruppens samlede tab som positivt beløb. */
+  loss: Ore;
+  /** Andel af alt tab i hele procent; grupperne summerer til 100. */
+  share: number;
+}
+
+const periodEvents = (order: PeriodOrder, report: PeriodReport) =>
+  order.result.events.filter((e) => e.date >= report.from && e.date <= report.to);
+
+/**
+ * Periodens tabsordrer delt efter den største årsag. Hver ordre står i præcis én gruppe. Ordrer med
+ * manglende data tælles ikke som tab og står for sig i `unknown`.
+ */
+export function lossGroups(report: PeriodReport) {
+  const losses = lossOrders(report);
+  const byCause = new Map<Cause, PeriodOrder[]>();
+  for (const order of losses) {
+    const { cause } = lossCause(periodEvents(order, report));
+    byCause.set(cause, [...(byCause.get(cause) ?? []), order]);
+  }
+  const found = [...byCause].map(([cause, orders]) => ({
+    cause, orders: orders.sort((a, b) => a.totals.after - b.totals.after),
+    loss: 0 - orders.reduce((a, o) => a + o.totals.after, 0),
+  })).sort((a, b) => b.loss - a.loss);
+  const shares = found.length ? allocate(100, found.map((g) => g.loss)) : [];
+  const groups: LossGroup[] = found.map((g, i) => ({ ...g, share: shares[i]! }));
+  return {
+    groups, count: losses.length, total: groups.reduce((a, g) => a + g.loss, 0),
+    unknown: report.orders.filter((o) => o.hasSale && o.incomplete),
+  };
+}
+
+/** Dage, hvor al annonceudgift var større end det, dagens salg gav efter vare- og ordreomkostninger. */
+export function adLossDays(report: PeriodReport): number {
+  const days = new Map<string, { ads: Ore; left: Ore; unknown: boolean }>();
+  const of = (date: string) => days.get(date) ?? days.set(date, { ads: 0, left: 0, unknown: false }).get(date)!;
+  for (const order of report.orders.filter((o) => o.hasSale)) {
+    const sale = order.result.events[0]!;
+    const entry = of(sale.date);
+    entry.ads += sale.totals.ads;
+    entry.left += sale.totals.before;
+    entry.unknown ||= order.incomplete;
+  }
+  for (const { date, ore } of report.unallocatedDays) of(date).ads += ore;
+  // En dag med manglende omkostninger kan ikke afgøres og tælles ikke med.
+  return [...days.values()].filter((d) => !d.unknown && d.ads > d.left).length;
+}
+
+/** Ét konkret, beregnet forslag til en gruppe. */
+export function suggestion(group: LossGroup, report: PeriodReport): string {
+  const count = group.orders.length;
+  if (group.cause === 'refusion') {
+    return `${group.share} % af tabet kommer fra ordrer, hvor refusionen var den største årsag. Se hvilke produkter der returneres mest.`;
+  }
+  if (group.cause === 'annoncer') {
+    const days = adLossDays(report);
+    return days > 0
+      ? `På ${days} ${days === 1 ? 'dag' : 'dage'} kostede annoncerne mere, end salget gav efter vare, fragt, gebyr og pakning. Overvej at skrue ned på den slags dage.`
+      : `Annoncerne var den største årsag på ${count} ${count === 1 ? 'ordre' : 'ordrer'}. Tjek, om de annoncer tjener sig hjem.`;
+  }
+  const advice = 'Overvej en minimumsgrænse for gratis fragt eller pakketilbud.';
+  const limit = breakEvenOrder(report);
+  if (limit) {
+    const small = report.orders.filter((o) => o.hasSale && !o.incomplete && o.result.events[0]!.totals.net < limit.minimum);
+    const average = Math.round(small.reduce((a, o) => a + o.totals.after, 0) / small.length);
+    if (small.length > 0 && average < 0) {
+      return `Ordrer under ${formatKr(limit.minimum)} uden moms giver i gennemsnit tab (${small.length} ordrer, ${formatKr(average)} pr. ordre). ${advice}`;
+    }
+  }
+  const net = Math.round(group.orders.reduce((a, o) => a + o.result.events[0]!.totals.net, 0) / count);
+  return `Tabsordrerne her havde i gennemsnit et salg på ${formatKr(net)} uden moms. ${advice}`;
 }

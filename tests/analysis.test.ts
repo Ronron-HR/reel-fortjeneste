@@ -4,7 +4,8 @@ import { buildReport, computeDataset, computeOrder, formatKr, sumTotals, type Or
 import { buildFullDataset } from '../demo/data/history.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
 import { withRules } from '../demo/data/rules.ts';
-import { breakEvenOrder, lossCause, whyLoss } from '../demo/src/analysis.ts';
+import { adLossDays, breakEvenOrder, lossCause, lossGroups, suggestion, whyLoss } from '../demo/src/analysis.ts';
+import { datesIn, lossOrders } from '../demo/src/model.ts';
 
 const data = withRules(buildFullDataset());
 const computed = computeDataset(data);
@@ -89,5 +90,56 @@ describe('mindste ordre med overskud', () => {
     const orders = [1, 2, 3, 4, 5].map((n) => ({ ...synthetic(10000, 100), id: `x${n}`, number: n }));
     const source = { orders, adSpend: [], fixedCosts: [] };
     expect(breakEvenOrder(buildReport(computeDataset(source), DATA_RANGE, source))).toBeNull();
+  });
+});
+
+describe('tab-analyse', () => {
+  const report = (from: string, to: string) => buildReport(computed, { from, to }, data);
+
+  it('hver tabsordre står i præcis én gruppe, og antal og tab summerer til totalen i alle perioder', () => {
+    const dates = datesIn({ from: '2026-09-24', to: '2026-11-22' });
+    for (let i = 0; i < dates.length; i += 3) {
+      for (let j = i; j < dates.length; j += 5) {
+        const found = report(dates[i]!, dates[j]!);
+        const { groups, count, total } = lossGroups(found);
+        const grouped = groups.flatMap((g) => g.orders);
+        const expected = lossOrders(found);
+        expect(new Set(grouped).size).toBe(grouped.length);
+        expect(grouped.length).toBe(expected.length);
+        expect(count).toBe(expected.length);
+        expect(total).toBe(0 - expected.reduce((a, o) => a + o.totals.after, 0));
+        expect(groups.reduce((a, g) => a + g.share, 0)).toBe(groups.length ? 100 : 0);
+      }
+    }
+  });
+
+  it('30 dage: 9 små ordrer og 1 refusion, 129,43 kr. i alt', () => {
+    const found = lossGroups(report(DATA_RANGE.from, DATA_RANGE.to));
+    expect([found.count, found.total, found.unknown.map((o) => o.result.order.number)]).toEqual([10, 12943, [1071]]);
+    expect(found.groups.map((g) => [g.cause, g.orders.length, g.loss])).toEqual([['smaa', 9, 7384], ['refusion', 1, 5559]]);
+    expect(found.groups.map((g) => g.share)).toEqual([57, 43]);
+  });
+
+  it('forslagene regnes af perioden', () => {
+    const month = report(DATA_RANGE.from, DATA_RANGE.to);
+    const [small, refund] = lossGroups(month).groups;
+    expect(suggestion(small!, month)).toBe(
+      'Ordrer under 175,45 kr. uden moms giver i gennemsnit tab (12 ordrer, −5,58 kr. pr. ordre). Overvej en minimumsgrænse for gratis fragt eller pakketilbud.');
+    expect(suggestion(refund!, month)).toBe(
+      '43 % af tabet kommer fra ordrer, hvor refusionen var den største årsag. Se hvilke produkter der returneres mest.');
+  });
+
+  it('uden tal for mindste ordre bygger forslaget på gruppens egne ordrer', () => {
+    const day = report('2026-11-16', '2026-11-16');
+    const [small] = lossGroups(day).groups;
+    expect(breakEvenOrder(day)).toBeNull();
+    expect(suggestion(small!, day)).toContain('Tabsordrerne her havde i gennemsnit et salg på 115,00 kr. uden moms.');
+  });
+
+  it('annoncedage: kun dage, hvor annoncerne oversteg det, salget gav, og uden manglende data', () => {
+    // 15. nov. har 173 kr. annoncer og intet salg.
+    expect(adLossDays(report('2026-11-15', '2026-11-15'))).toBe(1);
+    // 18. nov. har en ordre uden kostpris og kan ikke afgøres.
+    expect(adLossDays(report('2026-11-18', '2026-11-18'))).toBe(0);
   });
 });

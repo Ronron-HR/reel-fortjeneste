@@ -179,7 +179,7 @@ function attention(report: PeriodReport, query: URLSearchParams): Child {
   const incomplete = incompleteOrders(report);
   const items: [Parameters<typeof icon>[0], Child, string][] = [];
   if (losses > 0) {
-    items.push(['loss', plural(losses, 'ordre gav tab', 'ordrer gav tab'), to('tab', { sortering: 'fortjeneste', retning: 'op' })]);
+    items.push(['loss', plural(losses, 'ordre gav tab', 'ordrer gav tab'), link('/tab', query)]);
   }
   if (incomplete.length > 0) {
     // Motoren holder kun det salg ude, hvor en omkostning mangler. Ordrens øvrige salg og alle kendte udgifter tæller.
