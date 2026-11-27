@@ -1113,3 +1113,27 @@ test('søg overalt: Ctrl+K og søgeikonet finder ordrer, produkter, sider og nø
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('alle sider har en tom tilstand, og en fejl giver aldrig en blank skærm', async ({ page }) => {
+  const empty = 'periode=egen&fra=2025-01-01&til=2025-01-02';
+  for (const path of ['', 'ordrer', 'produkter', 'tab']) {
+    await page.goto(`./#/${path}?${empty}`);
+    await expect(page.locator('main .state'), path).toContainText(/Ingen (ordrer|salg) i perioden/);
+  }
+  for (const hash of ['#/ordre/9999', '#/produkt/findes-ikke', '#/andet', '#/tab?periode=egen&fra=2026-11-02&til=2026-11-01']) {
+    await page.goto(`./${hash}`);
+    await expect(page.locator('main .state')).toBeVisible();
+  }
+  await page.goto('./#/rapporter');
+  await expect(page.getByRole('article')).toBeVisible();
+  await page.evaluate(() => {
+    const real = window.matchMedia.bind(window);
+    (window as unknown as { restore: () => void }).restore = () => { window.matchMedia = real; };
+    window.matchMedia = () => { throw new Error('afprøvning af fejltilstand'); };
+    location.hash = '#/';
+  });
+  await expect(page.getByRole('alert')).toContainText('Siden kunne ikke vises');
+  await page.evaluate(() => (window as unknown as { restore: () => void }).restore());
+  await page.getByRole('button', { name: 'Prøv igen' }).click();
+  await expect(page.locator('.kpi')).toHaveCount(4);
+});

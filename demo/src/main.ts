@@ -62,7 +62,7 @@ function drawBanner() {
   ].filter((n): n is HTMLParagraphElement => !!n));
 }
 
-function render() {
+function draw() {
   if (!source) return;
   const { path, section, id, query } = route();
   const context = contextFor(query);
@@ -101,6 +101,21 @@ function render() {
   if (target) requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));
 }
 
+/** En fejl på en side må aldrig give en blank skærm. */
+function render() {
+  try {
+    draw();
+  } catch (error) {
+    console.warn(error);
+    view.replaceChildren(h('div', { class: 'state error', role: 'alert' },
+      h('h1', {}, 'Siden kunne ikke vises'),
+      h('p', {}, 'Prøv igen, eller gå til overblikket. Dine tal og valg er ikke ændret.'),
+      h('div', { class: 'start-actions' },
+        h('button', { type: 'button', class: 'button primary', onclick: render }, 'Prøv igen'),
+        h('a', { class: 'button', href: '#/' }, 'Gå til overblikket'))));
+  }
+}
+
 /** Søgningen bruger tallene, som de ser ud lige nu. */
 function find(): void {
   if (source) openSearch(contextFor(route().query));
@@ -119,8 +134,15 @@ function decodeURIComponentSafe(value: string): string {
   }
 }
 
+/** Grå felter i samme form som siden, så den ikke hopper, når tallene kommer. */
+const skeleton = () => h('div', { class: 'skeleton' },
+  h('p', { class: 'muted', role: 'status' }, 'Henter demodata…'),
+  h('div', { class: 'cards', 'aria-hidden': 'true' }, [0, 1, 2, 3].map(() => h('div', { class: 'bone tile' }))),
+  h('div', { class: 'bone wide', 'aria-hidden': 'true' }),
+  h('div', { class: 'bone low', 'aria-hidden': 'true' }));
+
 async function load() {
-  view.replaceChildren(h('p', { class: 'state', role: 'status' }, 'Henter demodata…'));
+  view.replaceChildren(skeleton());
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}data.json`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

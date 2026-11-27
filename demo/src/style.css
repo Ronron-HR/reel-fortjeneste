@@ -436,6 +436,16 @@ tr.editable td { vertical-align: middle; }
 .hit:hover, .hit:focus-visible { background: var(--accent-soft); }
 .hit small { font-size: 12px; }
 
+/* Loading */
+.skeleton > * + * { margin-top: 16px; }
+.bone { border-radius: var(--radius); background: linear-gradient(90deg, var(--line) 25%, var(--surface) 50%, var(--line) 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+.bone.tile { height: 160px; }
+.bone.wide { height: 280px; }
+.bone.low { height: 96px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .bone { animation: none; } }
+.state h1 { margin: 0; }
+
 /* Indstillinger */
 .quality-line .tag { margin-left: 0; }
 .quality-line { font-size: 14px; color: var(--text-secondary); margin: 12px 0 16px; }
