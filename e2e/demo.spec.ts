@@ -1,5 +1,5 @@
 /** Brugerrejser på det byggede eller udgivede produkt (afsnit 7 og redesignets acceptkrav). */
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import type { Dataset } from '@reel/engine';
 
 // Enhver konsolfejl, sidefejl eller fejlet forespørgsel fælder testen.
@@ -41,6 +41,12 @@ async function paint(page: Page, selector: string, token: string) {
     }
     return count;
   }, token);
+}
+
+/** Lægger elementet midt på skærmen, så et tryk ikke rammer den faste top eller bundmenu. */
+async function centred(target: Locator) {
+  await target.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+  return (await target.boundingBox())!;
 }
 
 async function choosePeriod(page: Page, name: string) {
@@ -125,7 +131,7 @@ test('vandfaldene har tooltip ved mus, tryk og tastatur', async ({ page, isMobil
   await fall.scrollIntoViewIfNeeded();
   await drawn(page, '.canvas.fall');
   await page.waitForTimeout(350);
-  const box = (await fall.locator('canvas').boundingBox())!;
+  const box = await centred(fall.locator('canvas'));
   // Anden søjle (varekøb): midt i det andet felt, vandret på mobil og lodret på desktop.
   const point = isMobile
     ? { x: box.x + box.width / 2, y: box.y + ((box.height - 24) / 8) * 1.5 }
@@ -170,7 +176,7 @@ test('graf pr. dag: søjler, tabsdage, tooltip med mus, tryk og tastatur', async
   const tooltip = chart.getByRole('status');
   await expect(tooltip).toBeHidden();
   await page.waitForTimeout(350);
-  const box = (await chart.locator('canvas').first().boundingBox())!;
+  const box = await centred(chart.locator('canvas').first());
   const axis = isMobile ? 52 : 60;
   // 15. november er dag nr. 23 af 30.
   const point = { x: box.x + axis + ((box.width - axis) / 30) * 22.5, y: box.y + box.height / 2 };
