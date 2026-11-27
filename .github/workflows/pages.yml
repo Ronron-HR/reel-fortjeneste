@@ -59,6 +59,20 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+      # Containeren bygges og startes med opdigtede nøgler; intet udgives.
+      - run: docker build -f Dockerfile -t reel-fortjeneste ..
+        working-directory: shopify-app
+      - name: Start containeren og tjek den
+        run: |
+          docker run -d --name app -p 3000:3000 -e SHOPIFY_API_KEY=ci -e SHOPIFY_API_SECRET=ci \
+            -e SHOPIFY_APP_URL=https://ci.invalid -e SCOPES=read_orders,read_products reel-fortjeneste
+          for i in $(seq 1 30); do curl -fs http://localhost:3000/healthz && break; sleep 2; done
+          test "$(curl -fs http://localhost:3000/healthz)" = ok
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Shopify-Hmac-Sha256: forkert' -H 'X-Shopify-Topic: shop/redact' \
+            -d '{}' http://localhost:3000/webhooks/compliance)" = 401
+          docker exec app sh -c 'test "$(id -u)" != 0 && test -f data/app.sqlite'
+      - run: docker logs app
+        if: failure()
 
   deploy:
     needs: build

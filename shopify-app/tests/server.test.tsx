@@ -10,6 +10,7 @@ import { OrdersView, OverviewView, ProductsView } from "../app/components/period
 import { SettlementView } from "../app/components/settlement";
 import db from "../app/db.server";
 import { parseCsv } from "../app/lib/csv";
+import { loader as healthz } from "../app/routes/healthz";
 import { ORDER_QUERY, PERIOD_ORDERS_QUERY, REFUNDS_QUERY } from "../app/lib/shopify-queries";
 import { adsOn, saveAds, saveCosts, saveShipping } from "../app/server/imports.server";
 import { deleteShopData } from "../app/server/shop-data.server";
@@ -115,6 +116,13 @@ beforeAll(async () => {
 afterAll(async () => {
   await deleteShopData(shop);
   await db.$disconnect();
+});
+
+describe("driftstjek", () => {
+  it("healthz svarer ok, når databasen kan nås", async () => {
+    const response = await healthz();
+    expect([response.status, await response.text()]).toEqual([200, "ok"]);
+  });
 });
 
 describe("rejsen i appen", () => {

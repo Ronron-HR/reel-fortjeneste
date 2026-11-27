@@ -110,4 +110,15 @@ npm run graphql-codegen   # validerer forespørgslerne mod det officielle skema
 | `app/server/` | Serveradapter, database, webhooks og sletning. Access tokens og sessioner bliver på serveren |
 | `app/components/` | Overblik, ordrer, produkter og afregningen med kilder |
 
-Databasen er SQLite (`prisma/dev.sqlite`) som i skabelonen. Det rækker til én instans. Produktionshosting er ikke sat op.
+Databasen er SQLite (`data/app.sqlite`). Det rækker til én instans pr. butik.
+
+## Container (til drift)
+
+Produktionshosting er ikke sat op. Containeren bygges fra repoets rod og afprøves i CI med opdigtede nøgler (starter, `GET /healthz` svarer `ok`, forkert webhook-signatur giver 401, kører ikke som root):
+
+```bash
+docker build -f shopify-app/Dockerfile -t reel-fortjeneste .
+docker run -d -p 3000:3000 --env-file butik.env -v /krypteret/drev/butik:/srv/shopify-app/data reel-fortjeneste
+```
+
+Mappen på værten skal kunne skrives af brugeren `node` (uid 1000). HTTPS, kryptering af drevet, backup og IP-allowlist hører til serveren og er ikke sat op.

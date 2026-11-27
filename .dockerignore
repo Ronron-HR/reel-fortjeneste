@@ -1,0 +1,17 @@
+# Kun appen og regnemotoren skal med i containeren; aldrig nøgler eller databaser.
+.git
+**/node_modules
+**/build
+**/dist
+**/.react-router
+**/.shopify
+**/.env
+**/.env.*
+**/*.sqlite
+**/*.sqlite-journal
+shopify-app/data
+demo
+e2e
+tests
+test-results
+screenshots
