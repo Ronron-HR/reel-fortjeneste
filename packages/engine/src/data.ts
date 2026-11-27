@@ -41,6 +41,7 @@ function validateOrder(order: Order): void {
   const restocked = new Map<string, number>();
   for (const refund of order.refunds) {
     assertDate(refund.date, `${at} refusion`);
+    if (refund.returnShipping) assertOre(refund.returnShipping.ore, `${at} returfragt`);
     if (refund.date < order.date) throw new Error(`${at}: refusion dateret før ordren`);
     for (const item of refund.items) {
       assertOre(item.amountGross, `${at} refusionsbeløb`);

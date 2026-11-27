@@ -155,19 +155,26 @@ function refundEvent(order: Order, refund: Refund, weights: readonly Ore[]): Ord
     lineReturned[i]! += item.restockedQuantity;
   });
 
+  // Returfragten følger de varer, der kom retur; ellers det refunderede beløb.
+  const returned = lineNet.map((net, i) => (lineReturned[i]! > 0 ? net : 0));
+  const returnShare = allocate(refund.returnShipping?.ore ?? 0,
+    returned.some((w) => w > 0) ? returned : lineNet.some((w) => w > 0) ? lineNet : [...weights]);
+
   const lines: LineDelta[] = order.lines.map((line, i) => {
     const net = 0 - lineNet[i]!;
     const cogs = 0 - lineCost[i]!;
-    const before = net - cogs;
+    const pool = returnShare[i]!;
+    const before = net - cogs - pool;
     return {
       lineId: line.id, productId: line.productId, title: line.title,
       units: 0, returnedUnits: lineReturned[i]!,
-      goodsNet: net, shippingIncome: 0, net, heldOut: 0, cogs, pool: 0, before, ads: 0, after: before,
+      goodsNet: net, shippingIncome: 0, net, heldOut: 0, cogs, pool, before, ads: 0, after: before,
     };
   });
 
   const net = 0 - (refundGross - vat);
   const cogs = 0 - sum(lineCost);
+  const returnShipping = refund.returnShipping?.ore ?? 0;
   return {
     date: refund.date,
     kind: 'refund',
@@ -179,9 +186,10 @@ function refundEvent(order: Order, refund: Refund, weights: readonly Ore[]): Ord
       vat: 0 - vat,
       net,
       cogs,
-      variable: cogs,
-      before: net - cogs,
-      after: net - cogs,
+      shipping: returnShipping,
+      variable: cogs + returnShipping,
+      before: net - cogs - returnShipping,
+      after: net - cogs - returnShipping,
     },
   };
 }

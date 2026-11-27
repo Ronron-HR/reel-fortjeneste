@@ -3,7 +3,13 @@ import type { Ore } from './money.ts';
 /** Kalenderdato i Europe/Copenhagen, YYYY-MM-DD. */
 export type IsoDate = string;
 
-export type Source = 'Shopify' | 'Import (CSV)' | 'Demodata' | 'Simuleret';
+export type Source =
+  | 'Shopify' | 'Import (CSV)' | 'Demodata' | 'Simuleret'
+  /** Skøn tæller med i fortjenesten, men skal vises som skøn. */
+  | 'Skøn: regel' | 'Skøn: nuværende kostpris';
+
+export const isEstimate = (value: { ore: Ore | null; source: Source }): boolean =>
+  value.ore !== null && value.source.startsWith('Skøn');
 
 /** Et beløb, der kan være ukendt. null er "mangler" og aldrig det samme som 0. */
 export interface Known {
@@ -47,6 +53,8 @@ export interface Refund {
   id: string;
   date: IsoDate;
   items: RefundItem[];
+  /** Butikkens returfragt ekskl. moms. Udeladt = ingen returfragt registreret. */
+  returnShipping?: { ore: Ore; source: Source };
 }
 
 export interface Order {
