@@ -8,6 +8,7 @@ import { adLossDays, monthForecast, monthToDate, breakEvenOrder, DEFAULT_WARNING
 import { explainKpi, explainLosses, explainOrder } from '../demo/src/explain.ts';
 import { datesIn, lossOrders } from '../demo/src/model.ts';
 import { search } from '../demo/src/search.ts';
+import { COUNT_MS, partway } from '../demo/src/count.ts';
 
 const data = withRules(buildFullDataset());
 const computed = computeDataset(data);
@@ -283,4 +284,15 @@ describe('søg overalt', () => {
     expect(search(index, 'findes ikke')).toEqual([]);
   });
   it('højst otte pr. gruppe', () => expect(search(index, 't-shirt')).toHaveLength(8));
+});
+
+describe('tal, der tæller op', () => {
+  it('højst 400 ms, samme talformat undervejs og præcis til sidst', () => {
+    expect(COUNT_MS).toBeLessThanOrEqual(400);
+    expect(partway('5.696,41', 1)).toBe('5.696,41');
+    expect(partway('5.696,41', 0.5)).toBe('2.848,21');
+    expect(partway('−23,2 %', 0.5)).toBe('−11,6 %');
+    expect(partway('21.662,00', 0)).toBe('0,00');
+    expect(partway('–', 0.5)).toBe('–');
+  });
 });

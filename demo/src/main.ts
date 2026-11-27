@@ -5,6 +5,7 @@ import { h, type Child } from './dom.ts';
 import { DATA_RANGE } from '../data/periods.ts';
 import { DEMO_RULES, withRules } from '../data/rules.ts';
 import { byCarrier } from './model.ts';
+import { countUp } from './count.ts';
 import { drawMenus, sectionOf } from './nav.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
 import { clearScenarios, periodFrom, readRules, readScenario, saveRules, tick } from './state.ts';
@@ -96,6 +97,7 @@ function draw() {
 
   view.replaceChildren(h('div', {}, content));
   drawBanner();
+  countUp(view);
   // Direkte links til et afsnit, fx #/indstillinger?sektion=maal.
   const target = query.get('sektion');
   if (target) requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));

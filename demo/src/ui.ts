@@ -4,7 +4,9 @@ import { h, type Child } from './dom.ts';
 import { CARRIERS, type Carrier } from '../data/carriers.ts';
 import { link, type Period, type PeriodKey } from './state.ts';
 
-export { icon } from './icons.ts';
+import { icon } from './icons.ts';
+
+export { icon };
 
 export interface Context {
   /** Data efter evt. fragtscenarie. */
@@ -62,7 +64,7 @@ export function changeBadge(tenths: number | null, options: { goodWhenUp: boolea
   if (tenths === 0) return h('span', { class: 'badge flat' }, `Uændret ${text}`);
   const up = tenths > 0;
   return h('span', { class: `badge ${up === options.goodWhenUp ? 'good' : 'bad'}` },
-    h('span', { class: up ? 'triangle up' : 'triangle down', 'aria-hidden': 'true' }),
+    icon(up ? 'up' : 'down'),
     h('span', { class: 'hidden-text' }, up ? 'op ' : 'ned '), text);
 }
 

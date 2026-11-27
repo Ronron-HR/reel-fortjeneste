@@ -1137,3 +1137,12 @@ test('alle sider har en tom tilstand, og en fejl giver aldrig en blank skærm', 
   await page.getByRole('button', { name: 'Prøv igen' }).click();
   await expect(page.locator('.kpi')).toHaveCount(4);
 });
+
+test('tallene tæller kun op første gang efter indlæsning', async ({ page }) => {
+  await page.goto('./#/');
+  await expect(afterFixed(page)).toHaveText('5.696,41 kr.');
+  await menu(page, 'Ordrer').click();
+  await menu(page, 'Overblik').click();
+  // Uden ventetid: tallet står færdigt med det samme.
+  expect(await afterFixed(page).textContent()).toBe('5.696,41 kr.');
+});

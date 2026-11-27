@@ -86,7 +86,7 @@ button, input, select { font-family: var(--font); }
 .dropdown { position: relative; }
 .dropdown summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .dropdown summary::-webkit-details-marker { display: none; }
-.dropdown summary::after { content: ""; border: 4px solid transparent; border-top-color: currentcolor; margin-top: 4px; }
+.dropdown summary::after { content: ""; width: 6px; height: 6px; margin: -3px 2px 0; border: solid currentcolor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .menu { position: absolute; right: 0; top: calc(100% + 4px); width: 240px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--popover-shadow); z-index: 5; }
 .menu ul { list-style: none; padding: 8px 0; }
 .menu li a { padding: 8px 16px; text-decoration: none; }
@@ -147,9 +147,7 @@ table, .facts { box-shadow: var(--shadow); }
 .badge.good { color: var(--positive-text); background: var(--positive-soft); }
 .badge.bad { color: var(--negative-text); background: var(--negative-soft); }
 .badge.flat { color: var(--text-secondary); background: var(--bg); white-space: normal; border-radius: var(--radius); }
-.triangle { width: 8px; height: 7px; background: currentcolor; }
-.triangle.up { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.triangle.down { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.badge .icon { width: 12px; height: 12px; stroke-width: 2.5; }
 
 /* Graf pr. dag */
 .chart-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
@@ -305,8 +303,8 @@ tr.editable td { vertical-align: middle; }
 .coming { font-size: 14px; color: var(--text-secondary); }
 .coming a { color: var(--accent); font-weight: 500; white-space: nowrap; }
 
-.tag-active { border-color: var(--positive); background: var(--positive-soft); color: var(--positive-text); }
-.tag-demo { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.tag-active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.tag-demo { color: var(--text); background: var(--surface); border-color: var(--sales-bar); }
 .tag-planned { color: var(--text-secondary); background: var(--bg); }
 
 /* Forbindelser */
