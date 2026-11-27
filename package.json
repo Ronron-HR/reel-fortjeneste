@@ -2,8 +2,13 @@
   "name": "reel-fortjeneste",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.18" },
-  "workspaces": ["packages/engine", "demo"],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/engine",
+    "demo"
+  ],
   "scripts": {
     "data": "node scripts/build-data.ts",
     "dev": "npm run data && npm run dev --workspace demo",
@@ -17,7 +22,9 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
     "@types/node": "^24",
+    "secretlint": "^14.1.0",
     "typescript": "~5.9.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
