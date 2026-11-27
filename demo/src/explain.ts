@@ -57,7 +57,8 @@ export function explainKpi(key: KpiKey, report: PeriodReport): Explanation {
     return {
       title: 'Profitmargin', meaning: 'Hvor mange øre du har tilbage af hver krone, du sælger for uden moms.',
       rows: [plus('Reel fortjeneste', k.profit), plus('Salg uden moms', k.sales),
-        text('Fortjeneste delt med salg', formatTenths(k.margin), true)],
+        text('Fortjeneste delt med salg', formatTenths(k.margin), true),
+        text('Ændringen på overblikket står i procentpoint (pp)', 'forskellen mellem to procenttal')],
       link: { href: '#/produkter', text: 'Se hvilke produkter der tjener mest' },
     };
   }

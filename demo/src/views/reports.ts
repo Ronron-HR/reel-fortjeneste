@@ -31,7 +31,7 @@ export function reports(context: Context): Child {
       h('dl', { class: 'facts mail-facts' },
         line('Ugens reelle fortjeneste', explained(result(found.profit), 'ugens fortjeneste', () => explainKpi('profit', week))),
         line('Profitmargin', explained(marginValue(found.margin), 'ugens margin', () => explainKpi('margin', week))),
-        line('Ændring mod ugen før', `Fortjeneste ${direction(found.change, ' %')}, margin ${direction(found.marginChange, ' pp')}`),
+        line('Ændring mod ugen før', `Fortjeneste ${direction(found.change, ' %')}, margin ${direction(found.marginChange, ' procentpoint')}`),
         found.best && line('Bedste produkt', product(found.best)),
         found.worst && line('Dårligste produkt', product(found.worst)),
         line('Største tab', found.worstOrder

@@ -1019,7 +1019,7 @@ test('rapporter: forhåndsvisning af ugens mail, og intet kan sendes', async ({ 
   const mail = page.getByRole('article', { name: 'Forhåndsvisning af ugerapporten' });
   await expect(mail).toContainText('1.139,12 kr. tilbage');
   await expect(mail).toContainText('18,9 %');
-  await expect(mail).toContainText('Fortjeneste op 3,5 %, margin ned 3,2 pp');
+  await expect(mail).toContainText('Fortjeneste op 3,5 %, margin ned 3,2 procentpoint');
   await expect(mail).toContainText('Ordre #1056');
   await expect(page.locator('[data-test="advice"]')).toContainText('Se hvilke produkter der returneres mest.');
   await expect(page.getByRole('button', { name: 'Send til mig' })).toBeDisabled();

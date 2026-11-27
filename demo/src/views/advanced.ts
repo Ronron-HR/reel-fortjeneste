@@ -144,7 +144,7 @@ export function filterBar(context: Context, path: string, changed: () => void): 
     choose('vare', 'Produkt', now.product, products),
     choose('betaling', 'Betaling', now.method, METHODS.map((m) => [m, m])),
     choose('resultat', 'Resultat', now.result, [['tab', 'Tab'], ['overskud', 'Overskud']]),
-    choose('data', 'Datagrundlag', now.data, [['skoen', 'Har skøn'], ['mangler', 'Mangler data']]));
+    choose('data', 'Data', now.data, [['skoen', 'Har skøn'], ['mangler', 'Mangler data']]));
 }
 
 /** Tabel med kolonnevalg. Første kolonne er altid med; skjulte kolonner gemmes i browseren. */

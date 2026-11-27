@@ -20,7 +20,7 @@ export function tourSteps(report: PeriodReport): TourStep[] {
     },
     {
       path: '/', target: '[data-tour="fald"]', title: 'Fra salg til fortjeneste',
-      text: 'Hvert trin er en udgift, der trækkes fra salget. Det sidste er det, der er tilbage.',
+      text: 'Salget er uden dansk moms. Hvert trin er en udgift, fx fragt eller gebyr til MobilePay og kort, og det sidste er det, der er tilbage.',
     },
     {
       path: '/tab', target: '[data-tour="tab"]', title: 'Hvorfor tab?',

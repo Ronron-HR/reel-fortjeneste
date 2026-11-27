@@ -8,10 +8,10 @@ import { bigMoney, rangeText, tag, type Context } from '../ui.ts';
 
 /** Billede, titel, én sætning, adresse og hvor funktionen findes i dag. */
 const FEATURES = [
-  ['overblik', 'Overblik', 'Hvad du har tilbage efter moms og alle udgifter, og om det går op eller ned.', '#/', 'I demo og app'],
+  ['overblik', 'Overblik', 'Hvad du har tilbage efter moms og udgifter, og om det går op eller ned.', '#/', 'I demo og app'],
   ['hvorfor-tab', 'Hvorfor tab', 'Én sætning om, hvad der gjorde en ordre til et tab, og forslag til at gøre noget ved det.', '#/tab', 'I demo · planlagt i appen'],
   ['maanedsmaal', 'Månedsmål', 'Sæt et mål, og se hvor måneden ender, hvis tempoet holder. Vist med et eksempel på 8.000 kr.', '#/indstillinger?sektion=maal', 'I demo · planlagt i appen'],
-  ['ugerapport', 'Ugerapport', 'Ugens tal og én anbefaling, klar til at læse på to minutter. Mailen sendes ikke endnu.', '#/rapporter', 'Eksempel · planlagt i appen'],
+  ['ugerapport', 'Ugerapport', 'Ugens tal og én anbefaling samlet på én side. Mailen sendes ikke endnu.', '#/rapporter', 'Eksempel · planlagt i appen'],
 ] as const;
 
 export function start(context: Context, startTour: () => void): Child {
@@ -24,7 +24,7 @@ export function start(context: Context, startTour: () => void): Child {
   return h('div', { class: 'start' },
     h('p', { class: 'eyebrow' }, 'Reel fortjeneste · demo med fiktive data'),
     h('h1', {}, h('span', {}, 'Shopify viser hvad du sælger. '), h('span', {}, 'Reel fortjeneste viser hvad du tjener.')),
-    h('p', { class: 'lead' }, 'Til danske webshops: 25 % moms, MobilePay- og fragtsatser i regnestykket og hvert tal forklaret på almindeligt dansk.'),
+    h('p', { class: 'lead' }, 'Til danske webshops: 25 % moms, MobilePay- og fragtsatser i regnestykket og nøgletallene forklaret på almindeligt dansk.'),
     h('section', { class: 'card compare-card', 'aria-label': 'Før og efter fra demobutikken' },
       h('p', { class: 'compare-line', 'data-answer': true },
         h('span', { class: 'side-before' }, 'Kunderne betalte: ',
