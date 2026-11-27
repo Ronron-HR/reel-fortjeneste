@@ -108,6 +108,12 @@ describe('ukendte tal er aldrig 0', () => {
     expect(r.coverage).toEqual({ lines: 2, missing: 1, percent: 50 });
   });
 
+  // Regression: mærket hang på det udeholdte beløb, så en linje solgt til 0 kr. så komplet ud.
+  it('linje uden kostpris mærkes, også når den er solgt med 100 % rabat', () => {
+    const gift = order({ lines: [{ ...order().lines[0]!, discountGross: 25000, unitCost: known(null) }] });
+    expect(report(dataset({ orders: [gift] })).products[0]).toMatchObject({ incomplete: true, linesWithoutCost: 1 });
+  });
+
   it('manglende fragtomkostning holder hele ordrens salg ude', () => {
     const r = report(dataset({ orders: [order({ costs: { ...order().costs, shipping: known(null) } })] }));
     expect(r).toMatchObject({ incomplete: true, ordersMissingOther: 1, result: -7000 });
