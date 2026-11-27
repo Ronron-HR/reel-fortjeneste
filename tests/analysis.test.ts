@@ -4,7 +4,7 @@ import { buildReport, computeDataset, computeOrder, formatKr, sumTotals, type Or
 import { buildFullDataset } from '../demo/data/history.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
 import { withRules } from '../demo/data/rules.ts';
-import { adLossDays, monthForecast, monthToDate, breakEvenOrder, lossCause, lossGroups, suggestion, whyLoss } from '../demo/src/analysis.ts';
+import { adLossDays, monthForecast, monthToDate, breakEvenOrder, DEFAULT_WARNINGS, warnings, type WarningRules, lossCause, lossGroups, suggestion, whyLoss } from '../demo/src/analysis.ts';
 import { explainKpi, explainLosses, explainOrder } from '../demo/src/explain.ts';
 import { datesIn, lossOrders } from '../demo/src/model.ts';
 
@@ -183,5 +183,42 @@ describe('månedsmål og prognose', () => {
   it('en hel måned forudsiger sig selv', () => {
     const found = monthForecast(to('2026-10-31'));
     expect(found.forecast).toBe(found.profit);
+  });
+});
+
+describe('advarsler', () => {
+  const month = buildReport(computed, DATA_RANGE, data);
+  const on = (change: Partial<Record<keyof WarningRules, number>>) => {
+    const rules = structuredClone(DEFAULT_WARNINGS);
+    for (const [key, limit] of Object.entries(change)) rules[key as keyof WarningRules] = { on: true, limit: limit! };
+    return rules;
+  };
+
+  it('intet udløses, når alt er slået fra', () => expect(warnings(month, DEFAULT_WARNINGS)).toEqual([]));
+
+  it('margin: kun under grænsen, dateret med seneste datadag', () => {
+    expect(warnings(month, on({ margin: 263 }))).toEqual([]);
+    expect(warnings(month, on({ margin: 300 }))).toEqual([
+      { key: 'margin', date: '2026-11-22', path: '/', text: 'Profitmarginen er 26,3 %, under din grænse på 30,0 %' },
+    ]);
+  });
+
+  it('tab pr. ordre: antal, største ordre og datoen for den seneste', () => {
+    const [found] = warnings(month, on({ loss: 5000 }));
+    expect(found).toEqual({
+      key: 'loss', date: '2026-11-19', path: '/ordre/1056',
+      text: '1 ordre har tabt over 50,00 kr. Størst: #1056 med 55,59 kr.',
+    });
+    expect(warnings(month, on({ loss: 1000 }))[0]!.text).toMatch(/^5 ordrer har tabt over 10,00 kr. Størst/); // 15,61 · 55,59 · 10,61 · 12,51 · 12,92
+    expect(warnings(month, on({ loss: 100_000 }))).toEqual([]);
+  });
+
+  it('annoncer: kun under grænsen', () => expect(warnings(month, on({ ads: 0 }))).toEqual([]));
+
+  it('kostpris: dato og ordre fra data', () => {
+    expect(warnings(month, on({ cost: 1 }))).toEqual([
+      { key: 'cost', date: '2026-11-18', path: '/ordre/1071', text: 'Kostpris mangler på 1 varelinje, senest ordre #1071' },
+    ]);
+    expect(warnings(month, on({ cost: 2 }))).toEqual([]);
   });
 });

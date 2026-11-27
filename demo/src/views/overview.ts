@@ -2,7 +2,7 @@
 import { adEfficiency, feeComparison, formatKr, formatTenths, isEstimate, type PeriodReport, type Range } from '@reel/engine';
 import { methodOf } from '../../data/payments.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
-import { breakEvenOrder, monthForecast, monthToDate } from '../analysis.ts';
+import { breakEvenOrder, monthForecast, monthToDate, warnings } from '../analysis.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { dailyChart, sparkline, waterfallChart, type ChartMode } from '../charts.ts';
 import {
@@ -12,7 +12,7 @@ import { h, type Child } from '../dom.ts';
 import {
   change, feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange, type Day,
 } from '../model.ts';
-import { goal, link, readRules } from '../state.ts';
+import { goal, link, readRules, warningRules } from '../state.ts';
 import {
   bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText,
   result, simTag, tag, type Context,
@@ -236,10 +236,14 @@ function attention(report: PeriodReport, query: URLSearchParams): Child {
   if (report.adsUnallocated > 0) {
     items.push(['ads', `${formatKr(report.adsUnallocated)} i annoncer på dage uden salg`, to('uden-salg')]);
   }
-  if (items.length === 0) return null;
+  // Brugerens egne advarsler står øverst, med datoen for den seneste hændelse i data.
+  const alerts = warnings(report, warningRules.read()).map((w): [Parameters<typeof icon>[0], Child, string] =>
+    ['bell', [h('strong', {}, 'Advarsel: '), w.text, h('small', {}, `Dato: ${day(w.date)}`)], link(w.path, query)]);
+  const all = [...alerts, ...items];
+  if (all.length === 0) return null;
   return h('section', {},
     h('h2', {}, 'Kræver din opmærksomhed'),
-    h('ul', { class: 'attention card' }, items.map(([name, text, href]) =>
+    h('ul', { class: 'attention card' }, all.map(([name, text, href]) =>
       h('li', {}, h('a', { href }, icon(name), h('span', {}, text), icon('next'))))));
 }
 

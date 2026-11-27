@@ -6,8 +6,9 @@ import { DEMO_RULES, factsOf } from '../../data/rules.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
 import { explainLink, explainQuality } from '../explain.ts';
-import { formatKr, parseKr } from '@reel/engine';
-import { goal, readRules, saveRules } from '../state.ts';
+import { adEfficiency, formatKr, formatTenths, parseKr } from '@reel/engine';
+import { WARNING_KEYS, type WarningKey, type WarningRules } from '../analysis.ts';
+import { goal, readRules, saveRules, warningRules } from '../state.ts';
 import { answer, plural, rangeText, tag, type Context } from '../ui.ts';
 
 /** Antal ordrer i demodata, hvor en regel i gruppen har noget at udfylde. */
@@ -97,6 +98,7 @@ export function settings(context: Context, changed: () => void): Child {
   return [
     h('h1', {}, 'Indstillinger'),
     goalSection(changed),
+    warningSection(context, changed),
     h('h2', { class: 'section-title', id: 'regler' }, 'Omkostningsregler'),
     answer(`Reglerne skønner ${plural(estimated, 'beløb', 'beløb')} i de seneste 30 dage`,
       'Den faktiske værdi vinder altid. Findes den ikke, bruges reglen og mærkes "Skøn". Uden regel står der "Mangler", og salget regnes ikke som fortjeneste.'),
@@ -136,4 +138,63 @@ function goalSection(changed: () => void): HTMLElement {
       current > 0 && h('button', { type: 'button', class: 'button', onclick: () => { goal.write(0); changed(); } }, 'Fjern mål')),
     error,
     current > 0 && h('p', { role: 'status', class: 'muted' }, `Målet er ${formatKr(current)} pr. måned.`));
+}
+
+const plainNumber = (ore: number) => formatKr(ore).replace(' kr.', '');
+
+function warningSection(context: Context, changed: () => void): HTMLElement {
+  const current = warningRules.read();
+  const ads = adEfficiency(context.report(DATA_RANGE));
+  const rows: Record<WarningKey, { label: string; field?: { label: string; unit: string; value: string }; note?: string }> = {
+    margin: { label: 'Profitmarginen er under', field: { label: 'Grænse for profitmargin i procent', unit: '%', value: formatTenths(current.margin.limit).replace(' %', '') } },
+    loss: { label: 'En ordre har tabt over', field: { label: 'Grænse for tab pr. ordre i kroner', unit: 'kr.', value: plainNumber(current.loss.limit) } },
+    ads: { label: 'Annoncerne giver mindre end grænsen', note: ads.breakEven === null ? 'Grænsen beregnes af perioden.' : `Grænsen beregnes: ${formatKr(ads.breakEven)} i salg pr. annoncekrone i de seneste 30 dage.` },
+    cost: { label: 'Kostpris mangler på mindst', field: { label: 'Antal varelinjer uden kostpris', unit: 'varelinjer', value: String(current.cost.limit) } },
+  };
+  /** "27,5" → 275 tiendedele; beløb → øre; antal → heltal. null ved ugyldig tekst. */
+  const read = (key: WarningKey, text: string): number | null => {
+    if (key === 'loss') return parseKr(text);
+    if (key === 'cost') return /^\d{1,6}$/.test(text.trim()) && Number(text) >= 1 ? Number(text) : null;
+    const hundredths = parseKr(text.replace(/\s*%$/, ''));
+    return hundredths === null || hundredths > 10_000 ? null : Math.round(hundredths / 10);
+  };
+  const error = h('p', { class: 'form-errors', role: 'alert' });
+  const status = h('p', { class: 'muted', role: 'status' });
+  const form = h('form', {
+    class: 'warning-form', novalidate: true,
+    onsubmit: (event: Event) => {
+      event.preventDefault();
+      const next = structuredClone(current) as WarningRules;
+      const wrong: string[] = [];
+      for (const key of WARNING_KEYS) {
+        next[key].on = form.querySelector<HTMLInputElement>(`input[name="on-${key}"]`)!.checked;
+        const input = form.querySelector<HTMLInputElement>(`input[name="${key}"]`);
+        if (!input) continue;
+        const value = read(key, input.value);
+        input.setAttribute('aria-invalid', String(value === null));
+        if (value === null) wrong.push(rows[key].field!.label);
+        else next[key].limit = value;
+      }
+      error.textContent = wrong.length ? `Ikke gemt. Ret: ${wrong.join(', ')}.` : '';
+      if (wrong.length) return;
+      warningRules.write(next);
+      changed();
+    },
+  },
+    WARNING_KEYS.map((key) => {
+      const { label, field, note } = rows[key];
+      return h('div', { class: 'warning-row' },
+        h('label', { class: 'switch' }, h('input', { type: 'checkbox', name: `on-${key}`, checked: current[key].on }), h('span', {}, label)),
+        field && h('span', { class: 'input' }, h('input', { name: key, inputmode: 'decimal', autocomplete: 'off', 'aria-label': field.label, value: field.value }), h('span', { class: 'unit' }, field.unit)),
+        note && h('small', {}, note));
+    }),
+    error,
+    h('button', { type: 'submit', class: 'button primary' }, 'Gem advarsler'),
+    status);
+  const on = WARNING_KEYS.filter((k) => current[k].on).length;
+  status.textContent = on ? `${on} af 4 advarsler er slået til.` : 'Ingen advarsler er slået til.';
+  return h('section', { class: 'card setting', id: 'advarsler' },
+    h('h2', {}, 'Advarsler'),
+    h('p', { class: 'muted' }, 'Udløste advarsler vises på overblikket under "Kræver din opmærksomhed" for den valgte periode. Der sendes ingen mail. Gemmes kun i denne browser.'),
+    form);
 }

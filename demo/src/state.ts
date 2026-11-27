@@ -2,6 +2,7 @@
 import { isIsoDate, rulesFromValues, rulesToValues, type CostRules, type Ore, type Range, type RuleValues } from '@reel/engine';
 import { CARRIERS, type Carrier } from '../data/carriers.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../data/periods.ts';
+import { DEFAULT_WARNINGS, WARNING_KEYS, type WarningRules } from './analysis.ts';
 
 export type PeriodKey = '7' | '30' | 'facit' | 'egen';
 
@@ -143,3 +144,10 @@ function saved<T>(name: string, fallback: T, valid: (value: unknown) => value is
 
 /** Fortjenestemål pr. måned i øre. 0 = intet mål. */
 export const goal = saved<number>('maal', 0, (v): v is number => Number.isSafeInteger(v) && (v as number) >= 0);
+
+/** Advarslernes til/fra og grænser. */
+export const warningRules = saved<WarningRules>('advarsler', DEFAULT_WARNINGS, (v): v is WarningRules =>
+  typeof v === 'object' && v !== null && WARNING_KEYS.every((k) => {
+    const rule = (v as Record<string, { on?: unknown; limit?: unknown }>)[k];
+    return typeof rule?.on === 'boolean' && Number.isSafeInteger(rule.limit) && (rule.limit as number) >= 0;
+  }));

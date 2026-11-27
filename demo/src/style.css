@@ -384,6 +384,17 @@ tr.editable td { vertical-align: middle; }
 .inline-form label { flex-basis: 100%; }
 .inline-form input { width: 160px; }
 
+.warning-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.warning-row small { grid-column: 1 / -1; padding-left: 28px; }
+.switch { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 400; cursor: pointer; }
+.switch input { width: 18px; height: 18px; min-height: 0; flex: none; accent-color: var(--accent); box-shadow: none; }
+.warning-row .input { display: flex; align-items: center; gap: 6px; }
+.warning-row .input input { width: 96px; text-align: right; }
+.warning-row .unit { font-size: 14px; font-weight: 400; min-width: 20px; color: var(--text-secondary); }
+.warning-form > .button { margin-top: 8px; }
+.attention small { font-weight: 400; }
+.icon-bell { color: var(--cost-ads); }
+
 /* Indstillinger */
 .quality-line .tag { margin-left: 0; }
 .quality-line { font-size: 14px; color: var(--text-secondary); margin: 12px 0 16px; }

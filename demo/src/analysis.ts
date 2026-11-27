@@ -3,7 +3,7 @@
  * ingen beløb ændres, de grupperes og forklares kun.
  */
 import {
-  allocate, formatKr, sumTotals, type Ore, type OrderEvent, type OrderResult, type PeriodOrder, type PeriodReport,
+  adEfficiency, allocate, formatKr, formatTenths, sumTotals, type Ore, type OrderEvent, type OrderResult, type PeriodOrder, type PeriodReport,
 } from '@reel/engine';
 import { kpis, lossOrders } from './model.ts';
 
@@ -203,4 +203,76 @@ export function monthForecast(report: PeriodReport): Forecast {
   const monthDays = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate();
   const profit = kpis(report).profit;
   return { month: monthName.format(today), profit, days, monthDays, forecast: Math.round((profit * monthDays) / days) };
+}
+
+export const WARNING_KEYS = ['margin', 'loss', 'ads', 'cost'] as const;
+export type WarningKey = (typeof WARNING_KEYS)[number];
+
+/** Grænser: margin i tiendedele procent, tab i øre, kostpris i antal linjer. Annoncer har regnet grænse. */
+export type WarningRules = Record<WarningKey, { on: boolean; limit: number }>;
+
+export const DEFAULT_WARNINGS: WarningRules = {
+  margin: { on: false, limit: 200 }, loss: { on: false, limit: 5000 }, ads: { on: false, limit: 0 }, cost: { on: false, limit: 1 },
+};
+
+export interface Warning {
+  key: WarningKey;
+  text: string;
+  /** En dato fra data: den seneste hændelse bag advarslen. */
+  date: string;
+  /** Adresse uden periode, fx "/tab". */
+  path: string;
+}
+
+const latest = (dates: readonly string[]) => [...dates].sort().at(-1)!;
+
+/** Udløste advarsler for periodens tal. */
+export function warnings(report: PeriodReport, rules: WarningRules): Warning[] {
+  const found: Warning[] = [];
+  const dataDates = [
+    ...report.orders.flatMap((o) => periodEvents(o, report).map((e) => e.date)),
+    ...report.unallocatedDays.map((d) => d.date),
+  ];
+  if (dataDates.length === 0) return found;
+  const until = latest(dataDates);
+  const { margin } = kpis(report);
+  if (rules.margin.on && margin !== null && margin < rules.margin.limit) {
+    found.push({
+      key: 'margin', date: until, path: '/',
+      text: `Profitmarginen er ${formatTenths(margin)}, under din grænse på ${formatTenths(rules.margin.limit)}`,
+    });
+  }
+  if (rules.loss.on) {
+    const big = lossOrders(report).filter((o) => 0 - o.totals.after > rules.loss.limit)
+      .sort((a, b) => a.totals.after - b.totals.after);
+    const worst = big[0];
+    if (worst) {
+      const number = worst.result.order.number;
+      found.push({
+        key: 'loss', path: big.length === 1 ? `/ordre/${number}` : '/tab',
+        date: latest(big.map((o) => latest(periodEvents(o, report).map((e) => e.date)))),
+        text: `${big.length} ${big.length === 1 ? 'ordre har' : 'ordrer har'} tabt over ${formatKr(rules.loss.limit)} Størst: #${number} med ${formatKr(0 - worst.totals.after)}`,
+      });
+    }
+  }
+  if (rules.ads.on) {
+    const ads = adEfficiency(report);
+    if (ads.verdict === 'under') {
+      found.push({
+        key: 'ads', date: until, path: '/tab',
+        text: ads.mer !== null && ads.breakEven !== null
+          ? `Annoncerne giver ${formatKr(ads.mer)} i salg pr. krone, under grænsen på ${formatKr(ads.breakEven)}`
+          : 'Annoncerne taber penge: salget giver intet tilbage til at betale dem',
+      });
+    }
+  }
+  if (rules.cost.on && report.coverage.missing >= Math.max(1, rules.cost.limit)) {
+    const without = report.orders.filter((o) => o.hasSale && o.result.linesWithoutCost.length > 0);
+    const last = [...without].sort((a, b) => a.result.order.date.localeCompare(b.result.order.date)).at(-1)!;
+    found.push({
+      key: 'cost', date: last.result.order.date, path: `/ordre/${last.result.order.number}`,
+      text: `Kostpris mangler på ${report.coverage.missing} ${report.coverage.missing === 1 ? 'varelinje' : 'varelinjer'}, senest ordre #${last.result.order.number}`,
+    });
+  }
+  return found;
 }

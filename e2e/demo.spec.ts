@@ -985,3 +985,23 @@ test('månedsmål: fremdrift og prognose mærket som skøn, gemt i browseren', a
   await expect(card.locator('.goal-line')).toContainText('af 8.000,00 kr.');
   await noHorizontalScroll(page);
 });
+
+test('advarsler: slås til i Indstillinger og vises med dato under "Kræver din opmærksomhed"', async ({ page }) => {
+  await page.goto('./#/indstillinger?sektion=advarsler');
+  await page.getByLabel('Profitmarginen er under').check();
+  await page.getByLabel('Grænse for profitmargin i procent').fill('30');
+  await page.getByLabel('Kostpris mangler på mindst').check();
+  await page.getByLabel('Grænse for tab pr. ordre i kroner').fill('x');
+  await page.getByRole('button', { name: 'Gem advarsler' }).click();
+  await expect(page.locator('#advarsler [role="alert"]')).toContainText('Grænse for tab pr. ordre');
+  await page.getByLabel('Grænse for tab pr. ordre i kroner').fill('50');
+  await page.getByRole('button', { name: 'Gem advarsler' }).click();
+  await expect(page.getByText('2 af 4 advarsler er slået til.')).toBeVisible();
+  await menu(page, 'Overblik').click();
+  const list = page.locator('.attention li');
+  await expect(list).toHaveCount(5);
+  await expect(list.nth(0)).toContainText('Advarsel: Profitmarginen er 26,3 %, under din grænse på 30,0 %');
+  await expect(list.nth(0)).toContainText('Dato: 22. nov.');
+  await expect(list.nth(1)).toContainText('Dato: 18. nov.');
+  await noHorizontalScroll(page);
+});
