@@ -24,6 +24,7 @@ export function start(context: Context, startTour: () => void): Child {
   return h('div', { class: 'start' },
     h('p', { class: 'eyebrow' }, 'Reel fortjeneste · demo med fiktive data'),
     h('h1', {}, h('span', {}, 'Shopify viser hvad du sælger. '), h('span', {}, 'Reel fortjeneste viser hvad du tjener.')),
+    h('p', { class: 'lead' }, 'Til danske webshops: 25 % moms, MobilePay- og fragtsatser i regnestykket og hvert tal forklaret på almindeligt dansk.'),
     h('section', { class: 'card compare-card', 'aria-label': 'Før og efter fra demobutikken' },
       h('p', { class: 'compare-line', 'data-answer': true },
         h('span', { class: 'side-before' }, 'Kunderne betalte: ',

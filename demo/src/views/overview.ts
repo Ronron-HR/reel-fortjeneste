@@ -13,7 +13,7 @@ import {
   change, feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange, type Day,
 } from '../model.ts';
 import { goal, link, mode as viewMode, readRules, warningRules } from '../state.ts';
-import { advancedOverview } from './advanced.ts';
+import { advancedDetails, advancedMetrics } from './advanced.ts';
 import { checklistCard } from './checklist.ts';
 import {
   bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText,
@@ -52,9 +52,9 @@ function figures(context: Context, range: Range): Child {
   const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
   return [
     cards(context, report, days),
-    viewMode.read() === 'avanceret' && advancedOverview(context, report),
-    checklistCard(() => document.querySelector<HTMLElement>('main h1')?.focus()),
-    goalCard(context),
+    viewMode.read() === 'avanceret' && advancedMetrics(report),
+    h('div', { class: 'start-row' }, checklistCard(() => document.querySelector<HTMLElement>('main h1')?.focus()), goalCard(context)),
+    attention(report, query),
     dailyChart({
       days, mode, simulated: report.simulated,
       onMode: (next) => keepInAddress('/', query, { graf: next === 'margin' ? next : '' }),
@@ -63,8 +63,8 @@ function figures(context: Context, range: Range): Child {
       h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
       waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
       vatNote(report)),
-    attention(report, query),
     h('div', { class: 'insights' }, minimumCard(report), adsCard(report), feeCard(report), dataCard(report)),
+    viewMode.read() === 'avanceret' && advancedDetails(context, report),
     fullStatement(report, query.get('regnestykke') === '1'),
   ];
 }
@@ -163,7 +163,6 @@ export function minimumCard(report: PeriodReport): Child {
   return h('section', { class: 'card insight', 'data-test': 'minimum-order' },
     h('h2', {}, 'Mindste ordre med overskud', report.simulated && [' ', simTag()]),
     h('p', { class: 'headline' }, `En ordre skal typisk være på mindst ${formatKr(found.minimum)} uden moms (${formatKr(found.gross)} med moms) for at give overskud.`),
-    h('p', {}, `I gennemsnit koster fragt, gebyr og pakning ${formatKr(found.costs)} og annoncer ${formatKr(found.ads)} pr. ordre. Efter varens kostpris er ${found.kept} % af salget tilbage til at betale dem.`),
     h('p', { class: 'muted' }, tag('Skøn'), ` Gennemsnit af ${plural(found.orders, 'ordre', 'ordrer')}. Faste udgifter er ikke med.`),
     explainLink('mindste ordre med overskud', () => explainMinimum(found)));
 }
@@ -181,9 +180,9 @@ function adsCard(report: PeriodReport): Child {
     h('h2', {}, 'Annoncer', report.simulated && [' ', simTag()]),
     h('p', { class: 'headline' }, ads.text),
     verdict && h('p', { class: `verdict ${ads.verdict}` }, verdict),
-    h('p', { class: 'muted' }, 'Alt salg uden moms tæller med, også salg uden om annoncerne. Før faste udgifter.',
+    h('p', { class: 'muted' }, 'Alt salg tæller med. Før faste udgifter.',
       ads.breakEven !== null && report.totals.heldOut > 0 &&
-        ` Grænsen er sat forsigtigt: salg for ${formatKr(report.totals.heldOut)} uden kendte omkostninger tæller ikke som tilbage.`),
+        ` Grænsen er sat højt, fordi ${formatKr(report.totals.heldOut)} salg mangler omkostninger.`),
     explainLink('annoncer', () => explainAds(report)));
 }
 

@@ -1170,7 +1170,7 @@ test('avanceret: valget gemmes, den enkle tilstand er uændret, og nøgletallene
   expect((await file).suggestedFilename()).toBe('reel-fortjeneste-regnestykke-2026-11-02-2026-11-08.csv');
   await noHorizontalScroll(page);
   await page.reload();
-  await expect(page.locator('.advanced')).toBeVisible();
+  await expect(page.locator('.advanced')).toHaveCount(2);
   await page.getByRole('button', { name: 'Enkel', exact: true }).click();
   await expect(page.locator('.advanced')).toHaveCount(0);
 });
@@ -1215,4 +1215,17 @@ test('startsiden viser fire funktioner med billeder og ærlig status', async ({ 
   await noHorizontalScroll(page);
   await features.nth(1).getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tab-analyse');
+});
+
+test('den enkle tilstand viser ingen fagudtryk uden forklaring', async ({ page }) => {
+  const jargon = /\b(MER|ROAS|CM[123]|AOV|COGS|break-even)\b/i;
+  for (const hash of ['', '#/', '#/?periode=facit', '#/ordrer', '#/ordre/1056', '#/produkter', '#/produkt/hoodie', '#/tab', '#/rapporter', '#/indstillinger', '#/forbindelser']) {
+    await page.goto(`./${hash}`);
+    await expect(page.locator('main h1, .start h1').first()).toBeVisible();
+    const text = await page.locator('main').innerText();
+    expect(text.match(jargon)?.[0], hash).toBeUndefined();
+  }
+  // "Bidrag" står kun med forklaring ved siden af.
+  await page.goto('./#/?regnestykke=1');
+  await expect(page.getByRole('row', { name: /Bidrag før annoncer/ })).toContainText('Tilbage efter vare, fragt, gebyr og pakning');
 });

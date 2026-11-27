@@ -248,9 +248,12 @@ export function showExplanation(found: Explanation): void {
 }
 
 /** Et stort tal, man kan trykke på. */
-export const explained = (value: Child, label: string, build: () => Explanation): HTMLElement =>
-  h('button', { type: 'button', class: 'explain', 'aria-label': `Forklar ${label}`, onclick: () => showExplanation(build()) },
-    value, icon('info'));
+export function explained(value: Child, label: string, build: () => Explanation): HTMLElement {
+  const shown = h('span', {}, value);
+  // Skærmlæsere skal høre tallet, ikke kun at det kan forklares.
+  return h('button', { type: 'button', class: 'explain', 'aria-label': `Forklar ${label}: ${shown.textContent}`, onclick: () => showExplanation(build()) },
+    shown, icon('info'));
+}
 
 /** Til nøgletal, der står som en sætning. */
 export const explainLink = (label: string, build: () => Explanation): HTMLElement =>

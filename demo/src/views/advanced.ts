@@ -21,7 +21,8 @@ export const sourced = (ore: Ore | null, values: readonly Known[]) =>
 const ratio = (hundredths: number | null) => (hundredths === null ? '–' : formatKr(hundredths).replace(' kr.', ''));
 const kr = (ore: Ore | null) => (ore === null ? '–' : formatKr(ore));
 
-export function advancedOverview(context: Context, report: PeriodReport): HTMLElement {
+/** Nøgletallene øverst; kanaler, sammenligning, kilder og eksport nederst på siden. */
+export function advancedMetrics(report: PeriodReport): HTMLElement {
   const m = metrics(report);
   const share = (ore: Ore) => `${formatTenths(marginTenths(ore, report.totals.net))} af salget`;
   const stat = (key: Parameters<typeof explainMetric>[0], label: string, value: string, note: string) =>
@@ -29,7 +30,7 @@ export function advancedOverview(context: Context, report: PeriodReport): HTMLEl
       h('dd', {}, explained(h('span', { class: 'amount' }, value), label, () => explainMetric(key, report))),
       h('dd', { class: 'note' }, note));
 
-  return h('section', { class: 'advanced', 'aria-label': 'Avanceret' },
+  return h('section', { class: 'advanced', 'aria-label': 'Avancerede nøgletal' },
     h('h2', {}, 'Avancerede nøgletal'),
     h('dl', { class: 'metrics' },
       stat('mer', 'MER', ratio(m.ads.mer), 'Salg uden moms pr. annoncekrone'),
@@ -38,15 +39,23 @@ export function advancedOverview(context: Context, report: PeriodReport): HTMLEl
       stat('cm2', 'CM2', kr(m.cm2), `Efter fragt, gebyrer og pakning · ${share(m.cm2)}`),
       stat('cm3', 'CM3', kr(m.cm3), `Efter annoncer · ${share(m.cm3)}`),
       stat('aov', 'Gns. ordreværdi', kr(m.orderValue), `Uden moms · ${kr(m.orderValueGross)} med moms`),
-      stat('perorder', 'Fortjeneste pr. ordre', kr(m.profitPerOrder), `Efter annoncer, før faste · ${m.orders} ordrer`)),
+      stat('perorder', 'Fortjeneste pr. ordre', kr(m.profitPerOrder), `Efter annoncer, før faste · ${m.orders} ordrer`)));
+}
+
+/** Området kan rulles vandret med tastaturet, når tabellen er bredere end skærmen. */
+const scroller = (label: string, ...children: Parameters<typeof h>[2][]) =>
+  h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': label }, ...children);
+
+export function advancedDetails(context: Context, report: PeriodReport): HTMLElement {
+  return h('section', { class: 'advanced', 'aria-label': 'Avancerede detaljer' },
     channels(context, report),
     comparison(context, report),
-    h('div', { class: 'card scroll-x' },
+    h('div', { class: 'card' },
       h('h3', {}, 'Regnestykket med kilder'),
-      h('table', { class: 'sources' },
+      scroller('Regnestykket med kilder', h('table', { class: 'sources' },
         h('thead', {}, h('tr', {}, ['Post', 'Beløb', 'Kilde'].map((text) => h('th', { scope: 'col' }, text)))),
         h('tbody', {}, statementRows(report).map(([label, ore, source]) =>
-          h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, money(ore)), h('td', {}, sourceTag(source))))))),
+          h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, money(ore)), h('td', {}, sourceTag(source)))))))),
     exports([
       ['Ordrer (CSV)', 'ordrer', () => ordersCsv(report.orders)],
       ['Produkter (CSV)', 'produkter', () => productsCsv(report)],
@@ -65,11 +74,11 @@ export function exports(files: [string, string, () => string][], range: Range): 
 
 function channels(context: Context, report: PeriodReport): HTMLElement {
   const rows = channelRoas(report, context.data);
-  return h('div', { class: 'card scroll-x' },
+  return h('div', { class: 'card' },
     h('h3', {}, 'ROAS pr. annoncekanal ', h('span', { class: 'tag tag-demo' }, 'Demodata')),
-    h('table', { class: 'channels' },
+    scroller('ROAS pr. annoncekanal', h('table', { class: 'channels' },
       h('thead', {}, h('tr', {}, ['Kanal', 'Annoncer', 'Tilskrevet salg uden moms', 'ROAS'].map((t) => h('th', { scope: 'col' }, t)))),
-      h('tbody', {}, rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, r.channel), h('td', {}, money(r.spend)), h('td', {}, money(r.sales)), h('td', {}, ratio(r.roas)))))),
+      h('tbody', {}, rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, r.channel), h('td', {}, money(r.spend)), h('td', {}, money(r.sales)), h('td', {}, ratio(r.roas))))))),
     h('p', { class: 'muted' }, `ROAS = tilskrevet salg delt med annonceudgiften. Hvilke ordrer der hører til ${CHANNELS.join(' og ')}, er opdigtet. Resten tilskrives ingen kanal.`));
 }
 
@@ -107,7 +116,7 @@ function comparison(context: Context, report: PeriodReport): HTMLElement {
       h('div', { class: 'toolbar' }, select, kind === 'valg' && [date('sfra', 'Fra', custom.from), date('stil', 'Til', custom.to)]),
       h('p', { class: 'muted' }, other === null ? 'Ugyldig periode.' : `${rangeText(report)} mod ${rangeText(other)}.`,
         other !== null && !covered && ' Demoen har kun data fra 24. sep. til 22. nov. 2026.'),
-      h('div', { class: 'scroll-x' }, h('table', { class: 'comparison' },
+      scroller('Sammenligning', h('table', { class: 'comparison' },
         h('thead', {}, h('tr', {}, ['Tal', 'Valgt', 'Sammenlignet', 'Ændring'].map((t) => h('th', { scope: 'col' }, t)))),
         h('tbody', {}, rows.map(([label, value, show, relative]) => {
           const now = value(report);

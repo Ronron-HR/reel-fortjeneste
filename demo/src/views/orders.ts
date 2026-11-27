@@ -208,5 +208,6 @@ export function orders(context: Context): Child {
     toolbar,
     advanced && filterBar(context, '/ordrer', () => draw()),
     results,
+    h('p', { class: 'muted' }, 'Fortjeneste er efter annoncer og før faste udgifter. Margin er fortjenesten i forhold til salget uden moms.'),
   ];
 }

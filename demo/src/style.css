@@ -107,7 +107,7 @@ section > * + p, section > p + * { margin-top: 8px; }
 
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; font-weight: 500; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-button); box-shadow: var(--shadow); text-decoration: none; cursor: pointer; white-space: nowrap; }
 .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.link { background: none; border: 0; padding: 0; color: var(--accent); text-underline-offset: 3px; cursor: pointer; font-size: 14px; font-weight: 500; }
+.link { min-height: 24px; background: none; border: 0; padding: 0; color: var(--accent); text-underline-offset: 3px; cursor: pointer; font-size: 14px; font-weight: 500; }
 .link:hover { text-decoration: underline; }
 input, select { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--sales-bar); border-radius: var(--radius-button); box-shadow: var(--shadow); min-height: 40px; padding: 0 12px; max-width: 100%; }
 input::placeholder { color: var(--text-secondary); }
@@ -221,7 +221,8 @@ tr.total th, tr.total td { font-size: 18px; background: var(--bg); padding-block
 .list th[aria-sort="ascending"] button::after { border-top-color: transparent; border-bottom-color: currentcolor; transform: translateY(-2px); }
 .list tbody tr { cursor: pointer; }
 .list tbody tr:hover { background: var(--bg); }
-.list td:first-child a { font-weight: 600; color: var(--accent); text-decoration: none; }
+.list td:first-child a { display: inline-block; min-height: 24px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.mail-facts a { display: inline-block; min-height: 24px; }
 .list td:first-child a:hover { text-decoration: underline; }
 main p > a { color: var(--accent); text-decoration: none; font-weight: 500; }
 main p > a:hover { text-decoration: underline; }
@@ -291,7 +292,7 @@ tr.editable td { vertical-align: middle; }
 .compare-line > .side-after { background: var(--positive-soft); color: var(--positive-text); font-weight: 600; }
 .compare-line .big { font-size: 40px; line-height: 48px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
 .compare-line .side-after .big { color: var(--positive-text); }
-.where summary { cursor: pointer; margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--accent); }
+.where summary { cursor: pointer; min-height: 32px; margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--accent); }
 .where ul { list-style: none; padding: 0; margin: 12px auto 0; max-width: 480px; text-align: left; font-size: 14px; }
 .where li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
 .start-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
@@ -330,6 +331,10 @@ tr.editable td { vertical-align: middle; }
 
 /* Små indsigtskort */
 .insights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.insights > :only-child { grid-column: 1 / -1; }
+.start-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: stretch; }
+.group-loss-label { font-size: 14px; font-weight: 400; color: var(--text-secondary); }
+.lead { max-width: 640px; margin-inline: auto; font-size: 16px; color: var(--text-secondary); }
 .insight { display: flex; flex-direction: column; gap: 8px; }
 .insight h2 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-secondary); }
 .insight .headline { font-size: 17px; line-height: 24px; letter-spacing: -0.01em; }
@@ -427,7 +432,7 @@ tr.editable td { vertical-align: middle; }
 .checklist > * + * { margin-top: 8px; }
 .checklist h2 { margin: 0; }
 .count-of { margin-left: 4px; font-weight: 500; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.checklist ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; list-style: none; padding: 0; }
+.checklist ol { display: grid; grid-template-columns: minmax(0, 1fr); list-style: none; padding: 0; }
 .checklist li { border-top: 1px solid var(--line); }
 .checklist a { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; font-weight: 500; text-decoration: none; }
 .checklist a:hover span:nth-child(2) { text-decoration: underline; }
@@ -528,7 +533,7 @@ table.sources td:last-child { text-align: left; white-space: normal; }
   .summary { padding: 16px; }
   .connections, .rule-groups { columns: 1; }
   .groups { grid-template-columns: minmax(0, 1fr); }
-  .insights, .checklist ol { grid-template-columns: minmax(0, 1fr); }
+  .insights { grid-template-columns: minmax(0, 1fr); }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -567,6 +572,14 @@ table.sources td:last-child { text-align: left; white-space: normal; }
   .compare-line .big { font-size: 30px; line-height: 38px; }
   .start-actions > * { flex: 1 1 100%; }
   .reasons, .features { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  /* Info-ikonet flyttes op i hjørnet, så beløbet får hele bredden. */
+  .kpi, .stat, .metrics .stat { position: relative; }
+  .kpi .explain .icon, .stat .explain .icon { position: absolute; top: 10px; right: 8px; }
+  .kpi dt, .stat dt { padding-right: 20px; }
+  .metrics .stat dd:not(.note) { font-size: 19px; }
+  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters select { min-width: 0; }
+  .scroll-x th, .scroll-x td { padding: 6px; font-size: 13px; }
   .tour-card { left: 8px; right: 8px; width: auto; bottom: calc(var(--bottom-menu) + env(safe-area-inset-bottom) + 8px); padding: 12px; font-size: 14px; }
   .cards { gap: 8px; }
   .kpi { padding: 12px; }

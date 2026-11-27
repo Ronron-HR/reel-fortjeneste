@@ -168,7 +168,8 @@ function statementRows(found: OrderResult) {
     known('Pluk og pak', order.costs.pickPack),
     cost('Annoncer', totals.ads),
     row('Udgifter i alt', marked(minus(totals.variable + totals.ads), sim), 'sum'),
-    row('Fortjeneste på ordren', marked(result(totals.after, found.missing.length > 0), sim), 'sum total'),
+    row(found.missing.length > 0 ? 'Fortjeneste på ordren (ufuldstændig)' : 'Fortjeneste på ordren',
+      marked(result(totals.after, found.missing.length > 0), sim), 'sum total'),
   ];
   return { before, returns, after };
 }
