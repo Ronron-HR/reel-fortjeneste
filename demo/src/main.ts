@@ -7,7 +7,7 @@ import { DEMO_RULES, withRules } from '../data/rules.ts';
 import { byCarrier } from './model.ts';
 import { drawMenus, sectionOf } from './nav.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
-import { clearScenarios, link, periodFrom, readRules, readScenario, saveRules } from './state.ts';
+import { clearScenarios, periodFrom, readRules, readScenario, saveRules } from './state.ts';
 import { endTour, startTour } from './tour.ts';
 import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
