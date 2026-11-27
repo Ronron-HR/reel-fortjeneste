@@ -14,6 +14,14 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   return element;
 }
 
+/** SVG-udgaven af `h`. */
+export function s(tag: string, attributes: Record<string, string | number> = {}, ...children: Child[]): SVGElement {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
+  append(element, children);
+  return element;
+}
+
 function append(parent: Element, children: Child[]): void {
   for (const child of children) {
     if (child === false || child === null || child === undefined) continue;

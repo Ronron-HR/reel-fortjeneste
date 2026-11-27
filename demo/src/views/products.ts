@@ -1,13 +1,20 @@
-import { formatKr, type PeriodReport, type ProductOrder, type ProductRow } from '@reel/engine';
+import { formatKr, formatTenths, marginTenths, type PeriodReport, type ProductOrder, type ProductRow } from '@reel/engine';
 import { h, type Child } from '../dom.ts';
 import { link } from '../state.ts';
 import {
-  answer, day, empty, invalidPeriod, keepInAddress, marked, money, plural, rangeText, result, sortFrom, sortRows,
-  table, tag, type Column, type Context, type Sort,
+  answer, day, empty, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText, result, sortFrom,
+  sortRows, table, tag, type Column, type Context, type Sort,
 } from '../ui.ts';
 
 const units = (row: { units: number; returnedUnits: number }) =>
   [h('span', { class: 'count' }, row.units), row.returnedUnits > 0 && h('small', {}, `${row.returnedUnits} retur`)];
+
+/** Vandret søjle i cellen, så rangeringen ses med det samme. */
+function miniBar(value: number, largest: number): HTMLElement {
+  const fill = h('span', { class: value < 0 ? 'fill loss' : 'fill' });
+  fill.style.width = `${largest === 0 ? 0 : (Math.abs(value) / largest) * 100}%`;
+  return h('span', { class: 'mini-bar', 'aria-hidden': 'true' }, fill);
+}
 
 /** Sorterbar tabel, der gemmer valget i adressen. */
 function sortable<T>(
@@ -45,6 +52,7 @@ function productList(report: PeriodReport, query: URLSearchParams): Child {
   const earnsMost = rows[0]!;
   const differ = topRevenue !== earnsMost;
   const simulated = rows.some((r) => r.simulated);
+  const largest = Math.max(...rows.map((r) => Math.abs(r.after)));
 
   const columns: Column<ProductRow>[] = [
     {
@@ -55,8 +63,15 @@ function productList(report: PeriodReport, query: URLSearchParams): Child {
         r.incomplete && tag(r.linesWithoutCost > 0 ? `Kostpris mangler på ${plural(r.linesWithoutCost, 'linje', 'linjer')}` : 'Ufuldstændigt', 'tag-missing')],
     },
     { key: 'solgt', label: 'Solgt', value: (r) => r.units, cell: units },
-    { key: 'omsaetning', label: 'Omsætning', value: (r) => r.net, cell: (r) => money(r.net) },
-    { key: 'fortjeneste', label: 'Fortjeneste i alt', value: (r) => r.after, cell: (r) => marked(result(r.after), r.simulated) },
+    { key: 'salg', label: 'Salg uden moms', value: (r) => r.net, cell: (r) => money(r.net) },
+    {
+      key: 'fortjeneste', label: 'Fortjeneste', value: (r) => r.after,
+      cell: (r) => [marked(result(r.after), r.simulated), miniBar(r.after, largest)],
+    },
+    {
+      key: 'margin', label: 'Margin', value: (r) => marginTenths(r.after, r.net),
+      cell: (r) => marked(marginValue(marginTenths(r.after, r.net)), r.simulated),
+    },
     { key: 'stk', label: 'Pr. stk.', value: (r) => r.perUnit, cell: (r) => (r.perUnit === null ? '–' : marked(result(r.perUnit), r.simulated)) },
   ];
 
@@ -68,7 +83,7 @@ function productList(report: PeriodReport, query: URLSearchParams): Child {
       ` · ${sellsMost.title} solgte ${sellsMost.units} stk. · ${rangeText(report)}`]),
     sortable('products', '/produkter', query, columns, rows, { key: 'fortjeneste', descending: true },
       (r) => link(`/produkt/${r.productId}`, query), (a, b) => a.title.localeCompare(b.title, 'da')),
-    h('p', { class: 'muted' }, 'Omsætning er uden moms.',
+    h('p', { class: 'muted' }, 'Margin er fortjeneste i forhold til salg uden moms.',
       report.adsUnallocated > 0
         ? ` Annoncer på dage uden salg (${formatKr(report.adsUnallocated)}) hører ikke til et produkt.`
         : ''),
@@ -89,10 +104,14 @@ export function productDetail(id: string, context: Context): Child {
     { key: 'ordre', label: 'Ordre', value: (e) => e.order.result.order.number, cell: (e) => `#${e.order.result.order.number}` },
     { key: 'dato', label: 'Dato', value: (e) => e.order.result.order.date, cell: (e) => day(e.order.result.order.date) },
     { key: 'solgt', label: 'Solgt', value: (e) => e.units, cell: units },
-    { key: 'omsaetning', label: 'Omsætning', value: (e) => e.net, cell: (e) => money(e.net) },
+    { key: 'salg', label: 'Salg uden moms', value: (e) => e.net, cell: (e) => money(e.net) },
     {
       key: 'fortjeneste', label: 'Fortjeneste', value: (e) => (e.incomplete ? null : e.after),
-      cell: (e) => [marked(result(e.after), e.order.simulated), e.incomplete && h('small', {}, 'Ufuldstændigt')],
+      cell: (e) => [marked(result(e.after, e.incomplete), e.order.simulated), e.incomplete && h('small', {}, 'Ufuldstændigt')],
+    },
+    {
+      key: 'margin', label: 'Margin', value: (e) => (e.incomplete ? null : marginTenths(e.after, e.net)),
+      cell: (e) => marked(marginValue(e.incomplete ? null : marginTenths(e.after, e.net)), e.order.simulated),
     },
   ];
 
@@ -103,7 +122,7 @@ export function productDetail(id: string, context: Context): Child {
     report && !row && empty('Ingen salg i perioden', 'Vælg en anden periode i toppen.'),
     report && row && [
       answer([`${row.title} ${row.after < 0 ? 'tabte' : 'tjente'} `, marked(formatKr(Math.abs(row.after)), row.simulated)], [
-        `${row.units} solgt${row.returnedUnits ? ` (${row.returnedUnits} retur)` : ''} · omsætning ${formatKr(row.net)}`,
+        `Margin ${formatTenths(marginTenths(row.after, row.net))} · ${row.units} solgt${row.returnedUnits ? ` (${row.returnedUnits} retur)` : ''} · salg uden moms ${formatKr(row.net)}`,
         row.perUnit === null ? '' : ` · ${formatKr(row.perUnit)} pr. stk.`, ` · ${rangeText(report)}`,
       ]),
       row.incomplete && h('p', { class: 'muted' },

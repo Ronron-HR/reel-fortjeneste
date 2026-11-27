@@ -1,11 +1,11 @@
-import { formatKr, formatTenths, marginTenths, type PeriodOrder, type PeriodReport } from '@reel/engine';
-import { DATA_RANGE } from '../../data/periods.ts';
+import { formatKr, marginTenths, perUnit, type PeriodOrder, type PeriodReport } from '@reel/engine';
+import { FULL_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
 import { incompleteOrders, lossOrders } from '../model.ts';
 import { link } from '../state.ts';
 import {
-  answer, day, empty, invalidPeriod, keepInAddress, marked, missingTags, money, plural, rangeText, result, sortFrom,
-  sortRows, table, tag, type Column, type Context, type Sort,
+  answer, day, empty, invalidPeriod, keepInAddress, marginValue, marked, missingTags, money, plural, rangeText, result,
+  sortFrom, sortRows, table, tag, type Column, type Context, type Sort,
 } from '../ui.ts';
 
 const NEWEST: Sort = { key: 'dato', descending: true };
@@ -32,9 +32,9 @@ const COLUMNS: Column<PeriodOrder>[] = [
   { key: 'betalt', label: 'Kunden betalte', value: (o) => o.totals.paidGross, cell: (o) => money(o.totals.paidGross) },
   {
     key: 'fortjeneste', label: 'Fortjeneste', value: (o) => (o.incomplete ? null : o.totals.after),
-    cell: (o) => [marked(result(o.totals.after), o.simulated), o.incomplete && h('small', {}, 'Ufuldstændigt')],
+    cell: (o) => [marked(result(o.totals.after, o.incomplete), o.simulated), o.incomplete && h('small', {}, 'Ufuldstændigt')],
   },
-  { key: 'margin', label: 'Margin', value: margin, cell: (o) => marked(formatTenths(margin(o)), o.simulated) },
+  { key: 'margin', label: 'Margin', value: margin, cell: (o) => marked(marginValue(margin(o)), o.simulated) },
 ];
 
 type Filter = 'tab' | 'mangler' | 'uden-salg';
@@ -75,7 +75,7 @@ export function orders(context: Context): Child {
     const needle = search.replace(/[#\s]/g, '');
     const searching = search.trim() !== '';
     // En søgning på ordrenummer gælder alle datoer, så en ordre ikke gemmer sig uden for perioden.
-    const range = searching ? DATA_RANGE : period.range;
+    const range = searching ? FULL_RANGE : period.range;
     if (!range) {
       summary.replaceChildren();
       results.replaceChildren(invalidPeriod());
@@ -117,21 +117,24 @@ export function orders(context: Context): Child {
     type: 'button', class: 'button', onclick: () => { filter = null; update(); },
   }, 'Vis alle ordrer'));
 
+  /** Tre nøgletal for det, tabellen viser. */
   function headline(found: PeriodOrder[], searching: boolean, report: PeriodReport): HTMLElement {
     const total = found.reduce((a, o) => a + o.totals.after, 0);
+    const average = perUnit(total, found.length);
+    const losses = found.filter((o) => !o.incomplete && o.totals.after < 0).length;
+    const incomplete = found.filter((o) => o.incomplete).length;
     const simulated = found.some((o) => o.simulated);
     const where = searching ? 'Søgningen gælder alle datoer' : rangeText(report);
-    if (searching) return answer(found.length === 0 ? 'Ingen ordrer fundet' : `${plural(found.length, 'ordre', 'ordrer')} fundet`, where);
-    if (filter === 'tab') {
-      return answer(found.length === 0 ? 'Ingen ordrer gav tab'
-        : [`${plural(found.length, 'ordre gav', 'ordrer gav')} tab: `, marked(result(total), simulated)], where);
-    }
-    if (filter === 'mangler') {
-      return answer(found.length === 0 ? 'Ingen ordrer mangler data' : plural(found.length, 'ordre mangler data', 'ordrer mangler data'),
-        `${where}. Salg uden kendte omkostninger er ikke regnet med som fortjeneste.`);
-    }
-    return answer(['Ordrerne gav ', marked(result(total), simulated)],
-      `${plural(found.length, 'ordre', 'ordrer')} · ${where} · før faste udgifter og annoncer på dage uden salg`);
+    const shown = filter === 'tab' ? 'Viser ordrer med tab' : filter === 'mangler' ? 'Viser ordrer, der mangler data' : '';
+    const stat = (label: string, value: Child, name: string) =>
+      h('div', { class: 'card stat' }, h('dt', {}, label), h('dd', { 'data-test': name }, value));
+    return h('div', {},
+      h('dl', { class: 'stats', 'data-answer': true },
+        stat('Antal ordrer', found.length, 'count'),
+        stat('Gns. fortjeneste pr. ordre', average === null ? '–' : marked(result(average), simulated), 'average'),
+        stat('Ordrer med tab', losses, 'losses')),
+      h('p', { class: 'muted' }, [shown, where].filter(Boolean).join(' · '),
+        incomplete > 0 && ` · gennemsnittet tæller ${plural(incomplete, 'ufuldstændig ordre', 'ufuldstændige ordrer')} forsigtigt med`));
   }
 
   function adDays(report: PeriodReport): HTMLElement {

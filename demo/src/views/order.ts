@@ -1,9 +1,13 @@
 /** Ordredetaljen: svaret først, så en afregning i tre grupper ned til "Fortjeneste på ordren". */
-import { formatKr, formatTenths, marginTenths, parseKr, sumTotals, type OrderResult, type Ore } from '@reel/engine';
+import { formatKr, marginTenths, parseKr, sumTotals, type OrderResult, type Ore } from '@reel/engine';
+import { waterfallChart } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
+import { orderWaterfall } from '../model.ts';
 import { isSimulated } from '../scenario.ts';
 import { link, readScenario, setScenario } from '../state.ts';
-import { day, dayYear, empty, marked, MISSING_LABEL, missingTags, money, result, simTag, tag, type Context } from '../ui.ts';
+import {
+  day, dayYear, empty, marginValue, marked, MISSING_LABEL, missingTags, money, result, simTag, tag, tone, type Context,
+} from '../ui.ts';
 
 /** `current` genberegner data, så en simulering slår igennem uden at tegne indtastningsfeltet om. */
 export function orderDetail(number: string, context: Context, current: () => Context, refreshBanner: () => void): Child {
@@ -14,7 +18,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
   }
   const { order } = found;
   const original = context.source.orders.find((o) => o.id === order.id)!;
-  const summary = h('div', {});
+  const summary = h('div', { class: 'summary' });
   const before = h('tbody', {});
   const returns = h('tbody', {});
   const after = h('tbody', {});
@@ -49,7 +53,8 @@ export function orderDetail(number: string, context: Context, current: () => Con
   function draw() {
     const next = current().computed.orders.find((o) => o.order.id === order.id)!;
     const rows = statementRows(next);
-    summary.replaceChildren(verdict(next));
+    summary.replaceChildren(verdict(next),
+      waterfallChart(orderWaterfall(next), { label: 'Fra kundens betaling til fortjeneste', mini: true }));
     before.replaceChildren(...rows.before);
     for (const cost of costs) cost.editor?.update(next.order.lines.find((l) => l.id === cost.lineId)!.unitCost.ore);
     returns.replaceChildren(...rows.returns);
@@ -88,11 +93,12 @@ function verdict(found: OrderResult): HTMLElement {
   const headline = missing.length > 0 ? MISSING_LABEL[missing[0]!]
     : `Du ${totals.after < 0 ? 'tabte' : 'tjente'} ${formatKr(Math.abs(totals.after))}`;
   const detail = missing.length > 0
-    ? ['Uden salget, der mangler data, står ordren i ', result(totals.after), `. Beløbet er ud af ${paid}${refunded}`]
-    : [`af ${paid}${refunded} · margin ${formatTenths(marginTenths(totals.after, totals.net))}`];
+    ? ['Uden salget, der mangler data, står ordren i ', result(totals.after, true), `. Beløbet er ud af ${paid}${refunded}`]
+    : [`af ${paid}${refunded} · margin `, marginValue(marginTenths(totals.after, totals.net))];
 
   return h('div', { class: 'answer', 'data-test': 'order-result' },
-    h('p', { class: 'headline', 'data-answer': true }, marked(headline, isSimulated(order) && missing.length === 0)),
+    h('p', { class: `headline${tone(totals.after, missing.length > 0)}`, 'data-answer': true },
+      marked(headline, isSimulated(order) && missing.length === 0)),
     h('p', { class: 'muted' }, detail));
 }
 
@@ -143,7 +149,7 @@ function statementRows(found: OrderResult) {
     cost('Pluk og pak', order.costs.pickPack.ore),
     cost('Annoncer', totals.ads),
     row('Udgifter i alt', marked(minus(totals.variable + totals.ads), sim), 'sum'),
-    row('Fortjeneste på ordren', marked(result(totals.after), sim), 'sum total'),
+    row('Fortjeneste på ordren', marked(result(totals.after, found.missing.length > 0), sim), 'sum total'),
   ];
   return { before, returns, after };
 }

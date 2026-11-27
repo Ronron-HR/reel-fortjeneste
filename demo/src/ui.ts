@@ -1,6 +1,6 @@
 /** Fælles byggeklodser: beløb, datoer, mærker, periodevælger og sorterbar tabel. */
-import { formatKr, type Computed, type Dataset, type MissingPart, type Ore, type PeriodReport, type Range } from '@reel/engine';
-import { h, type Child } from './dom.ts';
+import { formatKr, formatTenths, type Computed, type Dataset, type MissingPart, type Ore, type PeriodReport, type Range } from '@reel/engine';
+import { h, s, type Child } from './dom.ts';
 import { link, type Period, type PeriodKey } from './state.ts';
 
 export interface Context {
@@ -25,9 +25,43 @@ export const simTag = () => tag('Simuleret', 'tag-sim');
 
 export const money = (ore: Ore) => h('span', { class: 'amount' }, formatKr(ore));
 
+/** Farveklasse for fortjeneste og margin. Ufuldstændige tal farves ikke. */
+export const tone = (value: number | null, neutral = false) =>
+  neutral || value === null || value === 0 ? '' : value > 0 ? ' gain' : ' loss';
+
 /** Et resultat: tab vises med minus og tekst, ikke kun farve. */
-export const result = (ore: Ore) =>
-  h('span', { class: 'amount' }, formatKr(ore), ore < 0 ? ' · tab' : '');
+export const result = (ore: Ore, neutral = false) =>
+  h('span', { class: `amount${tone(ore, neutral)}` }, formatKr(ore), ore < 0 ? ' · tab' : '');
+
+/** Profitmargin i tiendedele procent, vist med én decimal. */
+export const marginValue = (tenths: number | null, neutral = false) =>
+  h('span', { class: `amount${tone(tenths, neutral)}` }, formatTenths(tenths));
+
+/**
+ * Ændring mod forrige periode. Pilen viser retningen; farven viser, om den er god
+ * (for udgifter er et fald godt). Teksten "op"/"ned" læses op for skærmlæsere.
+ */
+export function changeBadge(tenths: number | null, options: { goodWhenUp: boolean; points?: boolean }): HTMLElement {
+  if (tenths === null) return h('span', { class: 'badge flat' }, 'Intet at sammenligne');
+  const size = formatTenths(Math.abs(tenths));
+  const text = options.points ? size.replace(' %', ' pp') : size;
+  if (tenths === 0) return h('span', { class: 'badge flat' }, `Uændret ${text}`);
+  const up = tenths > 0;
+  return h('span', { class: `badge ${up === options.goodWhenUp ? 'good' : 'bad'}` },
+    h('span', { class: up ? 'triangle up' : 'triangle down', 'aria-hidden': 'true' }),
+    h('span', { class: 'hidden-text' }, up ? 'op ' : 'ned '), text);
+}
+
+const ICONS = {
+  loss: 'M8 2 15 14H1L8 2Zm0 4.5v3.5M8 12v.01',
+  cost: 'M8 15A7 7 0 1 0 8 1a7 7 0 0 0 0 14ZM6 6a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1v.4M8 11.8v.01',
+  ads: 'M2 3.5h12v10.5H2V3.5Zm0 3.5h12M5 1.5v3M11 1.5v3M5.5 9.5l5 3M10.5 9.5l-5 3',
+  next: 'M6 3l5 5-5 5',
+} as const;
+
+export const icon = (name: keyof typeof ICONS) =>
+  s('svg', { class: `icon icon-${name}`, viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': 'true' },
+    s('path', { d: ICONS[name] }));
 
 /** Pakker et tal ind med "Simuleret"-markering, når scenariet påvirker det. */
 export const marked = (value: Child, simulated: boolean) =>

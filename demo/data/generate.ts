@@ -28,7 +28,7 @@ const REFUND_ORDER_DAY = '2026-11-12';
 const UNKNOWN_COST_DAY = '2026-11-18';
 
 /** mulberry32: lille deterministisk talgenerator. Returnerer heltal i [0, max). */
-function random(seed: number) {
+export function random(seed: number) {
   let state = seed;
   return (max: number): number => {
     state = (state + 0x6d2b79f5) | 0;
@@ -38,7 +38,7 @@ function random(seed: number) {
   };
 }
 
-function days(from: string, to: string): string[] {
+export function days(from: string, to: string): string[] {
   const result: string[] = [];
   for (const day = new Date(`${from}T00:00:00Z`); day.toISOString().slice(0, 10) <= to; day.setUTCDate(day.getUTCDate() + 1)) {
     result.push(day.toISOString().slice(0, 10));
@@ -77,7 +77,7 @@ function draftOrder(date: string, lines: Omit<OrderLine, 'id'>[], next: (max: nu
   };
 }
 
-function randomOrder(date: string, next: (max: number) => number): Draft {
+export function randomOrder(date: string, next: (max: number) => number): Draft {
   const totalWeight = PRODUCTS.reduce((a, p) => a + p.weight, 0);
   const pick = (): Product => {
     let ticket = next(totalWeight);

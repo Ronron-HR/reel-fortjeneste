@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { buildDemoDataset } from '../demo/data/generate.ts';
+import { buildFullDataset } from '../demo/data/history.ts';
 
 const target = new URL('../demo/public/data.json', import.meta.url);
 mkdirSync(new URL('.', target), { recursive: true });
-const data = buildDemoDataset();
+const data = buildFullDataset();
 writeFileSync(target, JSON.stringify(data));
 console.log(`Demodata: ${data.orders.length} ordrer, ${data.adSpend.length} annonceposter`);

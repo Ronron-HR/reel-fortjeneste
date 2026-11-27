@@ -1,72 +1,132 @@
-/** Redesignets opsummeringer: bjælken skal altid summere præcist til det viste beløb. */
+/** Redesignets nøgletal, sammenligning og diagramdata. Motoren og facit testes for sig. */
 import { describe, expect, it } from 'vitest';
-import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset } from '@reel/engine';
-import { buildDemoDataset } from '../demo/data/generate.ts';
-import { DATA_RANGE, FACIT_RANGE } from '../demo/data/periods.ts';
-import { lossOrders, incompleteOrders, moneyFlow, perHundred } from '../demo/src/model.ts';
+import {
+  buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range,
+} from '@reel/engine';
+import { buildFullDataset } from '../demo/data/history.ts';
+import { DATA_RANGE, FACIT_RANGE, FULL_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
+import {
+  change, dailySeries, datesIn, incompleteOrders, kpis, lossOrders, orderWaterfall, periodWaterfall, previousRange,
+  type Step,
+} from '../demo/src/model.ts';
 import { markSimulated, withCostScenario } from '../demo/src/scenario.ts';
 
-const data = buildDemoDataset();
-const flow = (source: Dataset, from: string, to: string) =>
-  moneyFlow(buildReport(computeDataset(source), { from, to }, source));
+const data = buildFullDataset();
+const reporter = (source: Dataset) => {
+  const computed = computeDataset(source);
+  return (range: Range) => buildReport(computed, range, source);
+};
+const report = reporter(data);
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-const dates = [...new Set(data.adSpend.map((a) => a.date))].sort();
 
-describe('"Hvor pengene gik hen"', () => {
-  const scenarios: [string, Dataset][] = [
+describe('nøgletal, 30 dage', () => {
+  const k = kpis(report(DATA_RANGE));
+
+  it('salg uden moms, udgifter i alt, ikke regnet med og reel fortjeneste', () => {
+    expect(k.sales).toBe(2_166_200);
+    expect(k.expenses).toBe(1_540_942);
+    expect(k.excluded).toBe(35_000);
+    expect(k.profit).toBe(590_258);
+    expect(k.sales - k.expenses - k.excluded).toBe(k.profit);
+  });
+
+  it('profitmargin = reel fortjeneste / salg uden moms', () => expect(k.margin).toBe(272));
+
+  it('facitugen: 119 af 780 kr. = 15,3 %', () => {
+    expect(kpis(report(FACIT_RANGE))).toEqual({ sales: 78000, expenses: 66100, excluded: 0, profit: 11900, margin: 153 });
+  });
+
+  it('reel fortjeneste er motorens tal efter faste udgifter, i alle perioder', () => {
+    for (const range of [DATA_RANGE, LAST_7_DAYS, FACIT_RANGE, FULL_RANGE]) {
+      expect(kpis(report(range)).profit).toBe(report(range).afterFixed);
+    }
+  });
+
+  it('10 ordrer gav tab, 1 ordre mangler data', () => {
+    expect(lossOrders(report(DATA_RANGE))).toHaveLength(10);
+    expect(incompleteOrders(report(DATA_RANGE))).toHaveLength(1);
+  });
+});
+
+describe('forrige periode', () => {
+  it('lige så mange dage umiddelbart før', () => {
+    expect(previousRange(DATA_RANGE, FULL_RANGE.from)).toEqual({ from: '2026-09-24', to: '2026-10-23' });
+    expect(previousRange(LAST_7_DAYS, FULL_RANGE.from)).toEqual({ from: '2026-11-09', to: '2026-11-15' });
+    expect(previousRange({ from: '2026-11-05', to: '2026-11-05' }, FULL_RANGE.from)).toEqual({ from: '2026-11-04', to: '2026-11-04' });
+  });
+  it('ingen sammenligning uden fuld historik', () => {
+    expect(previousRange({ from: '2026-10-01', to: '2026-10-30' }, FULL_RANGE.from)).toBeNull();
+  });
+  it('findes med data for både 7 og 30 dage', () => {
+    for (const range of [DATA_RANGE, LAST_7_DAYS]) {
+      const previous = report(previousRange(range, FULL_RANGE.from)!);
+      expect(previous.orders.length).toBeGreaterThan(10);
+      expect(previous.adsTotal).toBeGreaterThan(0);
+    }
+  });
+  it('relativ ændring, også fra et underskud; intet ved 0', () => {
+    expect(change(11240, 10000)).toBe(124);
+    expect(change(9690, 10000)).toBe(-31);
+    expect(change(-50, -100)).toBe(500);
+    expect(change(100, 0)).toBeNull();
+  });
+});
+
+describe('graf pr. dag', () => {
+  const days = dailySeries(report, DATA_RANGE);
+
+  it('30 dage, der tilsammen giver periodens tal', () => {
+    expect(days.map((d) => d.date)).toEqual(datesIn(DATA_RANGE));
+    const total = kpis(report(DATA_RANGE));
+    for (const key of ['sales', 'expenses', 'excluded', 'profit'] as const) expect(sum(days.map((d) => d[key]))).toBe(total[key]);
+  });
+  it('hver dag hænger sammen, og der er dage med tab', () => {
+    for (const d of days) expect(d.sales - d.expenses - d.excluded).toBe(d.profit);
+    expect(days.some((d) => d.profit < 0)).toBe(true);
+    expect(days.find((d) => d.date === '2026-11-15')!).toMatchObject({ sales: 0, margin: null, profit: -17300 });
+  });
+});
+
+/** Hvert trin starter, hvor det forrige sluttede, og slutsøjlen er summen. */
+function consistent(steps: Step[]) {
+  const [start, ...rest] = steps;
+  const result = rest.pop()!;
+  let running = start!.amount;
+  for (const step of rest) {
+    expect(step.from).toBe(running);
+    running += step.amount;
+    expect(step.to).toBe(running);
+  }
+  expect(result.amount).toBe(running);
+}
+
+describe('vandfald', () => {
+  it('30 dage: trin og beløb', () => {
+    expect(periodWaterfall(report(DATA_RANGE)).map((s) => [s.key, s.amount])).toEqual([
+      ['start', 2_166_200], ['goods', -721_300], ['shipping', -291_900], ['fees', -154_342], ['ads', -341_400],
+      ['fixed', -32_000], ['excluded', -35_000], ['profit', 590_258],
+    ]);
+  });
+  it('moms indgår ikke i periodens vandfald', () => {
+    expect(periodWaterfall(report(DATA_RANGE)).map((s) => s.label)).not.toContain('Moms');
+  });
+  it.each([
     ['demodata', data],
-    ['med meget dyr fragt', withShippingScenario(data, { 'ordre-1042': 1_000_000 })],
-  ];
-
-  it.each(scenarios)('summerer præcist for alle perioder: %s', (_name, source) => {
-    const modes = new Set<string>();
-    dates.forEach((from, i) => dates.slice(i).forEach((to) => {
-      const f = flow(source, from, to);
-      modes.add(f.mode);
-      expect(sum(f.segments.map((s) => s.ore))).toBe(f.total);
-      if (f.mode === 'underskud') expect(f.total + f.profit).toBe(f.paid);
-      else expect(f.total).toBe(f.paid);
-      if (f.shares) {
-        expect(sum(f.shares)).toBe(1000);
-        expect(f.segments.every((s) => s.ore >= 0)).toBe(true);
-      }
-    }));
-    expect(modes.has('overskud')).toBe(true);
-    expect(modes.has('underskud')).toBe(true);
+    ['meget dyr fragt', withShippingScenario(data, { 'ordre-1042': 1_000_000 })],
+  ])('summerer for alle perioder: %s', (_name, source) => {
+    const of = reporter(source);
+    const dates = datesIn(DATA_RANGE);
+    dates.forEach((from, i) => dates.slice(i).forEach((to) => consistent(periodWaterfall(of({ from, to })))));
   });
-
-  it('facitperioden', () => {
-    const f = flow(data, FACIT_RANGE.from, FACIT_RANGE.to);
-    expect(Object.fromEntries(f.segments.map((s) => [s.key, s.ore]))).toEqual({
-      vat: 19500, goods: 23700, shipping: 12900, fees: 6500, ads: 15000, fixed: 8000, profit: 11900,
-    });
-    expect(f).toMatchObject({ mode: 'overskud', paid: 97500, total: 97500 });
-  });
-
-  it('underskud: udgifterne vises, og betaling = udgifter + underskud', () => {
-    const f = flow(data, '2026-11-07', '2026-11-07');
-    expect(f).toMatchObject({ mode: 'underskud', paid: 0, profit: -3000, total: 3000 });
-  });
-
-  it('kun refusion: ingen bjælke, men linjerne summerer stadig', () => {
+  it('kun refusioner giver stadig et gyldigt vandfald', () => {
     const only = mergeImport(emptyDataset(), { orders: data.orders.filter((o) => o.refunds.length > 0) });
-    const f = flow(only, '2026-11-19', '2026-11-19');
-    expect(f).toMatchObject({ mode: 'tilbagefoersel', shares: null, paid: 0, total: 0 });
+    consistent(periodWaterfall(reporter(only)({ from: '2026-11-19', to: '2026-11-19' })));
   });
-
-  it('de viste hovedtal', () => {
-    const report = buildReport(computeDataset(data), DATA_RANGE, data);
-    expect(report.afterFixed).toBe(590258);
-    expect(report.totals.paidGross).toBe(2752750);
-    expect(perHundred(report.afterFixed, report.totals.paidGross)).toBe('Du beholder 21 kr. af hver 100 kr., kunderne betaler.');
-    expect(lossOrders(report)).toHaveLength(10);
-    expect(incompleteOrders(report)).toHaveLength(1);
-  });
-
-  it('sætningen overdriver ikke', () => {
-    expect(perHundred(2199, 10000)).toContain('beholder 21 kr.');
-    expect(perHundred(-201, 10000)).toContain('taber 3 kr.');
-    expect(perHundred(0, 0)).toContain('ikke betalt noget');
+  it('hver ordre: fra betalt til fortjeneste', () => {
+    const computed = computeDataset(data);
+    for (const order of computed.orders) consistent(orderWaterfall(order));
+    const hoodie = computed.orders.find((o) => o.order.number === 1042)!;
+    expect(orderWaterfall(hoodie).map((s) => s.amount)).toEqual([37500, -7500, -17100, 12900]);
   });
 });
 
@@ -75,7 +135,7 @@ describe('"Tilføj kostpris" (simulering)', () => {
   const line = missing.lines.find((l) => l.unitCost.ore === null)!;
   const known = missing.lines.find((l) => l.unitCost.ore !== null)!;
   const simulated = withCostScenario(data, { [line.id]: 16000, [known.id]: 1 });
-  const report = (source: Dataset) => markSimulated(buildReport(computeDataset(source), DATA_RANGE, source));
+  const marked = (source: Dataset) => markSimulated(reporter(source)(DATA_RANGE));
 
   it('udfylder kun den manglende kostpris og ændrer ikke data', () => {
     const lines = simulated.orders.find((o) => o.id === missing.id)!.lines;
@@ -85,7 +145,7 @@ describe('"Tilføj kostpris" (simulering)', () => {
   });
 
   it('salget tæller med, kostprisen trækkes, og tallene mærkes', () => {
-    const [before, after] = [report(data), report(simulated)];
+    const [before, after] = [marked(data), marked(simulated)];
     expect(before.totals.heldOut).toBe(35000);
     expect(after.totals.heldOut).toBe(0);
     expect(after.afterFixed - before.afterFixed).toBe(35000 - 16000);

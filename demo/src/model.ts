@@ -1,59 +1,112 @@
-/** Præsentationens opsummeringer. Alle tal kommer fra motorens rapport; her grupperes de kun. */
-import { allocate, type Ore, type PeriodOrder, type PeriodReport } from '@reel/engine';
+/**
+ * Præsentationens nøgletal. Alle beløb kommer fra motorens rapport; her grupperes og sammenlignes de kun.
+ */
+import {
+  marginTenths, sumTotals, type Ore, type OrderResult, type PeriodOrder, type PeriodReport, type Range,
+} from '@reel/engine';
 
-export interface Segment {
-  key: 'refund' | 'vat' | 'goods' | 'shipping' | 'fees' | 'ads' | 'fixed' | 'unknown' | 'profit';
-  label: string;
-  ore: Ore;
-}
-
-export interface MoneyFlow {
-  /**
-   * overskud: segmenterne summerer til det, kunderne betalte.
-   * underskud: udgifterne er større end betalingen, så segmenterne summerer til udgifterne.
-   * tilbagefoersel: mindst ét segment er negativt (fx kun refusioner), så der kan ikke tegnes en bjælke.
-   */
-  mode: 'overskud' | 'underskud' | 'tilbagefoersel';
-  segments: Segment[];
-  paid: Ore;
-  /** Det beløb, segmenterne summerer til. */
-  total: Ore;
+export interface Kpis {
+  /** Salg uden moms = nettoomsætning efter rabat og refusion. */
+  sales: Ore;
+  /** Varekøb, fragt, gebyrer, emballage, pluk/pak, annoncer og faste udgifter. */
+  expenses: Ore;
+  /** Ikke regnet med: salg uden kendte omkostninger. */
+  excluded: Ore;
+  /** Reel fortjeneste = salg − udgifter − ikke regnet med. */
   profit: Ore;
-  /** Andele i tiendedele procent, der tilsammen giver præcis 1000. null uden bjælke. */
-  shares: number[] | null;
+  /** Profitmargin i tiendedele procent. null uden positivt salg. */
+  margin: number | null;
 }
 
-export function moneyFlow(report: PeriodReport): MoneyFlow {
+export function kpis(report: PeriodReport): Kpis {
   const t = report.totals;
-  const profit = report.afterFixed;
-  const costs: Segment[] = ([
-    { key: 'refund', label: 'Refunderet til kunder', ore: t.refundGross },
-    { key: 'vat', label: 'Moms', ore: t.vat },
-    { key: 'goods', label: 'Varekøb', ore: t.cogs },
-    { key: 'shipping', label: 'Fragt', ore: t.shipping },
-    { key: 'fees', label: 'Gebyrer, emballage og pluk/pak', ore: t.paymentFee + t.packaging + t.pickPack },
-    { key: 'ads', label: 'Annoncer', ore: report.adsTotal },
-    { key: 'fixed', label: 'Faste udgifter', ore: report.fixed },
-    { key: 'unknown', label: `Ikke regnet med (${report.ordersMissingOther > 0 ? 'data' : 'kostpris'} mangler)`, ore: t.heldOut },
-  ] satisfies Segment[]).filter((s) => s.ore !== 0);
-
-  const reversed = costs.some((s) => s.ore < 0);
-  const mode = reversed ? 'tilbagefoersel' : profit < 0 ? 'underskud' : 'overskud';
-  const segments: Segment[] = mode === 'underskud' ? costs : [...costs, { key: 'profit', label: 'Reel fortjeneste', ore: profit }];
-  const total = segments.reduce((a, s) => a + s.ore, 0);
-  const shares = mode === 'tilbagefoersel' || total <= 0 ? null : allocate(1000, segments.map((s) => s.ore));
-  return { mode, segments, paid: t.paidGross, total, profit, shares };
+  const expenses = t.variable + report.adsTotal + report.fixed;
+  const profit = t.net - expenses - t.heldOut;
+  return { sales: t.net, expenses, excluded: t.heldOut, profit, margin: marginTenths(profit, t.net) };
 }
 
-/** "Du beholder 21 kr. af hver 100 kr." Rundet, så det aldrig lyder bedre, end det er. */
-export function perHundred(profit: Ore, paid: Ore): string {
-  if (paid <= 0) return 'Kunderne har ikke betalt noget i perioden.';
-  if (profit >= 0) {
-    const kept = Math.floor((profit * 100) / paid);
-    return `Du beholder ${kept} kr. af hver 100 kr., kunderne betaler.`;
+const DAY = 86_400_000;
+const time = (date: string) => Date.parse(`${date}T00:00:00Z`);
+const iso = (value: number) => new Date(value).toISOString().slice(0, 10);
+
+export function datesIn(range: Range): string[] {
+  const dates: string[] = [];
+  for (let t = time(range.from); t <= time(range.to); t += DAY) dates.push(iso(t));
+  return dates;
+}
+
+/** Lige så mange dage umiddelbart før. null, når historikken ikke dækker hele den periode. */
+export function previousRange(range: Range, historyStart: string): Range | null {
+  const length = time(range.to) - time(range.from) + DAY;
+  const from = iso(time(range.from) - length);
+  return from < historyStart ? null : { from, to: iso(time(range.from) - DAY) };
+}
+
+/** Relativ ændring i tiendedele procent. null, når der intet er at sammenligne med. */
+export const change = (current: Ore, previous: Ore): number | null =>
+  previous === 0 ? null : marginTenths(current - previous, Math.abs(previous));
+
+export interface Day extends Kpis {
+  date: string;
+}
+
+export const dailySeries = (report: (range: Range) => PeriodReport, range: Range): Day[] =>
+  datesIn(range).map((date) => ({ date, ...kpis(report({ from: date, to: date })) }));
+
+export interface Step {
+  key: 'start' | 'refund' | 'vat' | 'goods' | 'shipping' | 'fees' | 'ads' | 'fixed' | 'expenses' | 'excluded' | 'profit';
+  label: string;
+  /** Beløbet, der vises: start og slut som de er, fradrag med fortegn. */
+  amount: Ore;
+  /** Søjlens to ender på den fælles skala. */
+  from: Ore;
+  to: Ore;
+  kind: 'total' | 'cost' | 'excluded' | 'result';
+}
+
+/** Vandfald: start, fradrag i trappeform, resultat. Nulfradrag udelades. */
+function waterfall(
+  start: [string, Ore],
+  deductions: [Step['key'], string, Ore][],
+  result: [string, Ore],
+): Step[] {
+  let running = start[1];
+  const steps: Step[] = [{ key: 'start', label: start[0], amount: running, from: 0, to: running, kind: 'total' }];
+  for (const [key, label, value] of deductions) {
+    if (value === 0) continue;
+    steps.push({
+      key, label, amount: 0 - value, from: running, to: running - value, kind: key === 'excluded' ? 'excluded' : 'cost',
+    });
+    running -= value;
   }
-  const lost = Math.ceil((-profit * 100) / paid);
-  return `Du taber ${lost} kr. for hver 100 kr., kunderne betaler.`;
+  if (running !== result[1]) throw new Error('Vandfaldet summerer ikke til resultatet');
+  steps.push({ key: 'profit', label: result[0], amount: running, from: 0, to: running, kind: 'result' });
+  return steps;
+}
+
+/** "Fra salg til fortjeneste" for en periode. Moms indgår ikke. */
+export function periodWaterfall(report: PeriodReport): Step[] {
+  const t = report.totals;
+  const { sales, excluded, profit } = kpis(report);
+  return waterfall(['Salg uden moms', sales], [
+    ['goods', 'Varekøb', t.cogs],
+    ['shipping', 'Fragt', t.shipping],
+    ['fees', 'Gebyrer, emballage, pluk/pak', t.paymentFee + t.packaging + t.pickPack],
+    ['ads', 'Annoncer', report.adsTotal],
+    ['fixed', 'Faste udgifter', report.fixed],
+    ['excluded', 'Ikke regnet med', excluded],
+  ], ['Reel fortjeneste', profit]);
+}
+
+/** Det lille vandfald på ordresiden: fra kundens betaling til fortjenesten på ordren. */
+export function orderWaterfall(order: OrderResult): Step[] {
+  const t = sumTotals(order.events.map((e) => e.totals));
+  return waterfall(['Betalt', t.paidGross], [
+    ['refund', 'Refunderet', t.refundGross],
+    ['vat', 'Moms', t.vat],
+    ['expenses', 'Udgifter', t.variable + t.ads],
+    ['excluded', 'Ikke med', t.heldOut],
+  ], [t.after < 0 ? 'Tab' : 'Tilbage', t.after]);
 }
 
 /** Ordrer med et kendt tab i perioden. Ordrer med manglende tal tælles for sig. */
