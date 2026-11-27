@@ -62,6 +62,23 @@ function aroundZero(context: { chart: Chart }): CanvasGradient | string {
 const signColor = (context: ScriptableContext<'line'>) =>
   token((context.raw as number) < 0 ? '--negative' : '--positive');
 
+/**
+ * Tryk på mobil: boksen vises ud fra selve trykket og bliver stående, til man trykker et andet sted.
+ * Nogle browsere sender "musen er væk" lige efter et tryk, og det må ikke lukke den igen.
+ * Returnerer, om seneste berøring var med finger eller pen.
+ */
+function onTouch(host: HTMLElement, tapped: (x: number, y: number) => void): () => boolean {
+  let touch = false;
+  const track = (event: PointerEvent) => (touch = event.pointerType !== 'mouse');
+  host.addEventListener('pointermove', track);
+  host.addEventListener('pointerdown', (event) => {
+    if (!track(event) || !(event.target instanceof HTMLCanvasElement)) return;
+    const box = event.target.getBoundingClientRect();
+    tapped(event.clientX - box.left, event.clientY - box.top);
+  });
+  return () => touch;
+}
+
 /** Lille udviklingskurve uden akser. null giver et hul. */
 export function sparkline(
   values: (number | null)[], color: 'profit' | 'sales' | 'cost', options: { floor?: number } = {},
@@ -156,8 +173,16 @@ export function dailyChart(options: {
     }
   }
 
+  const touching = onTouch(plot, (x) => {
+    const scale = charts[0]?.scales['x'];
+    if (!scale) return;
+    const index = Math.round(scale.getValueForPixel(x) ?? -1);
+    if (index >= 0 && index < days.length) show(index, x);
+  });
+
   const external = ({ tooltip: model }: { chart: Chart; tooltip: TooltipModel<'bar' | 'line'> }) => {
     if (model.opacity === 0) {
+      if (touching()) return;
       selected = null;
       tooltip.hidden = true;
       return;
@@ -398,7 +423,10 @@ export function waterfallChart(steps: Step[], options: { label: string; mini?: b
           tooltip: {
             enabled: false,
             external: ({ tooltip: model }: { tooltip: TooltipModel<'bar'> }) => {
-              if (model.opacity === 0) return hide();
+              if (model.opacity === 0) {
+                if (!touching()) hide();
+                return;
+              }
               const index = model.dataPoints[0]!.dataIndex;
               if (index !== selected) show(index, model.caretX, model.caretY);
             },
@@ -430,6 +458,12 @@ export function waterfallChart(steps: Step[], options: { label: string; mini?: b
       h('li', { 'data-step': step.key, class: step.kind },
         h('span', { class: 'name' }, step.label), ' ', h('span', { class: 'value' }, amounts[i])))));
   if (flat) element.querySelector<HTMLElement>('.canvas')!.style.height = `${steps.length * 44 + 24}px`;
+  const touching = onTouch(element, (x, y) => {
+    const scale = chart?.scales[flat ? 'y' : 'x'];
+    if (!scale) return;
+    const index = Math.round(scale.getValueForPixel(flat ? y : x) ?? -1);
+    if (index >= 0 && index < steps.length) point(index);
+  });
   return element;
 }
 
