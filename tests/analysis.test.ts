@@ -4,7 +4,7 @@ import { buildReport, computeDataset, computeOrder, formatKr, sumTotals, type Or
 import { buildFullDataset } from '../demo/data/history.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
 import { withRules } from '../demo/data/rules.ts';
-import { adLossDays, monthForecast, monthToDate, breakEvenOrder, DEFAULT_WARNINGS, warnings, type WarningRules, lossCause, lossGroups, suggestion, whyLoss } from '../demo/src/analysis.ts';
+import { adLossDays, monthForecast, monthToDate, breakEvenOrder, DEFAULT_WARNINGS, warnings, type WarningRules, returnInsight, returnsByProduct, weekSummary, lossCause, lossGroups, suggestion, whyLoss } from '../demo/src/analysis.ts';
 import { explainKpi, explainLosses, explainOrder } from '../demo/src/explain.ts';
 import { datesIn, lossOrders } from '../demo/src/model.ts';
 
@@ -220,5 +220,50 @@ describe('advarsler', () => {
       { key: 'cost', date: '2026-11-18', path: '/ordre/1071', text: 'Kostpris mangler på 1 varelinje, senest ordre #1071' },
     ]);
     expect(warnings(month, on({ cost: 2 }))).toEqual([]);
+  });
+});
+
+describe('ugerapport', () => {
+  const week = buildReport(computed, LAST_7_DAYS, data);
+  const previous = buildReport(computed, { from: '2026-11-09', to: '2026-11-15' }, data);
+
+  it('16.-22. nov.: tal, produkter, største tab og anbefaling', () => {
+    const found = weekSummary(week, previous);
+    expect(found).toMatchObject({ profit: 113912, margin: 189, change: 35, marginChange: -32, worstCause: 'refusion' });
+    expect([found.best!.title, found.worst!.title, found.worstOrder!.result.order.number]).toEqual(['Hoodie', 'Sweatshirt', 1056]);
+    expect(found.advice).toContain('af tabet kommer fra ordrer, hvor refusionen var den største årsag.');
+  });
+
+  it('uden tab nævnes ingen tabsgruppe', () => {
+    const facit = buildReport(computed, FACIT_RANGE, data);
+    expect(weekSummary(facit, previous).advice).toContain('Ingen ordrer gav tab.');
+  });
+});
+
+describe('returer', () => {
+  it('andelen er retur på lager af de solgte i perioden; demoens ene retur giver ingen advarsel', () => {
+    const month = buildReport(computed, DATA_RANGE, data);
+    const hoodie = returnsByProduct(month).get('hoodie')!;
+    expect(hoodie.returned).toBe(1);
+    expect(hoodie.share).toBe(Math.round(1000 / hoodie.sold));
+    expect(returnInsight(month)).toBeNull();
+    // Kompensationen på T-shirten er ikke en returvare.
+    expect(returnsByProduct(month).get('t-shirt')!.returned).toBe(0);
+  });
+
+  const returned = (orders: number, back: number) => {
+    const list = Array.from({ length: orders }, (_, i) => ({
+      ...synthetic(1000, 100, i < back ? 12500 : 0), id: `r${i}`, number: i + 1,
+    }));
+    for (const o of list.slice(0, back)) o.refunds[0]!.items[0]!.restockedQuantity = 1;
+    const source = { orders: list, adSpend: [], fixedCosts: [] };
+    return returnInsight(buildReport(computeDataset(source), DATA_RANGE, source));
+  };
+
+  it('vises først med nok salg, nok returer og høj andel', () => {
+    expect(returned(9, 3)).toBeNull();
+    expect(returned(20, 1)).toBeNull();
+    expect(returned(30, 2)).toBeNull();
+    expect(returned(10, 2)).toBe('Vare returneres ofte: 2 af 10 solgte kom retur (20,0 %). Tjek beskrivelsen, størrelsesguiden og kvaliteten.');
   });
 });

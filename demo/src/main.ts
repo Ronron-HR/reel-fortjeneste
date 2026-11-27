@@ -12,6 +12,7 @@ import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
 import { connections } from './views/connections.ts';
 import { losses } from './views/losses.ts';
+import { reports } from './views/reports.ts';
 import { orderDetail } from './views/order.ts';
 import { orders } from './views/orders.ts';
 import { overview } from './views/overview.ts';
@@ -76,7 +77,7 @@ function render() {
       .map(([target, label]) => h('a', { href: link(target, query), 'aria-current': target === current ? 'page' : undefined }, label)));
   }
   // Perioden styrer tal; startside, forbindelser og indstillinger har ingen.
-  periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger'
+  periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter'
     ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/';
@@ -90,6 +91,7 @@ function render() {
   else if (section === 'indstillinger') content = settings(context, render);
   else if (section === 'ordrer' && !id) content = orders(context);
   else if (section === 'tab' && !id) content = losses(context);
+  else if (section === 'rapporter' && !id) content = reports(context);
   else if (section === 'ordre') content = orderDetail(id, context, () => contextFor(query), drawBanner);
   else if (section === 'produkter' && !id) content = products(context);
   else if (section === 'produkt') content = productDetail(decodeURIComponentSafe(id), context);

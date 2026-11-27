@@ -3,6 +3,7 @@ import { miniBar } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import { explainLink, explainProduct } from '../explain.ts';
 import { carrierFrom, link } from '../state.ts';
+import { returnInsight, returnsByProduct } from '../analysis.ts';
 import {
   answer, carrierSelect, day, empty, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText, result, sortFrom,
   sortRows, table, tag, type Column, type Context, type Sort,
@@ -57,6 +58,9 @@ function productList(report: PeriodReport, query: URLSearchParams): Child {
   const differ = topRevenue !== earnsMost;
   const simulated = rows.some((r) => r.simulated);
   const largest = Math.max(...rows.map((r) => Math.abs(r.after)));
+  const returns = returnsByProduct(report);
+  const share = (r: ProductRow) => returns.get(r.productId)?.share ?? null;
+  const insight = returnInsight(report);
 
   const columns: Column<ProductRow>[] = [
     {
@@ -69,9 +73,10 @@ function productList(report: PeriodReport, query: URLSearchParams): Child {
     { key: 'solgt', label: 'Solgt', value: (r) => r.units, cell: units },
     { key: 'salg', label: 'Salg uden moms', value: (r) => r.net, cell: (r) => money(r.net) },
     {
-      key: 'fortjeneste', label: 'Fortjeneste', value: (r) => r.after,
+      key: 'fortjeneste', label: 'Fortjeneste efter returer', value: (r) => r.after,
       cell: (r) => [marked(result(r.after), r.simulated), miniBar(r.after, largest)],
     },
+    { key: 'retur', label: 'Returandel', value: share, cell: (r) => formatTenths(share(r)) },
     {
       key: 'margin', label: 'Margin', value: (r) => marginTenths(r.after, r.net),
       cell: (r) => marked(marginValue(marginTenths(r.after, r.net)), r.simulated),
@@ -86,9 +91,10 @@ function productList(report: PeriodReport, query: URLSearchParams): Child {
     [`${earnsMost.title} tjente `, marked(result(earnsMost.after), simulated && earnsMost.simulated),
       ` · ${sellsMost.title} solgte ${sellsMost.units} stk. · ${rangeText(report)}`]),
     explainLink(earnsMost.title, () => explainProduct(earnsMost)),
+    insight && h('p', { class: 'card advice-card', 'data-test': 'return-insight' }, tag('Forslag', 'tag-advice'), ' ', insight),
     sortable('products', '/produkter', query, columns, rows, { key: 'fortjeneste', descending: true },
       (r) => link(`/produkt/${r.productId}`, query), (a, b) => a.title.localeCompare(b.title, 'da')),
-    h('p', { class: 'muted' }, 'Margin er fortjeneste i forhold til salg uden moms.',
+    h('p', { class: 'muted' }, 'Margin er fortjeneste i forhold til salg uden moms. Returandel er den del af de solgte varer, der er kommet retur på lager.',
       report.adsUnallocated > 0
         ? ` Annoncer på dage uden salg (${formatKr(report.adsUnallocated)}) hører ikke til et produkt.`
         : ''),
@@ -127,7 +133,7 @@ export function productDetail(id: string, context: Context): Child {
     report && !row && empty('Ingen salg i perioden', 'Vælg en anden periode i toppen.'),
     report && row && [
       answer([`${row.title} ${row.after < 0 ? 'tabte' : 'tjente'} `, marked(formatKr(Math.abs(row.after)), row.simulated)], [
-        `Margin ${formatTenths(marginTenths(row.after, row.net))} · ${row.units} solgt${row.returnedUnits ? ` (${row.returnedUnits} retur)` : ''} · salg uden moms ${formatKr(row.net)}`,
+        `Fortjeneste efter returer · margin ${formatTenths(marginTenths(row.after, row.net))} · ${row.units} solgt${row.returnedUnits ? ` (${row.returnedUnits} retur)` : ''} · returandel ${formatTenths(returnsByProduct(report).get(id)?.share ?? null)} · salg uden moms ${formatKr(row.net)}`,
         row.perUnit === null ? '' : ` · ${formatKr(row.perUnit)} pr. stk.`, ` · ${rangeText(report)}`,
       ]),
       explainLink(row.title, () => explainProduct(row)),

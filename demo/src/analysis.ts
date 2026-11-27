@@ -3,9 +3,9 @@
  * ingen beløb ændres, de grupperes og forklares kun.
  */
 import {
-  adEfficiency, allocate, formatKr, formatTenths, sumTotals, type Ore, type OrderEvent, type OrderResult, type PeriodOrder, type PeriodReport,
+  adEfficiency, allocate, formatKr, formatTenths, marginTenths, sumTotals, type Ore, type OrderEvent, type OrderResult, type PeriodOrder, type PeriodReport,
 } from '@reel/engine';
-import { kpis, lossOrders } from './model.ts';
+import { change, kpis, lossOrders } from './model.ts';
 
 export type Cause = 'smaa' | 'refusion' | 'annoncer';
 
@@ -275,4 +275,67 @@ export function warnings(report: PeriodReport, rules: WarningRules): Warning[] {
     });
   }
   return found;
+}
+
+/** Ugens tal mod ugen før, bedste og dårligste produkt, største tab og én anbefaling. */
+export function weekSummary(week: PeriodReport, previous: PeriodReport) {
+  const [now, before] = [kpis(week), kpis(previous)];
+  const found = lossGroups(week);
+  const worstOrder = [...lossOrders(week)].sort((a, b) => a.totals.after - b.totals.after)[0] ?? null;
+  const group = found.groups[0];
+  const advice = group ? suggestion(group, week)
+    : found.unknown.length > 0 ? `Tilføj de manglende omkostninger på ${found.unknown.length} ${found.unknown.length === 1 ? 'ordre' : 'ordrer'}, så ugens tal bliver komplette.`
+      : 'Ingen ordrer gav tab. Hold øje med, om margin og annoncer holder niveauet i næste uge.';
+  return {
+    profit: now.profit, margin: now.margin,
+    change: change(now.profit, before.profit),
+    marginChange: now.margin === null || before.margin === null ? null : now.margin - before.margin,
+    best: week.products[0] ?? null,
+    worst: week.products.length > 1 ? week.products.at(-1)! : null,
+    worstOrder,
+    worstCause: worstOrder ? lossCause(periodEvents(worstOrder, week)).cause : null,
+    advice,
+  };
+}
+
+/** Så meget skal der til, før en returandel kaldes høj. */
+export const HIGH_RETURNS = { sold: 10, returned: 2, tenths: 100 };
+
+export interface Returns {
+  sold: number;
+  returned: number;
+  /** Returandel i tiendedele procent. null uden salg. */
+  share: number | null;
+}
+
+/** Af de varer, der er solgt i perioden: hvor mange er kommet retur på lager (uanset hvornår). */
+export function returnsByProduct(report: PeriodReport): Map<string, Returns> {
+  const found = new Map<string, Returns>();
+  for (const { result, hasSale } of report.orders) {
+    if (!hasSale) continue;
+    const back = new Map<string, number>();
+    for (const item of result.order.refunds.flatMap((r) => r.items)) {
+      if (item.lineId) back.set(item.lineId, (back.get(item.lineId) ?? 0) + item.restockedQuantity);
+    }
+    for (const line of result.order.lines) {
+      const entry = found.get(line.productId) ?? { sold: 0, returned: 0, share: null };
+      entry.sold += line.quantity;
+      entry.returned += back.get(line.id) ?? 0;
+      entry.share = marginTenths(entry.returned, entry.sold);
+      found.set(line.productId, entry);
+    }
+  }
+  return found;
+}
+
+/** Sætning om det produkt, der returneres mest. null, når data ikke bærer den. */
+export function returnInsight(report: PeriodReport): string | null {
+  const returns = returnsByProduct(report);
+  const high = report.products
+    .map((p) => ({ title: p.title, ...(returns.get(p.productId) ?? { sold: 0, returned: 0, share: null }) }))
+    .filter((p) => p.sold >= HIGH_RETURNS.sold && p.returned >= HIGH_RETURNS.returned && p.share! >= HIGH_RETURNS.tenths)
+    .sort((a, b) => b.share! - a.share!)[0];
+  return high
+    ? `${high.title} returneres ofte: ${high.returned} af ${high.sold} solgte kom retur (${formatTenths(high.share)}). Tjek beskrivelsen, størrelsesguiden og kvaliteten.`
+    : null;
 }

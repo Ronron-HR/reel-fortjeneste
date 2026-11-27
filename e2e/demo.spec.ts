@@ -1005,3 +1005,26 @@ test('advarsler: slås til i Indstillinger og vises med dato under "Kræver din 
   await expect(list.nth(1)).toContainText('Dato: 18. nov.');
   await noHorizontalScroll(page);
 });
+
+test('rapporter: forhåndsvisning af ugens mail, og intet kan sendes', async ({ page }) => {
+  await page.goto('./#/rapporter');
+  const mail = page.getByRole('article', { name: 'Forhåndsvisning af ugerapporten' });
+  await expect(mail).toContainText('1.139,12 kr. tilbage');
+  await expect(mail).toContainText('18,9 %');
+  await expect(mail).toContainText('Fortjeneste op 3,5 %, margin ned 3,2 pp');
+  await expect(mail).toContainText('Ordre #1056');
+  await expect(page.locator('[data-test="advice"]')).toContainText('Se hvilke produkter der returneres mest.');
+  await expect(page.getByRole('button', { name: 'Send til mig' })).toBeDisabled();
+  await expect(page.getByText('Kommer, når appen er i drift')).toBeVisible();
+  await expect(page.locator('#period summary')).toHaveCount(0);
+  await noHorizontalScroll(page);
+});
+
+test('produkter viser returandel og fortjeneste efter returer', async ({ page }) => {
+  await page.goto('./#/produkter');
+  await expect(page.getByRole('row', { name: /Hoodie/ }).locator('td.c-retur')).toContainText('%');
+  await expect(page.locator('[data-test="return-insight"]')).toHaveCount(0);
+  await page.goto('./#/produkt/hoodie');
+  await expect(page.locator('.answer')).toContainText('returandel');
+  await noHorizontalScroll(page);
+});
