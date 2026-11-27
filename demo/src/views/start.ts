@@ -3,14 +3,13 @@ import { formatKr } from '@reel/engine';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
 import { kpis } from '../model.ts';
-import { bigMoney, rangeText, tag, type Context } from '../ui.ts';
+import { bigMoney, rangeText, type Context } from '../ui.ts';
 
 export function start(context: Context, startTour: () => void): Child {
   const report = context.report(DATA_RANGE);
   const t = report.totals;
   const { profit, excluded, expenses } = kpis(report);
-  const reason = (title: string, status: Child, text: string) =>
-    h('li', { class: 'card reason' }, h('h3', {}, title, ' ', status), h('p', {}, text));
+  const reason = (title: string, text: string) => h('li', { class: 'card reason' }, h('h3', {}, title), h('p', {}, text));
   const part = (label: string, ore: number) => ore !== 0 && h('li', {}, h('span', {}, label), h('span', { class: 'amount' }, formatKr(ore)));
 
   return h('div', { class: 'start' },
@@ -28,17 +27,21 @@ export function start(context: Context, startTour: () => void): Child {
           part('Refunderet til kunder', t.refundGross),
           part('Moms', t.vat),
           part('Udgifter i alt, inkl. annoncer og faste udgifter', expenses),
-          part('Salg uden kostpris, ikke regnet med', excluded)))),
+          part('Salg uden kostpris, ikke regnet med', excluded)),
+        report.estimatedCosts > 0 && h('p', { class: 'muted' },
+          `Heraf er ${formatKr(report.estimatedCosts)} af udgifterne skøn efter demoens opdigtede satser.`))),
     h('div', { class: 'start-actions' },
       h('a', { class: 'button primary large', href: '#/' }, 'Se demoen'),
       h('button', { type: 'button', class: 'button large', onclick: startTour }, 'Vis rundtur')),
     h('h2', {}, 'Hvorfor Reel fortjeneste'),
     h('ul', { class: 'reasons' },
-      reason('Dansk moms', tag('I demo og app', 'tag-active'),
+      reason('Dansk moms regnet rigtigt',
         '25 % moms trækkes fra salget, før der regnes fortjeneste. Rabatter og refusioner regnes med.'),
-      reason('Lokale betalinger og fragt', tag('Planlagt', 'tag-planned'),
-        'Målet er MobilePay, Klarna, GLS, PostNord og DAO. I dag viser demoen betalingsmetode og fragtfirma som demodata, og ingen af dem er koblet på.'),
-      reason('Data i EU', tag('Planlagt', 'tag-planned'),
-        'Ikke opfyldt endnu: demoen ligger på GitHub Pages, og appen er ikke sat i drift. Målet er drift i EU.')),
+      reason('Hele regnestykket pr. ordre',
+        'Fra kundens betaling til fortjenesten: moms, kostpris, fragt, gebyr, emballage, pluk/pak og annoncer, linje for linje.'),
+      reason('Ærlig om skøn og manglende data',
+        'Skøn er mærket som skøn. Mangler en omkostning helt, tæller salget ikke som fortjeneste.')),
+    h('p', { class: 'coming' }, 'På vej: MobilePay, Klarna, Shipmondo, e-conomic og drift i EU ',
+      h('a', { href: '#/forbindelser' }, 'Se forbindelser →')),
     h('p', { class: 'muted' }, 'Demoen kræver intet login og sender ingen data nogen steder.'));
 }

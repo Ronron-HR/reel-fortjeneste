@@ -1,12 +1,13 @@
 /** Overblik: hvor meget tjente jeg, hvor stor er profitmarginen, og går det op eller ned. */
-import { formatKr, formatTenths, isEstimate, type PeriodReport, type Range } from '@reel/engine';
+import { adEfficiency, feeComparison, formatKr, formatTenths, isEstimate, type PeriodReport, type Range } from '@reel/engine';
+import { methodOf } from '../../data/payments.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { dailyChart, sparkline, waterfallChart, type ChartMode } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import {
   change, feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange, type Day,
 } from '../model.ts';
-import { link } from '../state.ts';
+import { link, readRules } from '../state.ts';
 import {
   bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText,
   result, simTag, tag, type Context,
@@ -52,9 +53,8 @@ function figures(context: Context, range: Range): Child {
       h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
       waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
       vatNote(report)),
-    methodFees(report),
     attention(report, query),
-    h('div', { class: 'insights' }, dataCard(report)),
+    h('div', { class: 'insights' }, adsCard(report), feeCard(report), dataCard(report)),
     fullStatement(report),
   ];
 }
@@ -121,19 +121,36 @@ function vatNote(report: PeriodReport): HTMLElement {
     refunds && `${refunds} `, `${tax} ${formatKr(vat)}`);
 }
 
-/** Betalingsgebyrer pr. metode. Summen er periodens gebyrer. */
-function methodFees(report: PeriodReport): Child {
-  const rows = feesByMethod(report);
-  if (rows.length === 0) return null;
-  const line = (label: string, orders: Child, fee: Child) =>
-    h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, orders), h('td', {}, fee));
-  return h('section', { class: 'card fees' },
-    h('h2', {}, 'Gebyrer pr. betalingsmetode ', tag('Demodata')),
-    h('table', {},
-      h('thead', {}, h('tr', {}, ['Metode', 'Ordrer', 'Gebyr'].map((label) => h('th', { scope: 'col' }, label)))),
-      h('tbody', {}, rows.map((r) => line(r.method, r.orders, money(r.fee)))),
-      h('tfoot', {}, line('I alt', rows.reduce((a, r) => a + r.orders, 0), money(report.totals.paymentFee)))),
-    h('p', { class: 'muted' }, 'Betalingsmetoderne er opdigtede. Demoens gebyrsats er ens for alle metoder.'));
+/** Annoncekortet: MER (salg uden moms pr. annoncekrone) mod den grænse, hvor annoncerne koster mere end bidraget. */
+function adsCard(report: PeriodReport): Child {
+  const ads = adEfficiency(report);
+  const verdict = {
+    over: 'I perioden ligger du over grænsen.',
+    under: 'I perioden ligger du under grænsen.',
+    even: 'I perioden ligger du præcis på grænsen.',
+    unknown: null,
+  }[ads.verdict];
+  return h('section', { class: 'card insight', 'data-test': 'ads-efficiency' },
+    h('h2', {}, 'Annoncer', report.simulated && [' ', simTag()]),
+    h('p', { class: 'headline' }, ads.text),
+    verdict && h('p', { class: `verdict ${ads.verdict}` }, verdict),
+    h('p', { class: 'muted' }, 'Alt salg uden moms tæller, også salg der ikke kom fra annoncer. Grænsen er før faste udgifter',
+      report.totals.heldOut > 0 ? '; salg uden kostpris tæller i salget, men ikke i bidraget.' : '.'));
+}
+
+/** Én sætning om forskellen i gebyr. Vises kun, når perioden har skønnede gebyrer. */
+function feeCard(report: PeriodReport): Child {
+  const sales = report.orders.filter((o) => o.hasSale);
+  if (!sales.some((o) => isEstimate(o.result.order.costs.paymentFee))) return null;
+  const found = feeComparison(sales
+    .filter((o) => o.result.order.costs.paymentFee.ore !== null)
+    .map((o) => ({ method: methodOf(o.result.order), fee: o.totals.paymentFee })));
+  return h('section', { class: 'card insight', 'data-test': 'fee-insight' },
+    h('h2', {}, 'Betalingsgebyrer'),
+    h('p', { class: 'headline' }, found.text),
+    found.difference !== null && h('p', {}, `Gennemsnit af ${found.count} MobilePay- og ${found.referenceCount} kortordrer.`),
+    h('p', { class: 'muted' }, tag(readRules() ? 'Dine satser' : 'Opdigtede satser', 'tag-demo'), ' Gebyrerne er skøn. ',
+      h('a', { href: '#/indstillinger' }, 'Se satserne')));
 }
 
 function attention(report: PeriodReport, query: URLSearchParams): Child {
@@ -202,6 +219,7 @@ function fullStatement(report: PeriodReport): Child {
       cost(t.refundGross > 0 ? 'Kostpris (minus returvarer)' : 'Kostpris', t.cogs, sim),
       cost(estimated('shipping', returnFreight ? 'Butikkens fragtomkostning inkl. returfragt' : 'Butikkens fragtomkostning'), t.shipping, sim),
       cost(estimated('paymentFee', 'Betalingsgebyrer'), t.paymentFee),
+      feesByMethod(report).map((m) => row(`Heraf ${m.method}, ${plural(m.orders, 'ordre', 'ordrer')}`, money(0 - m.fee), 'method')),
       cost(estimated('packaging', 'Emballage'), t.packaging),
       cost(estimated('pickPack', 'Pluk/pak'), t.pickPack),
       row('Bidrag før annoncer', marked(result(t.before), sim), 'sum'),

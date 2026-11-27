@@ -64,13 +64,13 @@ function draftOrder(date: string, lines: Omit<OrderLine, 'id'>[], next: (max: nu
   const goods = lines.reduce((a, l) => a + l.listGross - l.discountGross, 0);
   const units = lines.reduce((a, l) => a + l.quantity, 0);
   const free = goods >= 37500;
-  const paid = goods + (free ? 0 : 3750);
   return {
     date, source: 'Demodata', lines, refunds: [],
     shippingCharge: free ? { status: 'free' } : { status: 'charged', gross: 3750 },
     costs: {
       shipping: known(next(2) ? 4500 : 3900),
-      paymentFee: known(integerDivide(paid * 14, 1000) + 180),
+      // Intet faktisk gebyr: det skønnes af reglen for betalingsmetoden (data/rules.ts).
+      paymentFee: known(null),
       packaging: known(units > 1 ? 600 : 500),
       pickPack: known(units > 1 ? 1200 : 800),
     },
@@ -130,6 +130,7 @@ export function buildImportBatch(): Dataset {
       order.refunds = [{
         id: `refusion-${number}`,
         date: '2026-11-19',
+        returnShipping: { ore: 3900, source: 'Demodata' },
         items: [
           { lineId: lines[0]!.id, amountGross: 37500, restockedQuantity: 1, note: 'Hoodie retur på salgbart lager' },
           { lineId: lines[1]!.id, amountGross: 7500, restockedQuantity: 0, note: 'Kompensation for skævt tryk, ingen returvare' },

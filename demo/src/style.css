@@ -167,9 +167,6 @@ table, .facts { box-shadow: var(--shadow); }
 .chart-note { font-size: 12px; }
 .waterfall { position: relative; margin-top: 8px; min-width: 0; border-radius: 4px; }
 .waterfall.mini { margin: 0; }
-.fees h2 .tag { vertical-align: middle; }
-.fees table { box-shadow: none; }
-.fees th:nth-child(n + 2), .fees td { text-align: right; white-space: nowrap; }
 
 /* Opmærksomhed og regnestykke */
 .attention { list-style: none; padding: 0; }
@@ -297,8 +294,9 @@ tr.editable td { vertical-align: middle; }
 .reasons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; list-style: none; padding: 0; text-align: left; }
 .reason { padding: 16px; }
 .reason h3 { margin: 0 0 8px; font-size: 15px; line-height: 24px; }
-.reason h3 .tag { margin-left: 0; }
 .reason p { font-size: 14px; color: var(--text-secondary); }
+.coming { font-size: 14px; color: var(--text-secondary); }
+.coming a { color: var(--accent); font-weight: 500; white-space: nowrap; }
 
 .tag-active { border-color: var(--positive); background: var(--positive-soft); color: var(--positive-text); }
 .tag-demo { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
@@ -312,7 +310,6 @@ tr.editable td { vertical-align: middle; }
 .connections li + li { border-top: 1px solid var(--line); }
 .status { text-align: right; }
 .status .tag { margin-left: 0; }
-.status small { font-size: 11px; max-width: 140px; margin-left: auto; line-height: 16px; margin-top: 4px; }
 
 /* Små indsigtskort */
 .insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
@@ -321,6 +318,11 @@ tr.editable td { vertical-align: middle; }
 .insight .headline { font-size: 18px; line-height: 26px; letter-spacing: -0.01em; }
 .insight .muted:last-child { margin-top: auto; }
 .insight .legend { margin: 0; }
+.verdict { font-size: 14px; font-weight: 600; }
+.verdict.over { color: var(--positive-text); }
+.verdict.under { color: var(--negative-text); }
+.statement tr.method th, .statement tr.method td { padding-top: 0; border-top: 0; font-size: 13px; color: var(--text-secondary); }
+.statement tr.method th { padding-left: 32px; }
 .quality-bar { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; }
 .quality-bar span { flex-basis: 0; min-width: 3px; }
 .dot { width: 10px; height: 10px; border-radius: 3px; }

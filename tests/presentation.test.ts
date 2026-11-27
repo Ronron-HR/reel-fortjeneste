@@ -5,13 +5,15 @@ import {
 } from '@reel/engine';
 import { buildFullDataset } from '../demo/data/history.ts';
 import { DATA_RANGE, FACIT_RANGE, FULL_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
+import { withRules } from '../demo/data/rules.ts';
 import {
   change, dailySeries, datesIn, graphSeries, incompleteOrders, kpis, lossOrders, orderWaterfall, periodWaterfall,
   previousRange, type Step,
 } from '../demo/src/model.ts';
 import { markSimulated, withCostScenario } from '../demo/src/scenario.ts';
 
-const data = buildFullDataset();
+/** Som demoen viser det: data plus de opdigtede omkostningsregler. */
+const data = withRules(buildFullDataset());
 const reporter = (source: Dataset) => {
   const computed = computeDataset(source);
   return (range: Range) => buildReport(computed, range, source);
@@ -24,13 +26,13 @@ describe('nøgletal, 30 dage', () => {
 
   it('salg uden moms, udgifter i alt, ikke regnet med og reel fortjeneste', () => {
     expect(k.sales).toBe(2_166_200);
-    expect(k.expenses).toBe(1_540_942);
+    expect(k.expenses).toBe(1_561_559);
     expect(k.excluded).toBe(35_000);
-    expect(k.profit).toBe(590_258);
+    expect(k.profit).toBe(569_641);
     expect(k.sales - k.expenses - k.excluded).toBe(k.profit);
   });
 
-  it('profitmargin = reel fortjeneste / salg uden moms', () => expect(k.margin).toBe(272));
+  it('profitmargin = reel fortjeneste / salg uden moms', () => expect(k.margin).toBe(263));
 
   it('facitugen: 119 af 780 kr. = 15,3 %', () => {
     expect(kpis(report(FACIT_RANGE))).toEqual({ sales: 78000, expenses: 66100, excluded: 0, profit: 11900, margin: 153 });
@@ -103,8 +105,8 @@ function consistent(steps: Step[]) {
 describe('vandfald', () => {
   it('30 dage: trin og beløb', () => {
     expect(periodWaterfall(report(DATA_RANGE)).map((s) => [s.key, s.amount])).toEqual([
-      ['start', 2_166_200], ['goods', -721_300], ['shipping', -291_900], ['fees', -154_342], ['ads', -341_400],
-      ['fixed', -32_000], ['excluded', -35_000], ['profit', 590_258],
+      ['start', 2_166_200], ['goods', -721_300], ['shipping', -295_800], ['fees', -171_059], ['ads', -341_400],
+      ['fixed', -32_000], ['excluded', -35_000], ['profit', 569_641],
     ]);
   });
   it('moms indgår ikke i periodens vandfald', () => {

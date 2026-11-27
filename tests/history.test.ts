@@ -6,9 +6,19 @@ import { buildDemoDataset } from '../demo/data/generate.ts';
 import { buildFullDataset, buildHistoryBatch } from '../demo/data/history.ts';
 import { DATA_RANGE, FACIT_RANGE, HISTORY_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
 
-/** SHA-256 af data.json, som den blev udgivet, før historikken kom til. */
-const PUBLISHED = 'a126e8905ed2c60d3a932a291283bfa41327b08a07d4eee85d222f85e66fa078';
-const sha = (data: Dataset) => createHash('sha256').update(JSON.stringify(data)).digest('hex');
+/**
+ * SHA-256 af de udgivne data uden betalingsgebyr og returfragt. Taget før gebyrerne blev til skøn efter
+ * metode, så den viser, at intet andet er ændret. Facitgebyrerne kontrolleres i facittesten.
+ */
+const PUBLISHED = 'bf4403c959ca50e1898777fc6a19d781d9e9068efdd265746281c663097d9ac8';
+const sha = (data: Dataset) => createHash('sha256').update(JSON.stringify({
+  ...data,
+  orders: data.orders.map((o) => ({
+    ...o,
+    costs: { ...o.costs, paymentFee: undefined },
+    refunds: o.refunds.map((r) => ({ ...r, returnShipping: undefined })),
+  })),
+})).digest('hex');
 const since = (data: Dataset, from: string): Dataset => ({
   orders: data.orders.filter((o) => o.date >= from),
   adSpend: data.adSpend.filter((a) => a.date >= from),

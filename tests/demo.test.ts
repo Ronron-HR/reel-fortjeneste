@@ -3,14 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { buildReport, computeDataset, mergeImport } from '@reel/engine';
 import { buildDemoDataset, buildImportBatch, PRODUCTS } from '../demo/data/generate.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
+import { withRules } from '../demo/data/rules.ts';
 
-const data = buildDemoDataset();
+const data = withRules(buildDemoDataset());
 const computed = computeDataset(data);
 const all = buildReport(computed, DATA_RANGE, data);
 const inFacit = (date: string) => date >= FACIT_RANGE.from && date <= FACIT_RANGE.to;
 
 describe('demobutikken', () => {
-  it('er ens ved hver build', () => expect(buildDemoDataset()).toEqual(data));
+  it('er ens ved hver build', () => expect(withRules(buildDemoDataset())).toEqual(data));
 
   it('har seks produkter og 30 dage', () => {
     expect(PRODUCTS.map((p) => p.title).sort()).toEqual(['Hoodie', 'Kasket', 'Mulepose', 'Strømper', 'Sweatshirt', 'T-shirt']);
@@ -70,9 +71,11 @@ describe('demobutikken', () => {
   });
 
   it('dobbelt import ændrer ingen totaler', () => {
-    const twice = mergeImport(data, buildImportBatch());
-    expect(twice).toEqual(data);
-    expect(buildReport(computeDataset(twice), DATA_RANGE, twice)).toEqual(all);
+    const once = buildDemoDataset();
+    const twice = mergeImport(once, buildImportBatch());
+    expect(twice).toEqual(once);
+    const ruled = withRules(twice);
+    expect(buildReport(computeDataset(ruled), DATA_RANGE, ruled)).toEqual(all);
   });
 
   it('alle periodens tal hænger sammen', () => {

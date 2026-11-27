@@ -2,7 +2,8 @@
 import { h, type Child } from '../dom.ts';
 import { answer, tag } from '../ui.ts';
 
-export type Status = 'Aktiv' | 'Demodata' | 'Planlagt';
+/** Shopify får først "Aktiv", når installationen er prøvet i en rigtig butik. */
+export type Status = 'Bygget · afventer test' | 'Demodata' | 'Planlagt';
 
 interface Source {
   name: string;
@@ -14,8 +15,8 @@ export const CONNECTIONS: { group: string; sources: Source[] }[] = [
   {
     group: 'Webshop',
     sources: [{
-      name: 'Shopify', status: 'Aktiv',
-      note: 'Bygget ind i appen: ordrer, rabatter, moms, fragt, refusioner, kostpris og Shopify Payments-gebyrer. Installationen er ikke verificeret i en rigtig butik.',
+      name: 'Shopify', status: 'Bygget · afventer test',
+      note: 'Appen henter ordrer, rabatter, moms, fragt, refusioner, kostpris og Shopify Payments-gebyrer. Den er ikke prøvet i en rigtig butik.',
     }],
   },
   {
@@ -28,8 +29,8 @@ export const CONNECTIONS: { group: string; sources: Source[] }[] = [
   {
     group: 'Betalinger',
     sources: [
-      { name: 'Vipps MobilePay', status: 'Planlagt', note: 'Ikke koblet på. Demoen viser MobilePay pr. ordre som opdigtede data.' },
-      { name: 'Klarna', status: 'Planlagt', note: 'Ikke koblet på. Demoen viser Klarna pr. ordre som opdigtede data.' },
+      { name: 'Vipps MobilePay', status: 'Planlagt', note: 'Ikke koblet på. Gebyret skønnes af din sats; demoens metode og sats er opdigtede.' },
+      { name: 'Klarna', status: 'Planlagt', note: 'Ikke koblet på. Gebyret skønnes af din sats; demoens metode og sats er opdigtede.' },
     ],
   },
   {
@@ -50,23 +51,22 @@ export const CONNECTIONS: { group: string; sources: Source[] }[] = [
   },
 ];
 
-const CLASS: Record<Status, string> = { Aktiv: 'tag-active', Demodata: 'tag-demo', Planlagt: 'tag-planned' };
+const CLASS: Record<Status, string> = { 'Bygget · afventer test': 'tag-active', Demodata: 'tag-demo', Planlagt: 'tag-planned' };
 
 export function connections(): Child {
   const all = CONNECTIONS.flatMap((g) => g.sources);
   const count = (status: Status) => all.filter((s) => s.status === status).length;
   return [
     h('h1', {}, 'Forbindelser'),
-    answer(`${count('Aktiv')} aktiv, ${count('Demodata')} med demodata, ${count('Planlagt')} planlagt`,
-      'Datakilder, appen er bygget til. Demoen henter intet fra nogen af dem.'),
+    answer('Bygget til de systemer danske webshops bruger',
+      `${count('Bygget · afventer test')} bygget og afventer test, ${count('Demodata')} med demodata, ${count('Planlagt')} planlagt. Demoen henter intet fra nogen af dem.`),
     h('div', { class: 'connections' }, CONNECTIONS.map(({ group, sources }) =>
       h('section', {},
         h('h2', {}, group),
         h('ul', { class: 'card' }, sources.map((source) =>
           h('li', {},
             h('div', {}, h('strong', {}, source.name), h('p', { class: 'muted' }, source.note)),
-            h('div', { class: 'status' }, tag(source.name === 'Shopify' ? 'Aktiv i appen' : source.status, CLASS[source.status]),
-              source.name === 'Shopify' && h('small', {}, 'Ikke verificeret i en butik')))))))),
-    h('p', { class: 'muted' }, 'Aktiv: bygget ind i appen. Demodata: vises i demoen med opdigtede tal. Planlagt: findes ikke endnu.'),
+            h('div', { class: 'status' }, tag(source.status, CLASS[source.status])))))))),
+    h('p', { class: 'muted' }, 'Bygget · afventer test: findes i appen, men er ikke prøvet i en rigtig butik. Demodata: vises i demoen med opdigtede tal. Planlagt: findes ikke endnu.'),
   ];
 }

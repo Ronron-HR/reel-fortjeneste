@@ -1,12 +1,13 @@
-/** Betalingsmetoder er et rent tillæg: facit er uændret, og summen pr. metode er periodens gebyrer. */
+/** Betalingsmetoder: facit er uændret, og summen pr. metode er periodens gebyrer. */
 import { describe, expect, it } from 'vitest';
 import { buildReport, computeDataset, type Range } from '@reel/engine';
 import { buildFullDataset } from '../demo/data/history.ts';
 import { methodOf, METHODS } from '../demo/data/payments.ts';
 import { DATA_RANGE, FACIT_RANGE, FULL_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
+import { withRules } from '../demo/data/rules.ts';
 import { datesIn, feesByMethod } from '../demo/src/model.ts';
 
-const data = buildFullDataset();
+const data = withRules(buildFullDataset());
 const computed = computeDataset(data);
 const report = (range: Range) => buildReport(computed, range, data);
 const order = (number: number) => data.orders.find((o) => o.number === number)!;

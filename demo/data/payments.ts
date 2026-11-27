@@ -1,6 +1,6 @@
 /**
- * Betalingsmetode i demobutikken. Et rent tillæg: ordrer, gebyrer og alle andre beløb er uændrede,
- * og demoens gebyr afhænger ikke af metoden.
+ * Betalingsmetode i demobutikken. Metoderne er opdigtede og bestemmer, hvilken af de opdigtede
+ * gebyrsatser i data/rules.ts der skønner ordrens gebyr. Facitordrerne har faktiske gebyrer.
  */
 import type { Order } from '@reel/engine';
 import { FACIT } from './facit.ts';
