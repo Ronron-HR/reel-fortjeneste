@@ -1,25 +1,33 @@
 /** Overblik: hvor meget tjente jeg, hvor stor er profitmarginen, og går det op eller ned. */
-import { formatKr, type PeriodReport, type Range } from '@reel/engine';
+import { formatKr, formatTenths, type PeriodReport, type Range } from '@reel/engine';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { dailyChart, sparkline, waterfallChart, type ChartMode } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import { change, dailySeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange } from '../model.ts';
 import { link } from '../state.ts';
 import {
-  changeBadge, day, empty, icon, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText, result,
-  simTag, type Context,
+  bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText,
+  result, simTag, type Context,
 } from '../ui.ts';
 
 export function overview(context: Context): Child {
   const { period, query } = context;
   return [
     h('div', { class: 'heading' },
-      h('div', {}, h('h1', {}, 'Overblik'), period.range && h('p', { class: 'muted' }, rangeText(period.range))),
-      period.key !== 'facit' && h('a', { class: 'button primary', href: link('/', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel')),
+      h('h1', {}, 'Overblik'),
+      period.key !== 'facit' && h('a', { class: 'button primary', href: link('/', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel'),
+      period.range && h('p', { class: 'muted' }, rangeText(period.range),
+        h('span', { class: 'separator' }, ' · '), h('span', { class: 'compare' }, previousText(period.range)))),
     period.range ? figures(context, period.range) : invalidPeriod(),
     period.key === 'facit' && h('p', { class: 'muted' }, 'Regneeksemplet er tre ordrer. ',
       h('a', { href: link('/ordre/1042', query) }, 'Prøv en anden fragtomkostning på #1042'), '.'),
   ];
+}
+
+/** Hvad ændringerne i nøgletallene sammenlignes med. */
+function previousText(range: Range): string {
+  const previous = previousRange(range, FULL_RANGE.from);
+  return previous ? `ændring mod ${rangeText(previous)}` : 'historikken rækker ikke til en forrige periode';
 }
 
 function figures(context: Context, range: Range): Child {
@@ -63,38 +71,43 @@ function cards(context: Context, report: PeriodReport, days: ReturnType<typeof d
 
   return h('section', { 'aria-label': 'Nøgletal' },
     h('dl', { class: 'cards', 'data-answer': true },
-      card('after-fixed', 'Reel fortjeneste', marked(result(now.profit), sim),
+      card('after-fixed', 'Reel fortjeneste', marked(bigMoney(now.profit, false), sim),
         changeBadge(before ? change(now.profit, before.profit) : null, { goodWhenUp: true }),
-        sparkline(days.map((d) => d.profit)),
+        sparkline(days.map((d) => d.profit), 'profit'),
         report.incomplete && (missing > 0 ? `Ufuldstændigt: ${plural(missing, 'linje', 'linjer')} uden kostpris` : 'Ufuldstændigt: der mangler data'),
         true),
       card('margin', 'Profitmargin', marked(marginValue(now.margin), sim),
         changeBadge(before && now.margin !== null && before.margin !== null ? now.margin - before.margin : null,
           { goodWhenUp: true, points: true }),
-        sparkline(days.map((d) => d.margin)), 'Af salg uden moms'),
-      card('sales', 'Salg uden moms', money(now.sales),
+        sparkline(days.map((d) => d.margin).filter((m) => m !== null), 'profit', { floor: -500 }),
+        marked(`${formatTenths(report.margin)} før faste udgifter`, sim)),
+      card('sales', 'Salg uden moms', bigMoney(now.sales),
         changeBadge(before ? change(now.sales, before.sales) : null, { goodWhenUp: true }),
-        sparkline(days.map((d) => d.sales)), 'Efter rabat og refusion'),
-      card('expenses', 'Udgifter i alt', marked(money(now.expenses), sim),
+        sparkline(days.map((d) => d.sales), 'sales'), 'Efter rabat og refusion'),
+      card('expenses', 'Udgifter i alt', marked(bigMoney(now.expenses), sim),
         changeBadge(before ? change(now.expenses, before.expenses) : null, { goodWhenUp: false }),
-        sparkline(days.map((d) => d.expenses)), 'Med annoncer og faste udgifter')),
-    h('p', { class: 'muted' }, previous
-      ? `Ændringen er mod forrige periode, ${rangeText(previous)}. Margin vises i procentpoint (pp).`
-      : 'Historikken rækker ikke til en forrige periode.'),
+        sparkline(days.map((d) => d.expenses), 'cost'), 'Med annoncer og faste udgifter')),
     report.orders.length === 0 && h('p', { class: 'muted' }, 'Ingen ordrer i perioden. Udgifterne tæller stadig.'));
 }
 
-/** Momsen står kun her, ikke i vandfaldet. */
+/** Momsen står kun her, ikke i vandfaldet. Refusioner nævnes kun, når der er nogen. */
 function vatNote(report: PeriodReport): HTMLElement {
-  const { paidGross, refundGross, vat } = report.totals;
-  const paid = h('span', { 'data-test': 'paid' }, formatKr(paidGross));
-  const note = (...children: Child[]) => h('p', { class: 'muted footnote' }, children);
-  if (refundGross === 0) return note('Kunderne betalte ', paid, ` inkl. moms, heraf ${formatKr(vat)} moms.`);
-  if (paidGross < refundGross) {
-    return note('Kunderne betalte ', paid, ` inkl. moms, og der er refunderet ${formatKr(refundGross)}. Periodens moms er ${formatKr(vat)}.`);
+  const { paidGross, vat } = report.totals;
+  // Refusioner af periodens egne salg er "heraf"; refusioner af ældre salg er ikke en del af betalingen.
+  let ofThese = 0;
+  let ofEarlier = 0;
+  for (const order of report.orders) {
+    if (order.hasSale) ofThese += order.totals.refundGross;
+    else ofEarlier += order.totals.refundGross;
   }
-  return note('Kunderne betalte ', paid, ` inkl. moms. Heraf er ${formatKr(refundGross)} refunderet. `
-    + `Af de resterende ${formatKr(paidGross - refundGross)} er ${formatKr(vat)} moms.`);
+  const refunds = [
+    ofThese > 0 && `Heraf er ${formatKr(ofThese)} senere refunderet.`,
+    ofEarlier > 0 && `Der er ${ofThese > 0 ? 'desuden ' : ''}refunderet ${formatKr(ofEarlier)} for salg fra før perioden.`,
+  ].filter(Boolean).join(' ');
+  const tax = ofEarlier > 0 ? 'Momsen efter refusion er' : ofThese > 0 ? 'Momsen af resten er' : 'Momsen heraf er';
+  return h('p', { class: 'muted footnote' },
+    'Kunderne betalte ', h('span', { 'data-test': 'paid' }, formatKr(paidGross)), ' ',
+    refunds && `${refunds} `, `${tax} ${formatKr(vat)}`);
 }
 
 function attention(report: PeriodReport, query: URLSearchParams): Child {

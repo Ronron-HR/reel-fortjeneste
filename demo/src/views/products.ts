@@ -1,4 +1,5 @@
 import { formatKr, formatTenths, marginTenths, type PeriodReport, type ProductOrder, type ProductRow } from '@reel/engine';
+import { miniBar } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import { link } from '../state.ts';
 import {
@@ -8,13 +9,6 @@ import {
 
 const units = (row: { units: number; returnedUnits: number }) =>
   [h('span', { class: 'count' }, row.units), row.returnedUnits > 0 && h('small', {}, `${row.returnedUnits} retur`)];
-
-/** Vandret søjle i cellen, så rangeringen ses med det samme. */
-function miniBar(value: number, largest: number): HTMLElement {
-  const fill = h('span', { class: value < 0 ? 'fill loss' : 'fill' });
-  fill.style.width = `${largest === 0 ? 0 : (Math.abs(value) / largest) * 100}%`;
-  return h('span', { class: 'mini-bar', 'aria-hidden': 'true' }, fill);
-}
 
 /** Sorterbar tabel, der gemmer valget i adressen. */
 function sortable<T>(

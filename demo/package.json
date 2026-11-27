@@ -2,6 +2,14 @@
   "name": "@reel/demo",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview --port 4173 --strictPort" },
-  "dependencies": { "@reel/engine": "*" }
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@reel/engine": "*",
+    "chart.js": "^4.6.2"
+  }
 }

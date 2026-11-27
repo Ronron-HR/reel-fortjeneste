@@ -34,7 +34,7 @@ for (const [size, viewport] of [['desktop', { width: 1440, height: 900 }], ['390
     const page = await browser.newPage({ viewport, isMobile: size === '390', hasTouch: size === '390' });
     if (scenario) await page.addInitScript((s) => localStorage.setItem('reel-fortjeneste:fragtscenarie', s), scenario);
     await page.goto(base + hash);
-    await page.locator('main h1').waitFor();
+    await page.locator('main h1').first().waitFor();
     // Den klæbende top ville ellers ligge midt i et helsidesbillede.
     await page.addStyleTag({ content: '.top { position: static; }' });
     await page.screenshot({ path: `screenshots/${name}-${size}.png`, fullPage: true, animations: 'disabled' });

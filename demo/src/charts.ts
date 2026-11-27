@@ -1,53 +1,99 @@
-/** Diagrammer i SVG og CSS. Farver kommer udelukkende fra tokens i style.css. */
-import { formatKr, formatTenths } from '@reel/engine';
-import { h, s } from './dom.ts';
+/** Diagrammer med Chart.js. Alle farver læses fra tokens i style.css. */
+import {
+  BarController, BarElement, CategoryScale, Chart, Filler, LinearScale, LineController, LineElement, PointElement,
+  Tooltip, type ChartConfiguration, type Plugin, type ScriptableContext, type TooltipModel,
+} from 'chart.js';
+import { formatKr, formatTenths, marginTenths } from '@reel/engine';
+import { h } from './dom.ts';
 import type { Day, Step } from './model.ts';
 import { day, dayYear, marginValue, money, result, simTag } from './ui.ts';
 
-/** Lille udviklingskurve uden akser. null giver et hul. */
-export function sparkline(values: (number | null)[]): SVGElement | null {
-  const known = values.filter((v): v is number => v !== null);
-  if (values.length < 2 || known.length === 0) return null;
-  const min = Math.min(0, ...known);
-  const max = Math.max(0, ...known);
-  const y = (v: number) => 30 - ((v - min) / (max - min || 1)) * 28;
-  return s('svg', { class: 'spark', viewBox: '0 0 100 32', preserveAspectRatio: 'none', 'aria-hidden': 'true' },
-    min < 0 && s('line', { class: 'zero', x1: 0, x2: 100, y1: y(0), y2: y(0) }),
-    s('path', { class: 'trend', d: linePath(values, (i) => (i / (values.length - 1)) * 100, y) }));
+Chart.register(BarController, BarElement, CategoryScale, Filler, LinearScale, LineController, LineElement, PointElement, Tooltip);
+
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const narrowScreen = () => window.matchMedia('(max-width: 640px)').matches;
+
+const live = new Set<Chart>();
+
+/** Fjerner diagrammer, hvis lærred ikke længere er på siden. */
+function prune(): void {
+  for (const chart of live) {
+    if (chart.canvas?.isConnected) continue;
+    chart.destroy();
+    live.delete(chart);
+  }
 }
 
-function linePath(values: (number | null)[], x: (i: number) => number, y: (v: number) => number): string {
-  let path = '';
-  let drawing = false;
-  values.forEach((value, i) => {
-    if (value === null) {
-      drawing = false;
-      return;
-    }
-    path += `${drawing ? 'L' : 'M'}${x(i).toFixed(1)} ${y(value).toFixed(1)}`;
-    drawing = true;
+/** Tegner, når skrifttypen er klar, og lærredet sidder på siden. */
+function mount(canvas: HTMLCanvasElement, config: () => ChartConfiguration, ready?: (chart: Chart) => void): void {
+  void document.fonts.ready.then(() => {
+    prune();
+    if (!canvas.isConnected) return;
+    Chart.defaults.font.family = token('--font');
+    Chart.defaults.font.size = 12;
+    Chart.defaults.color = token('--text-secondary');
+    // Kun varigheden ændres: erstattes hele objektet, mister Chart.js sine standardfelter og fejler.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
+    else if (Chart.defaults.animation) Chart.defaults.animation.duration = 300;
+    const chart = new Chart(canvas, config());
+    live.add(chart);
+    canvas.dataset.drawn = 'true';
+    ready?.(chart);
   });
-  return path;
 }
 
-/** Runde trin til hjælpelinjerne. */
-function ticks(values: number[], minStep: number): number[] {
-  const min = Math.min(0, ...values);
-  const max = Math.max(0, ...values);
-  const raw = Math.max((max - min) / 4, minStep);
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((m) => m >= raw)!;
-  const result: number[] = [];
-  const last = Math.ceil(max / step) || 1;
-  for (let i = Math.floor(min / step); i <= last; i++) result.push(i * step);
-  return result;
+const holder = (kind: string, canvas: HTMLCanvasElement) => h('div', { class: `canvas ${kind}` }, canvas);
+
+/** Grøn over nul-linjen og rød under: en farve med skarpt skift ved nul. */
+function aroundZero(context: { chart: Chart }): CanvasGradient | string {
+  const { chart } = context;
+  const { chartArea, scales, ctx } = chart;
+  if (!chartArea) return token('--positive');
+  const zero = scales['y']!.getPixelForValue(0);
+  const at = Math.max(0, Math.min(1, (zero - chartArea.top) / (chartArea.bottom - chartArea.top)));
+  const paint = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+  paint.addColorStop(0, token('--positive'));
+  paint.addColorStop(at, token('--positive'));
+  paint.addColorStop(at, token('--negative'));
+  paint.addColorStop(1, token('--negative'));
+  return paint;
 }
 
-const kroner = (ore: number) => formatKr(ore).replace(',00 kr.', '');
-const percent = (tenths: number) => `${Math.round(tenths / 10)} %`;
+const signColor = (context: ScriptableContext<'line'>) =>
+  token((context.raw as number) < 0 ? '--negative' : '--positive');
+
+/** Lille udviklingskurve uden akser. null giver et hul. */
+export function sparkline(
+  values: (number | null)[], color: 'profit' | 'sales' | 'cost', options: { floor?: number } = {},
+): HTMLElement | null {
+  if (values.length < 2 || values.every((v) => v === null)) return null;
+  const canvas = h('canvas', { 'aria-hidden': 'true' });
+  mount(canvas, () => ({
+    type: 'line',
+    data: {
+      labels: values.map((_, i) => i),
+      datasets: [{
+        data: values.map((v) => (v === null || options.floor === undefined ? v : Math.max(v, options.floor))),
+        spanGaps: true,
+        borderColor: color === 'profit' ? aroundZero : token(color === 'sales' ? '--sales' : '--cost-fees'),
+        backgroundColor: token(color === 'profit' ? '--positive-soft' : color === 'sales' ? '--sales-soft' : '--cost-soft'),
+        borderWidth: 1.5, pointRadius: 0, fill: 'origin', tension: 0.25,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, events: [], layout: { padding: 1 },
+      scales: { x: { display: false }, y: { display: false } },
+    },
+  }));
+  return holder('spark', canvas);
+}
+
+const kroner = (value: string | number) => formatKr(Math.round(Number(value))).replace(',00 kr.', '');
+const percent = (value: string | number) => `${Math.round(Number(value))} %`.replace('-', '−');
+/** Dage med margin under dette vises ved bunden af feltet; det rigtige tal står i tooltippet. */
+export const MARGIN_FLOOR = -100;
 
 export type ChartMode = 'kr' | 'margin';
-let chartCount = 0;
 
 /**
  * "Salg og fortjeneste pr. dag": søjler for salg uden moms og en linje for fortjeneste. I margin-visningen
@@ -58,41 +104,29 @@ export function dailyChart(options: {
 }): HTMLElement {
   const { days } = options;
   let mode = options.mode;
-  let width = 0;
   let selected: number | null = null;
-  let place: (index: number | null) => void = () => {};
-  const id = ++chartCount;
+  let charts: Chart[] = [];
 
   const tooltip = h('div', { class: 'tooltip', role: 'status', hidden: true });
-  const canvas = h('div', {});
+  const canvases = h('div', {});
   const plot = h('div', {
     class: 'plot', tabindex: '0', role: 'group',
     'aria-label': 'Graf over salg og fortjeneste pr. dag. Brug venstre og højre piletast.',
     onkeydown: (event: Event) => {
       const { key } = event as KeyboardEvent;
-      if (key === 'Escape') return select(null);
+      if (key === 'Escape') return hide();
       if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
       event.preventDefault();
       const next = (selected ?? days.length) + (key === 'ArrowLeft' ? -1 : 1);
-      select(Math.max(0, Math.min(days.length - 1, next)));
+      point(Math.max(0, Math.min(days.length - 1, next)));
     },
-    onfocus: () => { if (selected === null) select(days.length - 1); },
-    onblur: () => select(null),
-  }, canvas, tooltip);
+    onfocus: () => { if (selected === null) point(days.length - 1); },
+    onblur: () => hide(),
+  }, canvases, tooltip);
 
-  const legend = h('ul', { class: 'legend' });
-  const toggle = h('div', { class: 'toggle', role: 'group', 'aria-label': 'Linjen viser' },
-    ([['kr', 'Fortjeneste i kr.'], ['margin', 'Profitmargin i %']] as const).map(([value, label]) => h('button', {
-      type: 'button', 'data-mode': value,
-      onclick: () => { mode = value; options.onMode(value); draw(); },
-    }, label)));
-
-  function select(index: number | null) {
+  function show(index: number, x: number) {
+    const d = days[index]!;
     selected = index;
-    place(index);
-    const d = index === null ? undefined : days[index];
-    tooltip.hidden = !d;
-    if (!d) return;
     const line = (label: string, value: Node) => h('div', {}, h('span', {}, label), value);
     tooltip.replaceChildren(...[
       h('strong', {}, dayYear(d.date)),
@@ -102,122 +136,122 @@ export function dailyChart(options: {
       line('Fortjeneste', result(d.profit)),
       line('Margin', marginValue(d.margin)),
     ].filter((node): node is HTMLElement => node !== null));
+    tooltip.hidden = false;
+    const room = plot.clientWidth;
+    tooltip.style.left = `${Math.max(0, x > room / 2 ? x - 232 : Math.min(room - 220, x + 12))}px`;
   }
+
+  function point(index: number) {
+    const first = charts[0];
+    if (first) show(index, first.scales['x']!.getPixelForValue(index));
+  }
+
+  function hide() {
+    selected = null;
+    tooltip.hidden = true;
+    for (const chart of charts) {
+      if (!chart.canvas) continue;
+      chart.setActiveElements([]);
+      chart.update('none');
+    }
+  }
+
+  const external = ({ tooltip: model }: { chart: Chart; tooltip: TooltipModel<'bar' | 'line'> }) => {
+    if (model.opacity === 0) {
+      selected = null;
+      tooltip.hidden = true;
+      return;
+    }
+    const index = model.dataPoints[0]!.dataIndex;
+    if (index !== selected) show(index, model.caretX);
+  };
+
+  const legend = h('ul', { class: 'legend' });
+  const floorNote = h('p', { class: 'muted', hidden: true }, `Dage under ${percent(MARGIN_FLOOR)} vises ved bunden. Tryk på dagen for tallet.`);
+  const toggle = h('div', { class: 'toggle', role: 'group', 'aria-label': 'Linjen viser' },
+    ([['kr', 'Fortjeneste i kr.'], ['margin', 'Profitmargin i %']] as const).map(([value, label]) => h('button', {
+      type: 'button', 'data-mode': value,
+      onclick: () => { mode = value; options.onMode(value); draw(); },
+    }, label)));
+
+  /** Fælles akser. `dates: false` skjuler datoerne i det øverste af to felter. */
+  const base = (axis: (value: string | number) => string, { dates = true } = {}): NonNullable<ChartConfiguration['options']> => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: { tooltip: { enabled: false, external } },
+    scales: {
+      x: { grid: { display: false }, border: { display: false }, ticks: { display: dates, maxRotation: 0, autoSkipPadding: 12 } },
+      y: {
+        beginAtZero: true,
+        border: { display: false },
+        grid: { color: (c) => token(c.tick.value === 0 ? '--sales' : '--line') },
+        ticks: { maxTicksLimit: 7, callback: axis },
+        // Samme aksebredde i begge felter, så dagene står over hinanden.
+        afterFit: (scale) => { scale.width = narrowScreen() ? 52 : 60; },
+      },
+    },
+  });
+
+  const profitLine = (label: string, data: (number | null)[]) => ({
+    type: 'line' as const, label, data, order: 0, borderWidth: 2.5, borderColor: aroundZero, spanGaps: false,
+    // Tabsdage markeres altid, og en enlig dag mellem huller får en prik, så den kan ses.
+    pointRadius: (c: ScriptableContext<'line'>) => {
+      const alone = data[c.dataIndex - 1] == null && data[c.dataIndex + 1] == null;
+      return (c.raw as number) < 0 || alone || days.length <= 10 ? 4 : 0;
+    },
+    pointHoverRadius: 5, pointBackgroundColor: signColor, pointBorderColor: token('--surface'), pointBorderWidth: 2,
+  });
+  const salesBars = () => ({
+    type: 'bar' as const, label: 'Salg uden moms', data: days.map((d) => d.sales), order: 1,
+    backgroundColor: token('--sales-bar'), hoverBackgroundColor: token('--sales'), borderRadius: 4, maxBarThickness: 28,
+  });
 
   function draw() {
     for (const button of toggle.querySelectorAll('button')) {
-      button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+      button.setAttribute('aria-pressed', String(button.dataset['mode'] === mode));
     }
     const item = (kind: string, label: string) => h('li', {}, h('span', { class: `key ${kind}`, 'aria-hidden': 'true' }), label);
     legend.replaceChildren(item('sales', 'Salg uden moms'),
       item('gain', mode === 'kr' ? 'Fortjeneste' : 'Profitmargin'), item('loss', 'Tab'));
-    if (width === 0) return;
+    for (const chart of charts) { chart.destroy(); live.delete(chart); }
+    charts = [];
+    selected = null;
+    tooltip.hidden = true;
 
-    const narrow = width < 560;
-    const left = narrow ? 48 : 64;
-    const band = (width - left - 8) / days.length;
-    const x = (i: number) => left + band * (i + 0.5);
-    const svg = s('svg', { width, class: 'daily', 'aria-hidden': 'true' });
-
-    /** Et felt med egne hjælpelinjer. Returnerer værdiernes lodrette placering. */
-    const panel = (top: number, height: number, values: number[], minStep: number, format: (v: number) => string) => {
-      const marks = ticks(values, minStep);
-      const [low, high] = [marks[0]!, marks.at(-1)!];
-      const y = (v: number) => top + height - ((v - low) / (high - low)) * height;
-      for (const mark of marks) {
-        svg.append(
-          s('line', { class: mark === 0 ? 'zero' : 'grid', x1: left, x2: width - 8, y1: y(mark), y2: y(mark) }),
-          s('text', { class: 'axis', x: left - 8, y: y(mark) + 4, 'text-anchor': 'end' }, format(mark)));
-      }
-      return y;
+    const labels = days.map((d) => day(d.date));
+    const add = (kind: string, config: () => ChartConfiguration) => {
+      const canvas = h('canvas', { 'aria-hidden': 'true' });
+      mount(canvas, config, (chart) => charts.push(chart));
+      return holder(kind, canvas);
     };
-
-    const bars = (y: (v: number) => number) => days.forEach((d, i) => {
-      const w = Math.max(2, Math.min(28, band * 0.6));
-      const [zero, end] = [y(0), y(d.sales)];
-      const r = Math.min(4, w / 2, Math.abs(end - zero));
-      const up = end <= zero ? 1 : -1;
-      const x0 = x(i) - w / 2;
-      svg.append(s('path', {
-        class: 'bar', 'data-date': d.date,
-        d: `M${x0} ${zero}V${end + up * r}Q${x0} ${end} ${x0 + r} ${end}H${x0 + w - r}Q${x0 + w} ${end} ${x0 + w} ${end + up * r}V${zero}Z`,
-      }));
-    });
-
-    /** Grøn over nul-linjen, rød under. Dage med tab får desuden en markør. */
-    const line = (values: (number | null)[], y: (v: number) => number, top: number, bottom: number) => {
-      const zero = y(0);
-      const path = linePath(values, x, y);
-      for (const [kind, from, to] of [['gain', top - 6, zero], ['loss', zero, bottom + 6]] as const) {
-        const clip = `clip-${id}-${kind}`;
-        svg.append(
-          s('clipPath', { id: clip }, s('rect', { x: 0, y: from, width, height: Math.max(0, to - from) })),
-          s('path', { class: `line ${kind}`, d: path, 'clip-path': `url(#${clip})` }));
-      }
-      values.forEach((value, i) => {
-        if (value === null || (value >= 0 && days.length > 10)) return;
-        svg.append(s('circle', { class: `dot ${value < 0 ? 'loss' : 'gain'}`, cx: x(i), cy: y(value), r: 4 }));
-      });
-    };
-
-    let bottom: number;
-    if (mode === 'kr') {
-      const height = narrow ? 180 : 232;
-      const y = panel(12, height, days.flatMap((d) => [d.sales, d.profit]), 100, kroner);
-      bars(y);
-      line(days.map((d) => d.profit), y, 12, 12 + height);
-      bottom = 12 + height;
-    } else {
-      const upper = narrow ? 120 : 152;
-      const lower = narrow ? 72 : 88;
-      const margins = days.map((d) => d.margin);
-      const y = panel(12, upper, margins.filter((m): m is number => m !== null), 10, percent);
-      line(margins, y, 12, 12 + upper);
-      const salesY = panel(12 + upper + 32, lower, days.map((d) => d.sales), 100, kroner);
-      bars(salesY);
-      bottom = 12 + upper + 32 + lower;
-    }
-
-    // Datoer med så stor afstand, at de ikke støder sammen; den sidste dag er altid med.
-    const every = Math.max(1, Math.ceil(56 / band));
-    days.forEach((d, i) => {
-      if ((days.length - 1 - i) % every !== 0) return;
-      svg.append(s('text', { class: 'axis', x: x(i), y: bottom + 20, 'text-anchor': 'middle' }, day(d.date)));
-    });
-    svg.setAttribute('height', String(bottom + 28));
-
-    const cursor = s('line', { class: 'cursor', y1: 12, y2: bottom, x1: -10, x2: -10 });
-    svg.append(cursor);
-    place = (index) => {
-      const at = index === null ? -10 : x(index);
-      cursor.setAttribute('x1', String(at));
-      cursor.setAttribute('x2', String(at));
-      if (index !== null) tooltip.style.left = `${at > width / 2 ? Math.max(0, at - 232) : Math.min(width - 220, at + 12)}px`;
-    };
-    const pick = (event: Event) => {
-      const offset = (event as PointerEvent).clientX - svg.getBoundingClientRect().left;
-      select(Math.max(0, Math.min(days.length - 1, Math.floor((offset - left) / band))));
-    };
-    svg.addEventListener('pointermove', pick);
-    svg.addEventListener('pointerdown', pick);
-    // Med mus forsvinder boksen, når man går væk; ved tryk bliver den, til man trykker et andet sted.
-    svg.addEventListener('pointerleave', (event) => { if ((event as PointerEvent).pointerType === 'mouse') select(null); });
-    canvas.replaceChildren(svg);
-    select(selected);
+    floorNote.hidden = mode === 'kr' || !days.some((d) => d.margin !== null && d.margin < MARGIN_FLOOR * 10);
+    canvases.replaceChildren(...(mode === 'kr'
+      ? [add('daily', () => ({
+          type: 'bar',
+          data: { labels, datasets: [profitLine('Fortjeneste', days.map((d) => d.profit)), salesBars()] },
+          options: base(kroner),
+        } as ChartConfiguration))]
+      : [add('daily-margin', () => ({
+          type: 'line',
+          data: {
+            labels,
+            datasets: [profitLine('Profitmargin',
+              days.map((d) => (d.margin === null ? null : Math.max(d.margin / 10, MARGIN_FLOOR))))],
+          },
+          options: base(percent, { dates: false }),
+        } as ChartConfiguration)),
+        add('daily-sales', () => ({
+          type: 'bar', data: { labels, datasets: [salesBars()] }, options: base(kroner),
+        } as ChartConfiguration))]));
   }
-
-  new ResizeObserver(() => {
-    if (plot.clientWidth === width) return;
-    width = plot.clientWidth;
-    draw();
-  }).observe(plot);
   draw();
 
   return h('section', { class: 'card chart' },
     h('div', { class: 'chart-head' },
       h('h2', {}, 'Salg og fortjeneste pr. dag', options.simulated && [' ', simTag()]),
       toggle),
-    legend, plot,
+    legend, plot, floorNote,
     h('div', { class: 'hidden-text' }, h('table', { 'data-test': 'daily' },
       h('caption', {}, 'Tal pr. dag'),
       h('thead', {}, h('tr', {}, ['Dato', 'Salg uden moms', 'Udgifter', 'Ikke regnet med', 'Fortjeneste', 'Margin']
@@ -227,41 +261,195 @@ export function dailyChart(options: {
           .map((value) => h('td', {}, value))))))));
 }
 
-/**
- * Vandfald som trappe: lodrette søjler på brede skærme, en liste med vandrette søjler på mobil
- * (styres i CSS). Det lille vandfald er altid lodret og viser beløb uden "kr.".
- */
-export function waterfallChart(steps: Step[], options: { label: string; mini?: boolean }): HTMLElement {
-  const ends = steps.flatMap((step) => [step.from, step.to]);
-  const low = Math.min(0, ...ends);
-  const span = Math.max(0, ...ends) - low || 1;
-  const position = (v: number) => ((v - low) / span) * 100;
-  const list = h('ol', { class: options.mini ? 'waterfall mini' : 'waterfall', 'aria-label': options.label },
-    steps.map((step) => {
-      const [bottom, top] = [Math.min(step.from, step.to), Math.max(step.from, step.to)];
-      const direction = step.kind === 'result' ? (step.amount < 0 ? 'loss' : 'gain')
-        : step.kind === 'cost' && step.amount > 0 ? 'back' : '';
-      const bar = h('span', { class: 'bar', 'aria-hidden': 'true' },
-        step.kind === 'excluded' && hatch());
-      const text = options.mini ? formatKr(step.amount).replace(' kr.', '') : formatKr(step.amount);
-      const item = h('li', { class: `step ${step.kind} ${direction}`.trim(), 'data-step': step.key },
-        h('span', { class: 'name' }, step.label),
-        h('span', { class: 'track' }, h('span', { class: 'scale' }, bar, h('span', { class: 'value amount' }, text))));
-      item.style.setProperty('--lo', `${position(bottom)}%`);
-      item.style.setProperty('--hi', `${position(top)}%`);
-      item.style.setProperty('--size', `${position(top) - position(bottom)}%`);
-      return item;
-    }));
-  list.style.setProperty('--zero', `${position(0)}%`);
-  list.style.setProperty('--steps', String(steps.length));
-  return list;
+const STEP_COLORS: Record<Step['key'], string> = {
+  start: '--sales', refund: '--cost-ads', vat: '--cost-fees', goods: '--cost-goods', shipping: '--cost-shipping',
+  fees: '--cost-fees', ads: '--cost-ads', fixed: '--cost-fixed', expenses: '--cost-shipping', excluded: '--sales',
+  profit: '--positive',
+};
+
+/** Skravering til "Ikke regnet med". */
+function hatch(): CanvasPattern | string {
+  const tile = h('canvas', { width: '8', height: '8' });
+  const pen = tile.getContext('2d')!;
+  pen.strokeStyle = token('--text-secondary');
+  pen.lineWidth = 2;
+  pen.beginPath();
+  for (const offset of [-8, 0, 8]) {
+    pen.moveTo(offset, 8);
+    pen.lineTo(offset + 8, 0);
+  }
+  pen.stroke();
+  return pen.createPattern(tile, 'repeat') ?? token('--sales');
 }
 
-let hatchCount = 0;
-function hatch(): SVGElement {
-  const id = `hatch-${++hatchCount}`;
-  return s('svg', { width: '100%', height: '100%' },
-    s('pattern', { id, width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' },
-      s('line', { class: 'hatch', x1: 0, y1: 0, x2: 0, y2: 6 })),
-    s('rect', { width: '100%', height: '100%', fill: `url(#${id})` }));
+const stepColor = (step: Step) => {
+  if (step.kind === 'excluded') return hatch();
+  if (step.kind === 'result') return token(step.amount < 0 ? '--negative' : '--positive');
+  // Et "fradrag", der lægger til (fx returvarer større end varekøbet), vises som plus.
+  if (step.kind === 'cost' && step.amount > 0) return token('--positive');
+  return token(STEP_COLORS[step.key]);
+};
+
+/** Deler lange navne på to linjer. */
+const wrap = (label: string, width: number): string[] =>
+  label.split(' ').reduce<string[]>((lines, word) => {
+    const last = lines.at(-1);
+    if (last !== undefined && `${last} ${word}`.length <= width) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+    return lines;
+  }, []);
+
+/**
+ * Vandfald som trappe: lodrette søjler på brede skærme og vandrette søjler i en liste på mobil.
+ * Det lille vandfald på ordresiden er altid lodret og viser beløb uden "kr.".
+ */
+export function waterfallChart(steps: Step[], options: { label: string; mini?: boolean }): HTMLElement {
+  const { mini = false } = options;
+  const flat = !mini && narrowScreen();
+  const amounts = steps.map((step) => (mini ? formatKr(step.amount).replace(' kr.', '') : formatKr(step.amount)));
+  const canvas = h('canvas', { 'aria-hidden': 'true' });
+
+  /** Beløbet står på hver søjle: over den lodrette, i en fast spalte til højre for den vandrette. */
+  const labels: Plugin = {
+    id: 'amounts',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = `600 ${mini ? 12 : 13}px ${token('--font')}`;
+      chart.getDatasetMeta(0).data.forEach((element, i) => {
+        const { x, y, base: foot } = element.getProps(['x', 'y', 'base'], true) as unknown as { x: number; y: number; base: number };
+        const step = steps[i]!;
+        ctx.fillStyle = token(step.kind !== 'result' ? '--text' : step.amount < 0 ? '--negative' : '--positive');
+        if (flat) {
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(amounts[i]!, chart.width - 2, y);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(amounts[i]!, x, Math.min(y, foot) - 4);
+        }
+      });
+      ctx.restore();
+    },
+  };
+
+  const tooltip = h('div', { class: 'tooltip', role: 'status', hidden: true });
+  let chart: Chart | null = null;
+  let selected: number | null = null;
+  const sales = Math.abs(steps[0]!.amount);
+
+  /** Trinnets beløb, andel af startbeløbet og hvad der er tilbage efter trinnet. */
+  function show(index: number, x: number, y: number) {
+    const step = steps[index]!;
+    selected = index;
+    const line = (label: string, value: Node | string) => h('div', {}, h('span', {}, label), value);
+    const share = marginTenths(Math.abs(step.amount), sales);
+    tooltip.replaceChildren(...[
+      h('strong', {}, step.label),
+      line('Beløb', money(step.amount)),
+      index > 0 && share !== null ? line(`Andel af ${steps[0]!.label.toLowerCase()}`, formatTenths(share)) : null,
+      step.kind === 'cost' || step.kind === 'excluded' ? line('Tilbage herefter', money(step.to)) : null,
+    ].filter((node): node is HTMLElement => node !== null));
+    tooltip.hidden = false;
+    const room = element.clientWidth;
+    tooltip.style.left = `${Math.max(0, x > room / 2 ? x - 232 : Math.min(room - 220, x + 12))}px`;
+    tooltip.style.top = `${Math.max(0, mini ? 0 : y - 48)}px`;
+  }
+  function hide() {
+    selected = null;
+    tooltip.hidden = true;
+  }
+  function point(index: number) {
+    const bar = chart?.getDatasetMeta(0).data[index];
+    if (bar) show(index, bar.x, bar.y);
+  }
+
+  mount(canvas, () => {
+    const names = {
+      grid: { display: false }, border: { display: false },
+      ticks: { autoSkip: false, maxRotation: 0, color: token('--text-secondary'), font: { size: mini ? 11 : 12 } },
+    };
+    const low = Math.min(0, ...steps.flatMap((step) => [step.from, step.to]));
+    const high = Math.max(0, ...steps.flatMap((step) => [step.from, step.to]));
+    const values = {
+      beginAtZero: true,
+      suggestedMin: low,
+      suggestedMax: high * 1.08 || 1,
+      border: { display: false },
+      grid: { color: (c: { tick: { value: number } }) => token(c.tick.value === 0 ? '--sales' : '--line') },
+      ticks: { maxTicksLimit: mini ? 5 : 6, callback: kroner, font: { size: mini || flat ? 10 : 12 }, maxRotation: 0 },
+    };
+    return {
+      type: 'bar',
+      data: {
+        labels: steps.map((step) => wrap(step.label, flat ? 18 : 13)),
+        datasets: [{
+          data: steps.map((step) => [Math.min(step.from, step.to), Math.max(step.from, step.to)]),
+          backgroundColor: steps.map(stepColor), borderRadius: 4, borderSkipped: false, minBarLength: 3,
+          categoryPercentage: 0.85, barPercentage: 0.85,
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, indexAxis: flat ? 'y' : 'x',
+        interaction: { mode: 'index', intersect: false, axis: flat ? 'y' : 'x' },
+        layout: { padding: flat ? { right: 92 } : { top: 22 } },
+        plugins: {
+          tooltip: {
+            enabled: false,
+            external: ({ tooltip: model }: { tooltip: TooltipModel<'bar'> }) => {
+              if (model.opacity === 0) return hide();
+              const index = model.dataPoints[0]!.dataIndex;
+              if (index !== selected) show(index, model.caretX, model.caretY);
+            },
+          },
+        },
+        scales: flat ? { y: names, x: values } : { x: names, y: values },
+      },
+      plugins: [labels],
+    } as ChartConfiguration;
+  }, (created) => (chart = created));
+
+  const element: HTMLElement = h('div', {
+    class: mini ? 'waterfall mini' : 'waterfall', 'data-orientation': flat ? 'horizontal' : 'vertical',
+    tabindex: '0', role: 'group', 'aria-label': `${options.label}. Brug piletasterne.`,
+    onkeydown: (event: Event) => {
+      const { key } = event as KeyboardEvent;
+      if (key === 'Escape') return hide();
+      const step = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      point(Math.max(0, Math.min(steps.length - 1, (selected ?? -1) + step)));
+    },
+    onblur: () => hide(),
+  },
+    holder(mini ? 'mini-fall' : 'fall', canvas),
+    tooltip,
+    // Samme tal som tekst, til skærmlæsere.
+    h('ol', { class: 'hidden-text', 'aria-label': options.label }, steps.map((step, i) =>
+      h('li', { 'data-step': step.key, class: step.kind },
+        h('span', { class: 'name' }, step.label), ' ', h('span', { class: 'value' }, amounts[i])))));
+  if (flat) element.querySelector<HTMLElement>('.canvas')!.style.height = `${steps.length * 44 + 24}px`;
+  return element;
+}
+
+/** Vandret mini-søjle i en tabelcelle, så rangeringen ses med det samme. */
+export function miniBar(value: number, largest: number): HTMLElement {
+  const canvas = h('canvas', { class: 'mini-bar', width: '132', height: '8', 'aria-hidden': 'true' });
+  mount(canvas, () => ({
+    type: 'bar',
+    data: {
+      labels: [''],
+      datasets: [{
+        data: [Math.abs(value)], backgroundColor: token(value < 0 ? '--negative' : '--positive'),
+        borderRadius: 4, borderSkipped: false, barThickness: 8, minBarLength: 2,
+      }],
+    },
+    options: {
+      responsive: false, events: [], indexAxis: 'y',
+      // Søjlen vokser fra højre, så den står under tallet.
+      scales: { x: { display: false, reverse: true, min: 0, max: largest || 1 }, y: { display: false } },
+    },
+  }));
+  return canvas;
 }

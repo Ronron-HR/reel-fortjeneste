@@ -33,6 +33,14 @@ export const tone = (value: number | null, neutral = false) =>
 export const result = (ore: Ore, neutral = false) =>
   h('span', { class: `amount${tone(ore, neutral)}` }, formatKr(ore), ore < 0 ? ' · tab' : '');
 
+/** Stort nøgletal med dæmpet enhed, så beløbet ikke brydes midt over på små skærme. */
+export const bigMoney = (ore: Ore, neutral = true) => {
+  const [number, unit] = formatKr(ore).split(' ');
+  return h('span', { class: `big${tone(ore, neutral)}` },
+    h('span', { class: 'amount' }, number, h('span', { class: 'unit' }, ` ${unit}`)),
+    ore < 0 ? h('span', { class: 'unit' }, ' · tab') : '');
+};
+
 /** Profitmargin i tiendedele procent, vist med én decimal. */
 export const marginValue = (tenths: number | null, neutral = false) =>
   h('span', { class: `amount${tone(tenths, neutral)}` }, formatTenths(tenths));

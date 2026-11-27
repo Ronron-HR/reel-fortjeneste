@@ -28,21 +28,23 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 19. Faste udgifter er 80 kr. hver mandag (26. okt., 2., 9. og 16. nov.). Kun posten 2. nov. ligger i facitperioden.
 20. Simuleringer (butiksfragt pr. ordre og en manglende kostpris pr. stk.) er beløb ekskl. moms, gemmes kun i brugerens browser og ændrer hverken data, facit eller motor. Skrives det samme beløb som i data, er der ingen simulering.
 
-## Redesign: valg og afvigelser fra briefen
+## Design: definitioner, valg og afvigelser
 
-21. **Bjælken "Hvor pengene gik hen"** summerer præcist til det, kunderne betalte (inkl. moms, før refusioner). Ud over briefens segmenter vises "Refunderet til kunder" og "Ikke regnet med", når beløbet ikke er 0, for ellers kan segmenterne ikke summere. "Fragt" er butikkens fragtomkostning. Pluk/pak ligger sammen med gebyrer og emballage. Varekøb er kostpris minus returvarer.
-22. **Underskud:** er udgifterne større end betalingen, viser bjælken udgifterne. Under den står "Udgifter i alt", "Underskud" og "Kunderne betalte", så udgifter minus underskud er lig betalingen.
-23. **Negative poster** (fx en periode med kun refusioner) kan ikke tegnes. Så vises ingen bjælke, men linjerne summerer stadig til betalingen. Procenterne fordeles med største-rest-metoden og giver 100,0 %.
-24. **"Du beholder X kr. af hver 100 kr."** er reel fortjeneste delt med "Kunderne betalte", rundet ned (tab rundes op).
-25. **"Det tal Shopify viser som salg"** er briefens ordlyd. Shopifys "Total sales" trækker returneringer og andre tilbageførsler fra ([Shopify Help](https://help.shopify.com/en/manual/reports-and-analytics/shopify-reports/report-types/default-reports/sales-report)), så med refusioner kan Shopify vise et lavere tal. Derfor står "Heraf refunderet" under, når der er refusioner. Skal bekræftes.
-26. **Opmærksomhedslinjen om kostpris** siger "1 ordre har salg, der ikke er regnet med …" i stedet for "1 ordre er ikke regnet med …", fordi motoren kun udelader det salg, hvor kostprisen mangler. Ordrens øvrige salg og alle kendte udgifter tæller. Beløbet er salget uden moms.
-27. **"Tilføj kostpris"** er en simulering på ordresiden, så linket gør noget uden ændringer i motor eller data. Det rigtige sted at rette en kostpris er produktet i Shopify.
-28. **"Salg med manglende omkostning"** står kun i "Se hele regnestykket". Ordresiden viser i stedet en note under "Salg uden moms, der regnes med", så afregningen stadig kan regnes efter. Bjælken kalder segmentet "Ikke regnet med".
-29. **"Ufuldstændigt: X linjer uden kostpris"** står diskret under hovedtallet (krav i regnereglerne), ikke som banner.
-30. **"Ordrer der trak ned"** er erstattet af linjen "X ordrer gav tab", der viser dem sorteret efter lavest fortjeneste. Antallet beregnes (10 i de seneste 30 dage).
-31. **Kilder** vises kun som "Mangler" eller "Simuleret" (og "Import" i en rigtig butik). Fodnoten forklarer demodata og beregnede tal.
-32. **Pilen** i "39,00 → 59,00 kr." og pilen i periodeknappen er tegnet med CSS, så de ikke vises som emoji på telefoner.
-33. Bjælkens farver er gråtrin mellem tekst- og fladefarven. Grøn bruges fortsat kun til primær handling og fokus.
+21. **Definitioner.** Salg uden moms = nettoomsætning efter rabat og refusion. Udgifter i alt = varekøb, fragt, gebyrer, emballage, pluk/pak, annoncer og faste udgifter. Ikke regnet med = salg med manglende omkostning. Reel fortjeneste = salg uden moms − udgifter i alt − ikke regnet med.
+22. **Profitmargin** = reel fortjeneste / salg uden moms. Ordrer og produkter bruger fortjeneste på ordren / salg uden moms. Margin-kortet viser desuden margin før faste udgifter (facitugen: 15,3 % og 25,5 %).
+23. **Sammenligning.** Forrige periode er lige så mange dage umiddelbart før. Dækker historikken ikke hele den periode, vises ingen ændring. Beløb ændres relativt til forrige tals størrelse; margin i procentpoint (pp). Pilen viser retningen, farven om den er god: faldende udgifter er grønne.
+24. **Historik.** Demoen har 30 ekstra dage (24. sep. til 23. okt., ordrenumre op til #1000, egne frø, ingen refusioner). Data fra 24. okt. er bitvis uændrede, hvilket en test kontrollerer.
+25. **Graf pr. dag.** Fortjeneste pr. dag er efter faste udgifter, så mandage bærer abonnementet. I margin-visningen har margin og salg hver deres felt, så to skalaer aldrig deler akse. Dage uden salg har ingen margin.
+26. Dage med margin under −100 % tegnes ved bunden af margin-feltet (tooltippet viser det rigtige tal). Margin-kurven i nøgletallet stopper ved −50 % og samler dage uden salg.
+27. **Vandfald.** Moms vises ikke i periodens vandfald, kun i fodnoten. Ordresidens lille vandfald går fra betalt over refusion, moms og udgifter til fortjeneste.
+28. **Fodnoten** nævner kun refusion, når der er en: "Heraf er … senere refunderet. Momsen af resten er …". Vedrører refusionen et salg fra før perioden, siger noten det og kalder beløbet "Momsen efter refusion". Den foreslåede ordlyd med momsen i hele betalingen blev ikke brugt, fordi 5.415,50 kr. er momsen efter refusionen (momsen af 27.527,50 kr. er 5.505,50 kr.).
+29. **Farver.** Udgiftsgrupper: varekøb lilla, fragt gul, gebyrer/emballage/pluk grå, annoncer orange, faste udgifter petrol (femte farve, fordi der er fem grupper). Grøn og rød bruges kun til fortjeneste, tab og ændringer. Små tal og badges bruger mørkere grøn og rød for læsbarheden.
+30. **Opmærksomhedslinjen om kostpris** siger "1 ordre har salg, der ikke er regnet med …", fordi motoren kun udelader det salg, hvor kostprisen mangler.
+31. **"Tilføj kostpris"** er en simulering i browseren, mærket "Simuleret" som fragten, og den bliver stående som en række under "Kræver din opmærksomhed". Det rigtige sted at rette en kostpris er produktet i Shopify.
+32. **"Salg med manglende omkostning"** står kun i "Se hele regnestykket". Andre steder hedder det "Ikke regnet med".
+33. **"Ufuldstændigt: X linjer uden kostpris"** står på fortjeneste-kortet (krav i regnereglerne).
+34. "Ordrer der trak ned" er erstattet af "X ordrer gav tab" (10 i de seneste 30 dage). Kortene over ordrelisten tæller de viste ordrer; ufuldstændige ordrer trækker gennemsnittet ned med deres forsigtige tal.
+35. Kilder vises kun som "Mangler" eller "Simuleret" (og "Import" i en rigtig butik). Fodnoten nederst forklarer demodata.
 
 ## Shopify-appen
 

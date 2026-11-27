@@ -26,6 +26,23 @@ const menu = (page: Page, name: string) => page.getByRole('navigation').getByRol
 const row = (page: Page, name: RegExp) => page.getByRole('row', { name });
 const details = (page: Page, name: string) => page.locator('summary', { hasText: name });
 
+const drawn = (page: Page, selector: string) => expect(page.locator(`${selector} canvas[data-drawn="true"]`).first()).toBeVisible();
+
+/** Antal pixels på lærredet i nærheden af en farve. */
+async function paint(page: Page, selector: string, token: string) {
+  return page.locator(selector).first().evaluate((canvas, name) => {
+    const hex = getComputedStyle(document.documentElement).getPropertyValue(name).trim().slice(1);
+    const want = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const node = canvas as HTMLCanvasElement;
+    const pixels = node.getContext('2d')!.getImageData(0, 0, node.width, node.height).data;
+    let count = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i + 3]! > 200 && want.every((v, c) => Math.abs(pixels[i + c]! - v) < 12)) count++;
+    }
+    return count;
+  }, token);
+}
+
 async function choosePeriod(page: Page, name: string) {
   await page.locator('#period summary').click();
   await page.locator('#period').getByRole('link', { name }).click();
@@ -59,13 +76,12 @@ test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligni
   await page.goto('./');
   await expect(page.getByText('Demobutik · fiktive data')).toBeVisible();
   await expect(page.locator('#period summary')).toHaveText('30 dage');
-  await expect(page.getByText('24. okt. til 22. nov. 2026', { exact: true })).toBeVisible();
   await expect(page.locator('.kpi dt')).toHaveText(['Reel fortjeneste', 'Profitmargin', 'Salg uden moms', 'Udgifter i alt']);
   await expect(afterFixed(page)).toHaveText('5.902,58 kr.');
   await expect(figure(page, 'margin')).toHaveText('27,2 %');
   await expect(figure(page, 'sales')).toHaveText('21.662,00 kr.');
   await expect(figure(page, 'expenses')).toHaveText('15.409,42 kr.');
-  await expect(page.getByText('Ændringen er mod forrige periode, 24. sep. til 23. okt. 2026.')).toBeVisible();
+  await expect(page.getByText('24. okt. til 22. nov. 2026 · ændring mod 24. sep. til 23. okt. 2026')).toBeVisible();
   // Farven viser, om ændringen er god: faldende udgifter er grønne.
   await expect(card(page, 'Reel fortjeneste').locator('.badge.bad')).toHaveText('ned 9,9 %');
   await expect(card(page, 'Profitmargin').locator('.badge.good')).toHaveText('op 1,2 pp');
@@ -73,9 +89,9 @@ test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligni
   await expect(card(page, 'Udgifter i alt').locator('.badge.good')).toHaveText('ned 17,2 %');
   await expect(page.locator('.kpi .spark')).toHaveCount(4);
   await expect(page.getByText('Ufuldstændigt: 1 linje uden kostpris')).toBeVisible();
-  await expect(page.getByText(
-    'Kunderne betalte 27.527,50 kr. inkl. moms. Heraf er 450,00 kr. refunderet. Af de resterende 27.077,50 kr. er 5.415,50 kr. moms.',
-  )).toBeVisible();
+  await expect(page.locator('.footnote')).toHaveText(
+    'Kunderne betalte 27.527,50 kr. Heraf er 450,00 kr. senere refunderet. Momsen af resten er 5.415,50 kr.');
+  await expect(card(page, 'Profitmargin')).toContainText('28,7 % før faste udgifter');
   await expect(page.getByText('Det tal Shopify viser som salg')).toHaveCount(0);
   await expect(page.getByText('Du beholder')).toHaveCount(0);
   // Regnestykket og fagudtrykkene er lukket, indtil man beder om dem.
@@ -95,32 +111,69 @@ test('vandfaldet går fra salg uden moms til reel fortjeneste', async ({ page, i
     'Annoncer', 'Faste udgifter', 'Ikke regnet med', 'Reel fortjeneste']);
   await expect(chart.locator('.value')).toHaveText(['21.662,00 kr.', '−7.213,00 kr.', '−2.919,00 kr.', '−1.543,42 kr.',
     '−3.414,00 kr.', '−320,00 kr.', '−350,00 kr.', '5.902,58 kr.']);
-  await expect(chart.locator('.step.excluded pattern')).toHaveCount(1);
   // Vandret trappe på desktop, liste med vandrette søjler på mobil.
-  const stepBox = async (i: number) => (await chart.locator('.step').nth(i).boundingBox())!;
-  const [first, second] = [await stepBox(0), await stepBox(1)];
-  if (isMobile) expect(second.y).toBeGreaterThan(first.y + 10);
-  else expect(second.x).toBeGreaterThan(first.x + 50);
-  const bars = await chart.locator('.bar').evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON() as DOMRect));
-  for (const bar of bars) expect(Math.min(bar.width, bar.height)).toBeGreaterThanOrEqual(1);
+  await expect(page.locator('.waterfall')).toHaveAttribute('data-orientation', isMobile ? 'horizontal' : 'vertical');
+  await drawn(page, '.canvas.fall');
+  for (const color of ['--cost-goods', '--cost-shipping', '--cost-fees', '--cost-ads', '--cost-fixed', '--positive']) {
+    await expect.poll(() => paint(page, '.canvas.fall canvas', color), { message: color }).toBeGreaterThan(20);
+  }
+});
+
+test('vandfaldene har tooltip ved mus, tryk og tastatur', async ({ page, isMobile }) => {
+  await page.goto('./');
+  const fall = page.locator('.waterfall').first();
+  await fall.scrollIntoViewIfNeeded();
+  await drawn(page, '.canvas.fall');
+  await page.waitForTimeout(350);
+  const box = (await fall.locator('canvas').boundingBox())!;
+  // Anden søjle (varekøb): midt i det andet felt, vandret på mobil og lodret på desktop.
+  const point = isMobile
+    ? { x: box.x + box.width / 2, y: box.y + ((box.height - 24) / 8) * 1.5 }
+    : { x: box.x + 60 + ((box.width - 60) / 8) * 1.5, y: box.y + box.height / 2 };
+  if (isMobile) await page.touchscreen.tap(point.x, point.y);
+  else await page.mouse.move(point.x, point.y);
+  const tooltip = fall.getByRole('status');
+  await expect(tooltip).toContainText('Varekøb');
+  await expect(tooltip).toContainText('Beløb−7.213,00 kr.');
+  await expect(tooltip).toContainText('Andel af salg uden moms33,3 %');
+  await expect(tooltip).toContainText('Tilbage herefter14.449,00 kr.');
+  await noHorizontalScroll(page);
+  await fall.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tooltip).toContainText('Fragt');
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toBeHidden();
+
+  await page.goto('#/ordre/1042');
+  const mini = page.locator('.waterfall.mini');
+  await drawn(page, '.canvas.mini-fall');
+  await mini.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(mini.getByRole('status')).toContainText('Betalt');
+  await page.keyboard.press('ArrowRight');
+  await expect(mini.getByRole('status')).toContainText('Beløb−75,00 kr.');
 });
 
 test('graf pr. dag: søjler, tabsdage, tooltip med mus, tryk og tastatur', async ({ page, isMobile }) => {
   await page.goto('./');
   const chart = page.locator('.chart');
   await chart.scrollIntoViewIfNeeded();
-  await expect(chart.locator('svg .bar')).toHaveCount(30);
+  await drawn(page, '.canvas.daily');
   const rows = chart.locator('[data-test="daily"] tbody tr');
   await expect(rows).toHaveCount(30);
-  const lossDays = (await rows.locator('td:nth-of-type(4)').allTextContents()).filter((t) => t.startsWith('−')).length;
-  expect(lossDays).toBeGreaterThan(0);
-  await expect(chart.locator('svg circle.dot.loss')).toHaveCount(lossDays);
+  const profits = await rows.locator('td:nth-of-type(4)').allTextContents();
+  expect(profits.filter((t) => t.startsWith('−')).length).toBeGreaterThan(0);
+  // Linjen er grøn over nul og rød under.
+  await expect.poll(() => paint(page, '.canvas.daily canvas', '--positive')).toBeGreaterThan(50);
+  await expect.poll(() => paint(page, '.canvas.daily canvas', '--negative')).toBeGreaterThan(20);
 
   const tooltip = chart.getByRole('status');
   await expect(tooltip).toBeHidden();
-  const box = (await chart.locator('svg [data-date="2026-11-15"]').evaluate((n) => n.getBoundingClientRect().toJSON())) as DOMRect;
-  const svg = (await chart.locator('svg.daily').boundingBox())!;
-  const point = { x: box.x + box.width / 2, y: svg.y + svg.height / 2 };
+  await page.waitForTimeout(350);
+  const box = (await chart.locator('canvas').first().boundingBox())!;
+  const axis = isMobile ? 52 : 60;
+  // 15. november er dag nr. 23 af 30.
+  const point = { x: box.x + axis + ((box.width - axis) / 30) * 22.5, y: box.y + box.height / 2 };
   if (isMobile) await page.touchscreen.tap(point.x, point.y);
   else await page.mouse.move(point.x, point.y);
   await expect(tooltip).toContainText('15. nov. 2026');
@@ -140,23 +193,31 @@ test('graf pr. dag: søjler, tabsdage, tooltip med mus, tryk og tastatur', async
 test('linjen kan skiftes til profitmargin, med egen akse, og valget holder efter genindlæsning', async ({ page }) => {
   await page.goto('./');
   const chart = page.locator('.chart');
-  const percentLabels = chart.locator('svg text.axis', { hasText: '%' });
-  await expect(percentLabels).toHaveCount(0);
+  await expect(chart.locator('canvas')).toHaveCount(1);
   await chart.getByRole('button', { name: 'Profitmargin i %' }).click();
   await expect(chart.getByRole('button', { name: 'Profitmargin i %' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(percentLabels.first()).toBeVisible();
-  await expect(chart.locator('svg .bar')).toHaveCount(30);
+  // Margin og salg får hver sit felt, så de to skalaer ikke deler akse.
+  await expect(chart.locator('canvas')).toHaveCount(2);
+  await drawn(page, '.canvas.daily-margin');
+  await drawn(page, '.canvas.daily-sales');
   await page.reload();
-  await expect(percentLabels.first()).toBeVisible();
+  await expect(chart.locator('canvas')).toHaveCount(2);
   await noHorizontalScroll(page);
   await chart.getByRole('button', { name: 'Fortjeneste i kr.' }).click();
-  await expect(percentLabels).toHaveCount(0);
+  await expect(chart.locator('canvas')).toHaveCount(1);
+});
+
+test('fodnoten nævner kun refusion, når der er en, og skelner ældre salg', async ({ page }) => {
+  await page.goto('#/?periode=facit');
+  await expect(page.locator('.footnote')).toHaveText('Kunderne betalte 975,00 kr. Momsen heraf er 195,00 kr.');
+  await page.goto('#/?periode=7');
+  await expect(page.locator('.footnote')).toContainText('Der er refunderet 450,00 kr. for salg fra før perioden. Momsen efter refusion er');
 });
 
 test('uden fuld historik vises ingen sammenligning', async ({ page }) => {
   await page.goto('#/?periode=egen&fra=2026-10-01&til=2026-10-30');
   await expect(page.locator('.badge')).toHaveText(Array(4).fill('Intet at sammenligne'));
-  await expect(page.getByText('Historikken rækker ikke til en forrige periode.')).toBeVisible();
+  await expect(page.getByText('historikken rækker ikke til en forrige periode')).toBeVisible();
 });
 
 test('"Vis regneeksempel" viser facit', async ({ page }) => {
@@ -165,6 +226,7 @@ test('"Vis regneeksempel" viser facit', async ({ page }) => {
   await expect(periodResult(page)).toHaveText('199,00 kr.');
   await expect(afterFixed(page)).toHaveText('119,00 kr.');
   await expect(figure(page, 'margin')).toHaveText('15,3 %');
+  await expect(card(page, 'Profitmargin')).toContainText('25,5 % før faste udgifter');
   await expect(figure(page, 'sales')).toHaveText('780,00 kr.');
   await expect(figure(page, 'paid')).toHaveText('975,00 kr.');
   await details(page, 'Se hele regnestykket').click();
@@ -324,7 +386,7 @@ test('periodevælgeren i toppen opdaterer hele visningen, også egen og ugyldig 
   await page.goto('./');
   const thirty = await afterFixed(page).innerText();
   await choosePeriod(page, '7 dage');
-  await expect(page.getByText('16. nov. til 22. nov. 2026', { exact: true })).toBeVisible();
+  await expect(page.getByText('16. nov. til 22. nov. 2026 · ændring mod 9. nov. til 15. nov. 2026')).toBeVisible();
   await expect(afterFixed(page)).not.toHaveText(thirty);
   await menu(page, 'Ordrer').click();
   await expect(page.locator('#period summary')).toHaveText('7 dage');
@@ -339,7 +401,7 @@ test('periodevælgeren i toppen opdaterer hele visningen, også egen og ugyldig 
   await own('2026-11-07', '2026-11-07');
   await expect(periodResult(page)).toHaveText('−30,00 kr. · tab');
   await expect(page.getByText('Ingen ordrer i perioden. Udgifterne tæller stadig.')).toBeVisible();
-  await expect(page.locator('.waterfall .step.result.loss .value')).toHaveText('−30,00 kr.');
+  await expect(page.locator('.waterfall li.result .value')).toHaveText('−30,00 kr.');
   await own('2026-11-20', '2026-11-07');
   await expect(page.getByRole('alert')).toContainText('Ugyldig periode');
   await expect(periodResult(page)).toHaveCount(0);
@@ -415,6 +477,7 @@ test('ordresiden har et lille vandfald ved siden af svaret', async ({ page }) =>
   const chart = page.getByRole('list', { name: 'Fra kundens betaling til fortjeneste' });
   await expect(chart.locator('.name')).toHaveText(['Betalt', 'Moms', 'Udgifter', 'Tilbage']);
   await expect(chart.locator('.value')).toHaveText(['375,00', '−75,00', '−171,00', '129,00']);
+  await drawn(page, '.canvas.mini-fall');
   await expect(page.locator('.headline.gain')).toHaveText('Du tjente 129,00 kr.');
   await editShipping(page, '200');
   await expect(chart.locator('.value')).toHaveText(['375,00', '−75,00', '−332,00', '−32,00']);
@@ -433,7 +496,7 @@ test('produkter: én sætning, sortering og ordrerne bag tallene', async ({ page
   await expect(row(page, /Strømper/)).toContainText('17,06 kr.');
   await expect(row(page, /Kasket/)).toContainText('12,94 kr.');
   await expect(page.locator('.list tbody td.c-margin')).toHaveText(['43,0 %', '25,0 %', '18,1 %', '12,2 %']);
-  await expect(page.locator('.mini-bar .fill')).toHaveCount(4);
+  await expect(page.locator('canvas.mini-bar[data-drawn="true"]')).toHaveCount(4);
   await row(page, /Hoodie/).locator('td.c-fortjeneste').click();
   await expect(page.getByRole('heading', { name: 'Hoodie' })).toBeVisible();
   await expect(page.getByText('Hoodie tjente 129,00 kr.')).toBeVisible();

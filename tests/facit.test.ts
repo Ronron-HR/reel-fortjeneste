@@ -3,7 +3,10 @@
  * Fejler en test, undersøges beregningen, før forventningen ændres.
  */
 import { describe, expect, it } from 'vitest';
-import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset } from '@reel/engine';
+import {
+  buildReport, computeDataset, emptyDataset, marginTenths, mergeImport, withShippingScenario, type Dataset,
+} from '@reel/engine';
+import { kpis } from '../demo/src/model.ts';
 import { buildDemoDataset } from '../demo/data/generate.ts';
 import { FACIT } from '../demo/data/facit.ts';
 
@@ -59,6 +62,13 @@ describe.each([
       coverage: { lines: 4, missing: 0, percent: 100 }, incomplete: false,
       unallocatedDays: [{ date: '2026-11-07', ore: 3000 }],
     });
+  });
+
+  it('periodemargin: 25,5 % før faste udgifter og 15,3 % efter', () => {
+    const r = report(data);
+    expect(r.margin).toBe(255);
+    expect(kpis(r).margin).toBe(153);
+    expect(marginTenths(11900, 78000)).toBe(153);
   });
 
   it('produkter, bidrag efter annoncer', () => {

@@ -47,6 +47,7 @@ export function orders(context: Context): Child {
   let sort = sortFrom(query, COLUMNS, NEWEST);
   const summary = h('div', {});
   const results = h('div', {});
+  const toolbar = h('div', { class: 'toolbar' });
 
   const input = h('input', {
     type: 'search', id: 'search', inputmode: 'numeric', autocomplete: 'off', placeholder: 'Søg ordrenummer, fx 1042', value: search,
@@ -71,6 +72,7 @@ export function orders(context: Context): Child {
     select.replaceChildren(...SORT_CHOICES.map(([value, label]) => h('option', { value }, label)),
       ...(known ? [] : [h('option', { value: '', disabled: true }, 'Efter kolonne')]));
     select.value = known?.[0] ?? '';
+    toolbar.hidden = filter === 'uden-salg';
 
     const needle = search.replace(/[#\s]/g, '');
     const searching = search.trim() !== '';
@@ -138,7 +140,7 @@ export function orders(context: Context): Child {
   }
 
   function adDays(report: PeriodReport): HTMLElement {
-    return h('div', {},
+    return h('div', { class: 'stack' },
       answer(`${formatKr(report.adsUnallocated)} i annoncer på dage uden salg`, rangeText(report)),
       report.unallocatedDays.length === 0 ? h('p', {}, 'Alle dage med annoncer havde salg.') : [
         h('p', {}, 'Der var ingen ordrer de dage, så udgiften hører ikke til en ordre. Den er trukket fra i overblikket.'),
@@ -147,11 +149,12 @@ export function orders(context: Context): Child {
       ]);
   }
 
+  toolbar.append(input, select);
   draw();
   return [
     h('h1', {}, 'Ordrer'),
     summary,
-    h('div', { class: 'toolbar' }, input, select),
+    toolbar,
     results,
   ];
 }

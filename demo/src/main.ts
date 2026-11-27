@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter';
 import './style.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset } from '@reel/engine';
 import { h, type Child } from './dom.ts';
@@ -100,6 +101,9 @@ document.addEventListener('keydown', (event) => {
   closeMenu();
   periodSlot.querySelector('summary')?.focus();
 });
+
+// Vandfaldet skifter retning mellem mobil og bred skærm.
+window.matchMedia('(max-width: 640px)').addEventListener('change', () => render());
 
 let lastPath = '';
 window.addEventListener('hashchange', () => {
