@@ -314,6 +314,37 @@ tr.editable td { vertical-align: middle; }
 .status .tag { margin-left: 0; }
 .status small { font-size: 11px; max-width: 140px; margin-left: auto; line-height: 16px; margin-top: 4px; }
 
+/* Små indsigtskort */
+.insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.insight { display: flex; flex-direction: column; gap: 8px; }
+.insight h2 { margin: 0; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-secondary); }
+.insight .headline { font-size: 18px; line-height: 26px; letter-spacing: -0.01em; }
+.insight .muted:last-child { margin-top: auto; }
+.insight .legend { margin: 0; }
+.quality-bar { display: flex; gap: 2px; height: 8px; border-radius: 999px; overflow: hidden; }
+.quality-bar span { flex-basis: 0; min-width: 3px; }
+.dot { width: 10px; height: 10px; border-radius: 3px; }
+.actual { background: var(--accent); }
+.estimate { background: var(--sales-bar); }
+.missing { background: var(--cost-shipping); }
+
+/* Indstillinger */
+.quality-line .tag { margin-left: 0; }
+.quality-line { font-size: 14px; }
+.rule-groups { columns: 2; column-gap: 16px; }
+.rules fieldset { break-inside: avoid; margin: 0 0 16px; padding: 16px; min-width: 0; }
+.rules legend { float: left; width: 100%; padding: 0; }
+.rules legend h2 { margin: 0; }
+.rules legend + * { clear: both; }
+.fields { display: grid; margin-top: 8px; }
+.field { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-weight: 400; }
+.field .input { display: flex; align-items: center; gap: 6px; }
+.field input { width: 112px; text-align: right; }
+.field .unit { font-size: 14px; font-weight: 400; width: 20px; color: var(--text-secondary); }
+.form-errors:empty { display: none; }
+.form-errors { margin-bottom: 16px; color: var(--negative-text); font-size: 14px; }
+.rules .start-actions { justify-content: flex-start; }
+
 /* Rundtur */
 .tour-spot { position: fixed; z-index: 20; border-radius: var(--radius); box-shadow: 0 0 0 3px var(--accent), 0 0 0 9999px var(--scrim); pointer-events: none; }
 .tour-card { position: fixed; z-index: 21; right: 24px; bottom: 24px; width: 360px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--popover-shadow); }
@@ -323,7 +354,7 @@ tr.editable td { vertical-align: middle; }
 @media (max-width: 900px) {
   .columns, .summary { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .summary { padding: 16px; }
-  .connections { columns: 1; }
+  .connections, .rule-groups { columns: 1; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -336,8 +367,8 @@ tr.editable td { vertical-align: middle; }
   /* Mærket får sin egen linje, så navn, butik og periode kan stå øverst. */
   .demo-mark { order: 5; flex-basis: 100%; text-align: center; font-size: 11px; line-height: 16px; padding: 0; border: 0; color: var(--text-secondary); }
   body { padding-bottom: calc(var(--bottom-menu) + env(safe-area-inset-bottom)); }
-  .menu-bottom { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset: auto 0 0 0; padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--line); z-index: 4; }
-  .menu-bottom a { display: flex; align-items: center; justify-content: center; height: var(--bottom-menu); text-decoration: none; color: var(--text-secondary); font-size: 14px; border-top: 3px solid transparent; }
+  .menu-bottom { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; padding-inline: 4px; position: fixed; inset: auto 0 0 0; padding-bottom: env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--line); z-index: 4; }
+  .menu-bottom a { display: flex; align-items: center; justify-content: center; height: var(--bottom-menu); padding: 0 2px; text-decoration: none; color: var(--text-secondary); font-size: 12px; border-top: 3px solid transparent; }
   .menu-bottom a[aria-current] { color: var(--text); font-weight: 600; border-color: var(--accent); }
 
   main { padding-top: 16px; }

@@ -3,9 +3,10 @@ import './style.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset } from '@reel/engine';
 import { h, type Child } from './dom.ts';
 import { DATA_RANGE } from '../data/periods.ts';
+import { DEMO_RULES, withRules } from '../data/rules.ts';
 import { byCarrier } from './model.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
-import { clearScenarios, link, periodFrom, readScenario } from './state.ts';
+import { clearScenarios, link, periodFrom, readRules, readScenario, saveRules } from './state.ts';
 import { endTour, startTour } from './tour.ts';
 import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
@@ -14,6 +15,7 @@ import { orderDetail } from './views/order.ts';
 import { orders } from './views/orders.ts';
 import { overview } from './views/overview.ts';
 import { productDetail, products } from './views/products.ts';
+import { settings } from './views/settings.ts';
 import { start } from './views/start.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
@@ -24,12 +26,14 @@ const banner = document.querySelector<HTMLElement>('#simulation')!;
 let source: Dataset | null = null;
 
 function contextFor(query: URLSearchParams): Context {
-  const data = withCostScenario(withShippingScenario(source!, readScenario('fragt')), readScenario('kostpris'));
+  // Først reglerne på det, data mangler; derefter brugerens simuleringer.
+  const base = withRules(source!, readRules() ?? DEMO_RULES);
+  const data = withCostScenario(withShippingScenario(base, readScenario('fragt')), readScenario('kostpris'));
   const computed = computeDataset(data);
   return {
-    data, source: source!, computed, query, period: periodFrom(query),
+    data, raw: source!, source: base, computed, query, period: periodFrom(query),
     report: (range, carrier) => markSimulated(
-      buildReport(carrier ? byCarrier(computed, source!, carrier) : computed, range, data)),
+      buildReport(carrier ? byCarrier(computed, base, carrier) : computed, range, data)),
   };
 }
 
@@ -43,12 +47,16 @@ function route() {
 function drawBanner() {
   const [shipping, costs] = [readScenario('fragt'), readScenario('kostpris')];
   const active = source?.orders.some((o) => o.id in shipping || o.lines.some((l) => l.id in costs));
-  banner.replaceChildren(...(active ? [h('p', { role: 'status' }, 'Simulering aktiv · ',
+  const line = (text: string, reset: () => void) => h('p', { role: 'status' }, `${text} · `,
     h('button', {
       type: 'button', class: 'link',
       onmousedown: (event: Event) => event.preventDefault(),
-      onclick: () => { clearScenarios(); render(); },
-    }, 'Nulstil'))] : []));
+      onclick: () => { reset(); render(); },
+    }, 'Nulstil'));
+  banner.replaceChildren(...[
+    active && line('Simulering aktiv', clearScenarios),
+    readRules() && line('Dine egne omkostningsregler', () => saveRules(null)),
+  ].filter((n): n is HTMLParagraphElement => !!n));
 }
 
 function render() {
@@ -59,13 +67,15 @@ function render() {
   const landing = location.hash === '';
   document.body.classList.toggle('on-start', landing);
   const current = section === '' ? '/' : section.startsWith('ordre') ? '/ordrer'
-    : section === 'forbindelser' ? '/forbindelser' : '/produkter';
+    : section === 'forbindelser' ? '/forbindelser' : section === 'indstillinger' ? '/indstillinger' : '/produkter';
   for (const nav of navs) {
-    nav.replaceChildren(...([['/', 'Overblik'], ['/ordrer', 'Ordrer'], ['/produkter', 'Produkter'], ['/forbindelser', 'Forbindelser']] as const)
+    nav.replaceChildren(...([['/', 'Overblik'], ['/ordrer', 'Ordrer'], ['/produkter', 'Produkter'], ['/forbindelser', 'Forbindelser'],
+      ['/indstillinger', 'Indstillinger']] as const)
       .map(([target, label]) => h('a', { href: link(target, query), 'aria-current': target === current ? 'page' : undefined }, label)));
   }
-  // Perioden styrer tal; startside og forbindelser har ingen.
-  periodSlot.replaceChildren(...(landing || section === 'forbindelser' ? [] : [periodPicker(path, context.period, query)]));
+  // Perioden styrer tal; startside, forbindelser og indstillinger har ingen.
+  periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger'
+    ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/';
     startTour(tourSteps(contextFor(new URLSearchParams()).report(DATA_RANGE)));
@@ -75,6 +85,7 @@ function render() {
   if (landing) content = start(context, tour);
   else if (section === '') content = overview(context, tour);
   else if (section === 'forbindelser') content = connections();
+  else if (section === 'indstillinger') content = settings(context, render);
   else if (section === 'ordrer' && !id) content = orders(context);
   else if (section === 'ordre') content = orderDetail(id, context, () => contextFor(query), drawBanner);
   else if (section === 'produkter' && !id) content = products(context);

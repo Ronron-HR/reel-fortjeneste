@@ -1,5 +1,5 @@
 /** Periode og søgning ligger i adressen; simuleringer kun i brugerens egen browser. */
-import { isIsoDate, type Ore, type Range } from '@reel/engine';
+import { isIsoDate, rulesFromValues, rulesToValues, type CostRules, type Ore, type Range, type RuleValues } from '@reel/engine';
 import { CARRIERS, type Carrier } from '../data/carriers.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../data/periods.ts';
 
@@ -70,6 +70,34 @@ export function setScenario(kind: Kind, id: string, ore: Ore | null): void {
   if (ore === null) delete next[id];
   else next[id] = ore;
   save(kind, next);
+}
+
+const RULES_KEY = 'reel-fortjeneste:regler';
+/** undefined = ikke læst endnu; null = demoens regler. */
+let ownRules: CostRules | null | undefined;
+
+/** Brugerens egne omkostningsregler. null = demoens. */
+export function readRules(): CostRules | null {
+  if (ownRules !== undefined) return ownRules;
+  ownRules = null;
+  try {
+    const stored = JSON.parse(localStorage.getItem(RULES_KEY) ?? 'null') as RuleValues | null;
+    const parsed = stored && rulesFromValues(stored);
+    if (parsed && parsed.ok) ownRules = parsed.rules;
+  } catch {
+    // Ulæselig eller blokeret lagring: brug demoens regler.
+  }
+  return ownRules;
+}
+
+export function saveRules(rules: CostRules | null): void {
+  ownRules = rules;
+  try {
+    if (rules) localStorage.setItem(RULES_KEY, JSON.stringify(rulesToValues(rules)));
+    else localStorage.removeItem(RULES_KEY);
+  } catch {
+    // Uden lagring virker reglerne stadig, indtil siden lukkes.
+  }
 }
 
 export function clearScenarios(): void {

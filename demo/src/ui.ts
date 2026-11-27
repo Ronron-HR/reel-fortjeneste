@@ -7,8 +7,10 @@ import { link, type Period, type PeriodKey } from './state.ts';
 export interface Context {
   /** Data efter evt. fragtscenarie. */
   data: Dataset;
-  /** Data uden scenarie. */
+  /** Data med omkostningsregler, uden scenarie. */
   source: Dataset;
+  /** Demodata som de er, uden regler og scenarie. */
+  raw: Dataset;
   computed: Computed;
   query: URLSearchParams;
   period: Period;

@@ -107,7 +107,9 @@ test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligni
   await details(page, 'Se hele regnestykket').click();
   await expect(page.getByText('Salg med manglende omkostning, ikke regnet med')).toBeVisible();
   await expect(row(page, /^Profitmargin \(reel fortjeneste/)).toContainText('27,2 %');
-  await expect(page.getByText('Datadækning: 98 %, 85 af 86 ordrelinjer har kostpris.')).toBeVisible();
+  const quality = page.locator('[data-test="data-quality"]');
+  await expect(quality.locator('.legend li')).toHaveText(['Faktisk 361', 'Skøn 0', 'Mangler 1']);
+  await expect(quality).toContainText('85 af 86 ordrelinjer har kostpris.');
 });
 
 test('vandfaldet går fra salg uden moms til reel fortjeneste', async ({ page, isMobile }) => {
@@ -834,3 +836,24 @@ base('viser loading og fejl, og kan prøve igen', async ({ page }) => {
   await page.getByRole('button', { name: 'Prøv igen' }).click();
   await expect(page.getByRole('heading', { name: 'Overblik' })).toBeVisible();
 });
+
+test('indstillinger: en regel udfylder kun det, data mangler, og kan nulstilles', async ({ page }) => {
+  await page.goto('./#/indstillinger');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Indstillinger');
+  await expect(page.locator('#period summary')).toHaveCount(0);
+  await expect(page.getByText('Opdigtede satser').first()).toBeVisible();
+  // Demodata har faktisk emballage, så en ny sats flytter ikke fortjenesten.
+  await page.getByLabel('Emballage pr. ordre').fill('99');
+  await page.getByRole('button', { name: 'Gem regler' }).click();
+  await expect(page.getByText('Dine egne omkostningsregler')).toBeVisible();
+  await menu(page, 'Overblik').click();
+  await expect(afterFixed(page)).toHaveText('5.902,58 kr.');
+  await menu(page, 'Indstillinger').click();
+  await page.getByLabel('Emballage pr. ordre').fill('abc');
+  await page.getByRole('button', { name: 'Gem regler' }).click();
+  await expect(page.getByRole('alert')).toContainText('Emballage pr. ordre: skriv et tal som 12,50.');
+  await page.getByRole('button', { name: 'Nulstil til demoens regler' }).click();
+  await expect(page.getByLabel('Emballage pr. ordre')).toHaveValue('5,00');
+  await expect(page.getByText('Dine egne omkostningsregler')).toHaveCount(0);
+});
+

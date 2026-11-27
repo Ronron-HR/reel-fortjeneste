@@ -1,5 +1,5 @@
 /** Overblik: hvor meget tjente jeg, hvor stor er profitmarginen, og går det op eller ned. */
-import { formatKr, formatTenths, type PeriodReport, type Range } from '@reel/engine';
+import { formatKr, formatTenths, isEstimate, type PeriodReport, type Range } from '@reel/engine';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { dailyChart, sparkline, waterfallChart, type ChartMode } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
@@ -54,6 +54,7 @@ function figures(context: Context, range: Range): Child {
       vatNote(report)),
     methodFees(report),
     attention(report, query),
+    h('div', { class: 'insights' }, dataCard(report)),
     fullStatement(report),
   ];
 }
@@ -68,13 +69,14 @@ function cards(context: Context, report: PeriodReport, days: Day[]): Child {
   const sim = report.simulated;
   const missing = report.coverage.missing;
 
-  const card = (name: string, label: string, value: Child, badge: Child, trend: Child, note?: Child, primary = false) =>
+  const card = (name: string, label: string, value: Child, badge: Child, trend: Child, note?: Child, primary = false, extra?: Child) =>
     h('div', { class: primary ? 'card kpi primary' : 'card kpi' },
       h('dt', {}, label),
       h('dd', { class: 'value', 'data-test': name }, value),
       compare && h('dd', { class: 'change' }, badge),
       h('dd', { class: 'trend' }, trend),
-      note && h('dd', { class: 'note' }, note));
+      note && h('dd', { class: 'note' }, note),
+      extra);
 
   return h('section', { 'aria-label': 'Nøgletal' },
     h('dl', { class: 'cards', 'data-answer': true },
@@ -82,7 +84,9 @@ function cards(context: Context, report: PeriodReport, days: Day[]): Child {
         changeBadge(before ? change(now.profit, before.profit) : null, { goodWhenUp: true }),
         sparkline(days.map((d) => d.profit), 'profit'),
         report.incomplete && (missing > 0 ? `Ufuldstændigt: ${plural(missing, 'linje', 'linjer')} uden kostpris` : 'Ufuldstændigt: der mangler data'),
-        true),
+        true,
+        report.estimatedCosts > 0 && h('dd', { class: 'note', 'data-test': 'estimated' },
+          tag('Skøn'), ` ${formatKr(report.estimatedCosts)} af udgifterne`)),
       card('margin', 'Profitmargin', marked(marginValue(now.margin), sim),
         changeBadge(before && now.margin !== null && before.margin !== null ? now.margin - before.margin : null,
           { goodWhenUp: true, points: true }),
@@ -182,7 +186,10 @@ function fullStatement(report: PeriodReport): Child {
   const row = (label: string, value: Child, kind = '', name?: string) =>
     h('tr', { class: kind }, h('th', { scope: 'row' }, label), h('td', { 'data-test': name }, value));
   const cost = (label: string, ore: number, simulated = false) => row(label, marked(money(0 - ore), simulated));
-  const { coverage } = report;
+  const estimated = (key: 'shipping' | 'paymentFee' | 'packaging' | 'pickPack', label: string) =>
+    report.orders.some((o) => o.hasSale && isEstimate(o.result.order.costs[key])) ? `${label} (heraf skøn)` : label;
+  const returnFreight = report.orders.some((o) => o.result.events.some((e) =>
+    e.refund?.returnShipping && e.date >= report.from && e.date <= report.to));
 
   return h('details', { class: 'more' },
     h('summary', {}, 'Se hele regnestykket'),
@@ -193,10 +200,10 @@ function fullStatement(report: PeriodReport): Child {
       row('Nettoomsætning (salg uden moms)', money(t.net), 'sum'),
       t.heldOut > 0 && cost('Salg med manglende omkostning, ikke regnet med', t.heldOut, sim),
       cost(t.refundGross > 0 ? 'Kostpris (minus returvarer)' : 'Kostpris', t.cogs, sim),
-      cost('Butikkens fragtomkostning', t.shipping, sim),
-      cost('Betalingsgebyrer', t.paymentFee),
-      cost('Emballage', t.packaging),
-      cost('Pluk/pak', t.pickPack),
+      cost(estimated('shipping', returnFreight ? 'Butikkens fragtomkostning inkl. returfragt' : 'Butikkens fragtomkostning'), t.shipping, sim),
+      cost(estimated('paymentFee', 'Betalingsgebyrer'), t.paymentFee),
+      cost(estimated('packaging', 'Emballage'), t.packaging),
+      cost(estimated('pickPack', 'Pluk/pak'), t.pickPack),
       row('Bidrag før annoncer', marked(result(t.before), sim), 'sum'),
       cost('Annoncer fordelt på ordrer', report.adsAllocated),
       cost('Annoncer på dage uden salg', report.adsUnallocated),
@@ -205,8 +212,27 @@ function fullStatement(report: PeriodReport): Child {
       row('Efter faste udgifter (reel fortjeneste)', marked(result(report.afterFixed), sim), 'sum total'),
       row('Profitmargin (reel fortjeneste / salg uden moms)', marked(marginValue(kpis(report).margin), sim)))),
     report.unallocatedDays.length > 0 && h('p', { class: 'muted' }, 'Dage med annoncer og uden salg: ',
-      report.unallocatedDays.map((d) => `${day(d.date)} ${formatKr(d.ore)}`).join(', ')),
-    // Datadækning vises kun, hvis noget mangler.
-    coverage.missing > 0 && h('p', { class: 'muted' },
-      `Datadækning: ${coverage.percent} %, ${coverage.lines - coverage.missing} af ${coverage.lines} ordrelinjer har kostpris.`));
+      report.unallocatedDays.map((d) => `${day(d.date)} ${formatKr(d.ore)}`).join(', ')));
+}
+
+/** Datagrundlaget delt i faktiske beløb, skøn og mangler. */
+function dataCard(report: PeriodReport): Child {
+  const { actual, estimated, missing } = report.dataQuality;
+  const total = actual + estimated + missing;
+  if (total === 0) return null;
+  const parts = [['Faktisk', actual, 'actual'], ['Skøn', estimated, 'estimate'], ['Mangler', missing, 'missing']] as const;
+  const { coverage } = report;
+  return h('section', { class: 'card insight', 'data-test': 'data-quality' },
+    h('h2', {}, 'Datagrundlag'),
+    h('p', { class: 'headline' }, missing > 0
+      ? `${plural(missing, 'beløb mangler', 'beløb mangler')} af ${total}`
+      : estimated > 0 ? `${estimated} af ${total} beløb er skøn` : `Alle ${total} beløb er faktiske`),
+    h('div', { class: 'quality-bar', 'aria-hidden': 'true' },
+      parts.map(([, count, kind]) => count > 0 && h('span', { class: kind, style: `flex-grow: ${count}` }))),
+    h('ul', { class: 'legend' }, parts.map(([label, count, kind]) =>
+      h('li', {}, h('span', { class: `dot ${kind}`, 'aria-hidden': 'true' }), `${label} ${count}`))),
+    h('p', { class: 'muted' },
+      'Omkostningsbeløb i periodens salg. ',
+      coverage.missing > 0 && `${coverage.lines - coverage.missing} af ${coverage.lines} ordrelinjer har kostpris. `,
+      h('a', { href: '#/indstillinger' }, 'Se omkostningsreglerne')));
 }

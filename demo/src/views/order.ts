@@ -1,5 +1,5 @@
 /** Ordredetaljen: svaret først, så en afregning i tre grupper ned til "Fortjeneste på ordren". */
-import { formatKr, marginTenths, parseKr, sumTotals, type OrderResult, type Ore } from '@reel/engine';
+import { formatKr, isEstimate, marginTenths, parseKr, sumTotals, type Known, type OrderResult, type Ore } from '@reel/engine';
 import { shipmentOf } from '../../data/carriers.ts';
 import { methodOf } from '../../data/payments.ts';
 import { waterfallChart } from '../charts.ts';
@@ -124,6 +124,9 @@ function statementRows(found: OrderResult) {
   const charge = order.shippingCharge;
   const excluded = events[0]!.lines.filter((l) => l.heldOut > 0).map((l) => l.title).join(' og ');
   const cost = (label: Child, ore: Ore | null) => row(label, ore === null ? missingTag() : minus(ore), 'part');
+  const known = (label: Child, value: Known) => row(label,
+    value.ore === null ? missingTag() : isEstimate(value) ? [tag('Skøn'), ' ', minus(value.ore)] : minus(value.ore), 'part');
+  const returnFreight = events.reduce((a, e) => a + (e.refund?.returnShipping?.ore ?? 0), 0);
 
   const before = [
     group('Kunden betalte'),
@@ -148,9 +151,11 @@ function statementRows(found: OrderResult) {
   ];
   const returns = returned > 0 ? [row('Kostpris retur (varen er på lager igen)', money(returned), 'part')] : [];
   const after = [
-    cost(['Betalingsgebyr', h('small', {}, `${methodOf(order)} (demodata)`)], order.costs.paymentFee.ore),
-    cost('Emballage', order.costs.packaging.ore),
-    cost('Pluk og pak', order.costs.pickPack.ore),
+    ...(returnFreight > 0 ? [cost(['Returfragt', h('small', {}, 'Fragt for returvaren (demodata)')], returnFreight)] : []),
+    known(['Betalingsgebyr', h('small', {}, isEstimate(order.costs.paymentFee)
+      ? `${methodOf(order)}, efter reglen i Indstillinger` : `${methodOf(order)} (demodata)`)], order.costs.paymentFee),
+    known('Emballage', order.costs.packaging),
+    known('Pluk og pak', order.costs.pickPack),
     cost('Annoncer', totals.ads),
     row('Udgifter i alt', marked(minus(totals.variable + totals.ads), sim), 'sum'),
     row('Fortjeneste på ordren', marked(result(totals.after, found.missing.length > 0), sim), 'sum total'),
@@ -285,6 +290,7 @@ function timeline(found: OrderResult): HTMLElement | null {
       event.refund && h('ul', {}, event.refund.items.map((item) => h('li', {},
         `${item.lineId ? title.get(item.lineId) : 'Hele ordren'}: ${formatKr(item.amountGross)} inkl. moms. ${item.note}.`,
         item.restockedQuantity > 0 ? ' Kostpris tilbageført.' : ' Kostpris ikke tilbageført.'))),
+      event.refund?.returnShipping && h('p', {}, `Returfragt: ${formatKr(event.refund.returnShipping.ore)}.`),
       h('p', {}, event.kind === 'sale' ? 'Fortjeneste ved salget: ' : 'Ændring i fortjeneste: ',
         marked(result(event.totals.after), sim && event.kind === 'sale'))))),
     h('p', { class: 'muted' }, 'Hver post tæller i den periode, hvor den er dateret.'));
