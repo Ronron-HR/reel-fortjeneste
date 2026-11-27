@@ -46,6 +46,17 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 34. "Ordrer der trak ned" er erstattet af "X ordrer gav tab" (10 i de seneste 30 dage). Kortene over ordrelisten tæller de viste ordrer; ufuldstændige ordrer trækker gennemsnittet ned med deres forsigtige tal.
 35. Kilder vises kun som "Mangler" eller "Simuleret" (og "Import" i en rigtig butik). Fodnoten nederst forklarer demodata.
 
+## Startside, rundtur, forbindelser og fragtfirmaer
+
+36. Startsiden vises kun, når adressen er uden "#". Alle direkte links (fx `#/ordre/1042`) går uden om den. Dens tal regnes af motoren for de seneste 30 dage.
+37. "Kunderne betalte" på startsiden er inkl. moms og før refusion; det står under tallene.
+38. "Lokale betalinger og fragt" og "Data i EU" er mærket "Planlagt": betalinger er ikke koblet på, fragtfirmaer er demodata, demoen ligger på GitHub Pages, og appen er ikke sat i drift.
+39. Rundturen vises altid på de seneste 30 dage. Trin 4 og 5 bruger ordren med det største kendte tab. Går man selv et andet sted hen, lukkes den.
+40. "Forbindelser": "Aktiv" er kun Shopify, som er bygget i appen, men ikke verificeret i en butik. Meta og Google er "Demodata". Resten er "Planlagt".
+41. **Fragtfirmaer** (GLS, PostNord, DAO) er demodata afledt af ordren: pakke S = én vare, M = flere. Priserne er opdigtede (GLS 39/45, PostNord 45/45, DAO 39/39 kr. ekskl. moms), og hver ordre får et firma, hvis pris svarer til den fragtomkostning, ordren allerede havde. Ingen beløb er ændret.
+42. Filtreres der på fragtfirma, beholder hver ordre sin andel af annoncerne. Annoncer på dage uden salg hører ikke til et firma.
+43. **Ikke bygget:** betalingsmetode med forskellige gebyrer og returfragt ved refusionen. Begge flytter 30-dagestallene og kræver godkendelse.
+
 ## Shopify-appen
 
 Shopify-installation er ikke verificeret. Antagelserne bygger på dokumentationen og efterlignede svar.

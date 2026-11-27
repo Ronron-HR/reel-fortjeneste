@@ -2,13 +2,19 @@ import '@fontsource-variable/inter';
 import './style.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset } from '@reel/engine';
 import { h, type Child } from './dom.ts';
+import { DATA_RANGE } from '../data/periods.ts';
+import { byCarrier } from './model.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
 import { clearScenarios, link, periodFrom, readScenario } from './state.ts';
+import { endTour, startTour } from './tour.ts';
+import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
+import { connections } from './views/connections.ts';
 import { orderDetail } from './views/order.ts';
 import { orders } from './views/orders.ts';
 import { overview } from './views/overview.ts';
 import { productDetail, products } from './views/products.ts';
+import { start } from './views/start.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
 const navs = document.querySelectorAll<HTMLElement>('nav[data-menu]');
@@ -22,7 +28,8 @@ function contextFor(query: URLSearchParams): Context {
   const computed = computeDataset(data);
   return {
     data, source: source!, computed, query, period: periodFrom(query),
-    report: (range) => markSimulated(buildReport(computed, range, data)),
+    report: (range, carrier) => markSimulated(
+      buildReport(carrier ? byCarrier(computed, source!, carrier) : computed, range, data)),
   };
 }
 
@@ -48,15 +55,26 @@ function render() {
   if (!source) return;
   const { path, section, id, query } = route();
   const context = contextFor(query);
-  const current = section === '' ? '/' : section.startsWith('ordre') ? '/ordrer' : '/produkter';
+  // Uden adresse vises startsiden. Alle direkte links går uden om den.
+  const landing = location.hash === '';
+  document.body.classList.toggle('on-start', landing);
+  const current = section === '' ? '/' : section.startsWith('ordre') ? '/ordrer'
+    : section === 'forbindelser' ? '/forbindelser' : '/produkter';
   for (const nav of navs) {
-    nav.replaceChildren(...([['/', 'Overblik'], ['/ordrer', 'Ordrer'], ['/produkter', 'Produkter']] as const).map(([target, label]) =>
-      h('a', { href: link(target, query), 'aria-current': target === current ? 'page' : undefined }, label)));
+    nav.replaceChildren(...([['/', 'Overblik'], ['/ordrer', 'Ordrer'], ['/produkter', 'Produkter'], ['/forbindelser', 'Forbindelser']] as const)
+      .map(([target, label]) => h('a', { href: link(target, query), 'aria-current': target === current ? 'page' : undefined }, label)));
   }
-  periodSlot.replaceChildren(periodPicker(path, context.period, query));
+  // Perioden styrer tal; startside og forbindelser har ingen.
+  periodSlot.replaceChildren(...(landing || section === 'forbindelser' ? [] : [periodPicker(path, context.period, query)]));
+  const tour = () => {
+    location.hash = '/';
+    startTour(tourSteps(contextFor(new URLSearchParams()).report(DATA_RANGE)));
+  };
 
   let content: Child;
-  if (section === '') content = overview(context);
+  if (landing) content = start(context, tour);
+  else if (section === '') content = overview(context, tour);
+  else if (section === 'forbindelser') content = connections();
   else if (section === 'ordrer' && !id) content = orders(context);
   else if (section === 'ordre') content = orderDetail(id, context, () => contextFor(query), drawBanner);
   else if (section === 'produkter' && !id) content = products(context);
@@ -89,6 +107,15 @@ async function load() {
       h('button', { type: 'button', class: 'button primary', onclick: () => void load() }, 'Prøv igen')));
   }
 }
+
+// "Gå til demoen" i topbaren og linket til startsiden.
+document.querySelector('#about')?.addEventListener('click', (event) => {
+  event.preventDefault();
+  endTour();
+  history.pushState(null, '', location.pathname);
+  render();
+  window.scrollTo(0, 0);
+});
 
 // Periodemenuen lukkes med Escape og ved klik udenfor.
 const closeMenu = (except?: Node) => {

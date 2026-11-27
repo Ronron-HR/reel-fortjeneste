@@ -1,12 +1,17 @@
-import { formatKr, marginTenths, perUnit, type PeriodOrder, type PeriodReport } from '@reel/engine';
+import { formatKr, marginTenths, perUnit, type Order, type PeriodOrder, type PeriodReport } from '@reel/engine';
+import { shipmentOf } from '../../data/carriers.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
 import { incompleteOrders, lossOrders } from '../model.ts';
-import { link } from '../state.ts';
+import { carrierFrom, link } from '../state.ts';
 import {
-  answer, day, empty, invalidPeriod, keepInAddress, marginValue, marked, missingTags, money, plural, rangeText, result,
+  answer, carrierSelect, day, empty, invalidPeriod, keepInAddress, marginValue, marked, missingTags, money, plural, rangeText, result,
   sortFrom, sortRows, table, tag, type Column, type Context, type Sort,
 } from '../ui.ts';
+
+/** Fragtfirmaet findes ud fra ordrens oprindelige fragtpris, også når den er simuleret. */
+let source = new Map<string, Order>();
+const sourceOrder = (o: PeriodOrder): Order => source.get(o.result.order.id)!;
 
 const NEWEST: Sort = { key: 'dato', descending: true };
 const SORT_CHOICES: [string, string, Sort][] = [
@@ -29,6 +34,10 @@ const COLUMNS: Column<PeriodOrder>[] = [
       o.refundsOutside > 0 && tag('Refusion uden for perioden'),
       missingTags(o.result.missing)],
   },
+  {
+    key: 'fragt', label: 'Fragtfirma', value: (o) => shipmentOf(sourceOrder(o))?.carrier ?? null,
+    cell: (o) => shipmentOf(sourceOrder(o))?.carrier ?? '–',
+  },
   { key: 'betalt', label: 'Kunden betalte', value: (o) => o.totals.paidGross, cell: (o) => money(o.totals.paidGross) },
   {
     key: 'fortjeneste', label: 'Fortjeneste', value: (o) => (o.incomplete ? null : o.totals.after),
@@ -44,6 +53,8 @@ export function orders(context: Context): Child {
   const requested = query.get('vis');
   let filter: Filter | null = requested === 'tab' || requested === 'mangler' || requested === 'uden-salg' ? requested : null;
   let search = query.get('q') ?? '';
+  let carrier = carrierFrom(query);
+  source = new Map(context.source.orders.map((order) => [order.id, order]));
   let sort = sortFrom(query, COLUMNS, NEWEST);
   const summary = h('div', {});
   const results = h('div', {});
@@ -62,7 +73,8 @@ export function orders(context: Context): Child {
   function update() {
     const isDefault = sort.key === NEWEST.key && sort.descending;
     keepInAddress('/ordrer', query, {
-      q: search, vis: filter ?? '', sortering: isDefault ? '' : sort.key, retning: isDefault || sort.descending ? '' : 'op',
+      q: search, vis: filter ?? '', fragt: carrier ?? '',
+      sortering: isDefault ? '' : sort.key, retning: isDefault || sort.descending ? '' : 'op',
     });
     draw();
   }
@@ -83,7 +95,7 @@ export function orders(context: Context): Child {
       results.replaceChildren(invalidPeriod());
       return;
     }
-    const report = context.report(range);
+    const report = context.report(range, filter === 'uden-salg' ? null : carrier);
     if (filter === 'uden-salg') {
       summary.replaceChildren(adDays(report));
       results.replaceChildren(showAll());
@@ -126,7 +138,8 @@ export function orders(context: Context): Child {
     const losses = found.filter((o) => !o.incomplete && o.totals.after < 0).length;
     const incomplete = found.filter((o) => o.incomplete).length;
     const simulated = found.some((o) => o.simulated);
-    const where = searching ? 'Søgningen gælder alle datoer' : rangeText(report);
+    const where = [searching ? 'Søgningen gælder alle datoer' : rangeText(report), carrier && `kun ${carrier}`]
+      .filter(Boolean).join(' · ');
     const shown = filter === 'tab' ? 'Viser ordrer med tab' : filter === 'mangler' ? 'Viser ordrer, der mangler data' : '';
     const stat = (label: string, value: Child, name: string) =>
       h('div', { class: 'card stat' }, h('dt', {}, label), h('dd', { 'data-test': name }, value));
@@ -149,7 +162,7 @@ export function orders(context: Context): Child {
       ]);
   }
 
-  toolbar.append(input, select);
+  toolbar.append(input, select, carrierSelect(carrier, (next) => { carrier = next; update(); }));
   draw();
   return [
     h('h1', {}, 'Ordrer'),

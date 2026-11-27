@@ -6,7 +6,7 @@ Se, hvad en webshop reelt tjener på hver ordre og hvert produkt: moms, kostpris
 
 ## Prøv regnestykket
 
-1. Åbn demoen, og tryk **Vis regneeksempel**.
+1. Åbn demoen, og tryk **Se demoen** (eller **Vis rundtur**).
 2. Gå til **Ordrer**, og tryk på **#1042**.
 3. Klik på **−39,00 kr.** ved butikkens fragtomkostning, og skriv **59**. Fortjenesten går fra 129,00 til 109,00 kr. **Nulstil** går tilbage.
 

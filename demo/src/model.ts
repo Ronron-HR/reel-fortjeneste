@@ -2,8 +2,10 @@
  * Præsentationens nøgletal. Alle beløb kommer fra motorens rapport; her grupperes og sammenlignes de kun.
  */
 import {
-  marginTenths, sumTotals, type Ore, type OrderResult, type PeriodOrder, type PeriodReport, type Range,
+  marginTenths, sumTotals, type Computed, type Dataset, type Ore, type OrderResult, type PeriodOrder, type PeriodReport,
+  type Range,
 } from '@reel/engine';
+import { shipmentOf, type Carrier } from '../data/carriers.ts';
 
 export interface Kpis {
   /** Salg uden moms = nettoomsætning efter rabat og refusion. */
@@ -107,6 +109,15 @@ export function orderWaterfall(order: OrderResult): Step[] {
     ['expenses', 'Udgifter', t.variable + t.ads],
     ['excluded', 'Ikke med', t.heldOut],
   ], [t.after < 0 ? 'Tab' : 'Tilbage', t.after]);
+}
+
+/**
+ * Kun ordrer sendt med ét fragtfirma. Ordrerne er allerede beregnet, så hver beholder sin andel af
+ * annoncerne. Firmaet findes ud fra data uden simulering.
+ */
+export function byCarrier(computed: Computed, source: Pick<Dataset, 'orders'>, carrier: Carrier): Computed {
+  const ids = new Set(source.orders.filter((o) => shipmentOf(o)?.carrier === carrier).map((o) => o.id));
+  return { orders: computed.orders.filter((o) => ids.has(o.order.id)), unallocatedAds: new Map() };
 }
 
 /** Ordrer med et kendt tab i perioden. Ordrer med manglende tal tælles for sig. */

@@ -1,5 +1,6 @@
 /** Ordredetaljen: svaret først, så en afregning i tre grupper ned til "Fortjeneste på ordren". */
 import { formatKr, marginTenths, parseKr, sumTotals, type OrderResult, type Ore } from '@reel/engine';
+import { shipmentOf } from '../../data/carriers.ts';
 import { waterfallChart } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import { orderWaterfall } from '../model.ts';
@@ -18,7 +19,8 @@ export function orderDetail(number: string, context: Context, current: () => Con
   }
   const { order } = found;
   const original = context.source.orders.find((o) => o.id === order.id)!;
-  const summary = h('div', { class: 'summary' });
+  const shipment = shipmentOf(original);
+  const summary = h('div', { class: 'summary', 'data-tour': 'svar' });
   const before = h('tbody', {});
   const returns = h('tbody', {});
   const after = h('tbody', {});
@@ -28,6 +30,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
 
   const shipping = editableRow({
     id: 'shipping', title: 'Butikkens fragtomkostning', action: 'Prøv en anden fragtomkostning',
+    detail: shipment ? `${shipment.carrier}, pakke ${shipment.parcel} (demodata)` : undefined,
     label: 'Prøv en anden fragtomkostning', hint: 'Beløb ekskl. moms, fx 59', quantity: 1,
     original: original.costs.shipping.ore,
     read: () => readScenario('fragt')[order.id],
@@ -62,7 +65,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
     after.replaceChildren(...rows.after);
     const open = details.querySelector('details')?.open ?? false;
     details.replaceChildren(...[allocation(next, open)].filter((n): n is HTMLElement => !!n));
-    side.replaceChildren(...[timeline(next), about(next)].filter((n): n is HTMLElement => !!n));
+    side.replaceChildren(...[timeline(next), about(next, shipment)].filter((n): n is HTMLElement => !!n));
   }
   draw();
 
@@ -165,6 +168,8 @@ function editableRow(options: {
   /** Beløbet i data pr. stk. null = mangler. */
   original: Ore | null;
   quantity: number;
+  /** En kort forklaring under titlen, fx fragtfirma. */
+  detail?: string;
   read: () => Ore | undefined;
   write: (ore: Ore | null) => void;
   changed: () => void;
@@ -193,8 +198,8 @@ function editableRow(options: {
   const amount = h('button', { type: 'button', class: 'edit', onclick: () => open() });
   const prompt = h('button', { type: 'button', class: 'link', onclick: () => open() }, options.action);
   const change = h('div', { class: 'change' });
-  const element = h('tbody', {}, h('tr', { class: 'part editable' },
-    h('th', { scope: 'row' }, options.title, prompt, change),
+  const element = h('tbody', {}, h('tr', { class: 'part editable', 'data-tour': options.id },
+    h('th', { scope: 'row' }, options.title, options.detail && h('small', {}, options.detail), prompt, change),
     h('td', {}, amount, editor)));
 
   function open() {
@@ -284,7 +289,7 @@ function timeline(found: OrderResult): HTMLElement | null {
     h('p', { class: 'muted' }, 'Hver post tæller i den periode, hvor den er dateret.'));
 }
 
-function about(found: OrderResult): HTMLElement {
+function about(found: OrderResult, shipment: ReturnType<typeof shipmentOf>): HTMLElement {
   const { order, missing } = found;
   const units = order.lines.reduce((a, l) => a + l.quantity, 0);
   const item = (label: string, value: Child) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
@@ -294,5 +299,6 @@ function about(found: OrderResult): HTMLElement {
       item('Dato', dayYear(order.date)),
       item('Varer', `${units} stk.`),
       item('Fragt til kunden', order.shippingCharge.status === 'free' ? 'Gratis' : order.shippingCharge.status === 'charged' ? 'Betalt af kunden' : 'Mangler'),
+      shipment && item('Fragtfirma', [`${shipment.carrier}, pakke ${shipment.parcel} `, tag('Demodata')]),
       missing.length > 0 && item('Mangler', missingTags(missing))));
 }

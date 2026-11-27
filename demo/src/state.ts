@@ -1,5 +1,6 @@
 /** Periode og søgning ligger i adressen; simuleringer kun i brugerens egen browser. */
 import { isIsoDate, type Ore, type Range } from '@reel/engine';
+import { CARRIERS, type Carrier } from '../data/carriers.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../data/periods.ts';
 
 export type PeriodKey = '7' | '30' | 'facit' | 'egen';
@@ -24,6 +25,10 @@ export function periodFrom(query: URLSearchParams): Period {
   }
   return { key: '30', range: DATA_RANGE, ...DATA_RANGE };
 }
+
+/** Det valgte fragtfirma. null = alle. */
+export const carrierFrom = (query: URLSearchParams): Carrier | null =>
+  CARRIERS.find((c) => c === query.get('fragt')) ?? null;
 
 /** Adressen til en visning, med den valgte periode bevaret. */
 export function link(path: string, query: URLSearchParams): string {

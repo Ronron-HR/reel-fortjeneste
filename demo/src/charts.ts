@@ -272,7 +272,7 @@ export function dailyChart(options: {
   }
   draw();
 
-  return h('section', { class: 'card chart' },
+  return h('section', { class: 'card chart', 'data-tour': 'graf' },
     h('div', { class: 'chart-head' },
       h('h2', {}, 'Salg og fortjeneste pr. dag', options.simulated && [' ', simTag()]),
       toggle),

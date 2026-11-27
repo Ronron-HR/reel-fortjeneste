@@ -79,7 +79,7 @@ async function answerOnFirstScreen(page: Page, selector = '[data-answer]') {
 }
 
 test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligning', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByText('Demobutik · fiktive data')).toBeVisible();
   await expect(page.locator('#period summary')).toHaveText('30 dage');
   await expect(page.locator('.kpi dt')).toHaveText(['Reel fortjeneste', 'Profitmargin', 'Salg uden moms', 'Udgifter i alt']);
@@ -111,7 +111,7 @@ test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligni
 });
 
 test('vandfaldet går fra salg uden moms til reel fortjeneste', async ({ page, isMobile }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   const chart = page.getByRole('list', { name: 'Fra salg uden moms til reel fortjeneste' });
   await expect(chart.locator('.name')).toHaveText(['Salg uden moms', 'Varekøb', 'Fragt', 'Gebyrer, emballage, pluk/pak',
     'Annoncer', 'Faste udgifter', 'Ikke regnet med', 'Reel fortjeneste']);
@@ -126,7 +126,7 @@ test('vandfaldet går fra salg uden moms til reel fortjeneste', async ({ page, i
 });
 
 test('vandfaldene har tooltip ved mus, tryk og tastatur', async ({ page, isMobile }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   const fall = page.locator('.waterfall').first();
   await fall.scrollIntoViewIfNeeded();
   await drawn(page, '.canvas.fall');
@@ -161,7 +161,7 @@ test('vandfaldene har tooltip ved mus, tryk og tastatur', async ({ page, isMobil
 });
 
 test('graf pr. dag: søjler, tabsdage, tooltip med mus, tryk og tastatur', async ({ page, isMobile }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   const chart = page.locator('.chart');
   await chart.scrollIntoViewIfNeeded();
   await drawn(page, '.canvas.daily');
@@ -197,7 +197,7 @@ test('graf pr. dag: søjler, tabsdage, tooltip med mus, tryk og tastatur', async
 });
 
 test('linjen kan skiftes til profitmargin, med egen akse, og valget holder efter genindlæsning', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   const chart = page.locator('.chart');
   await expect(chart.locator('canvas')).toHaveCount(1);
   await chart.getByRole('button', { name: 'Profitmargin i %' }).click();
@@ -227,7 +227,7 @@ test('uden fuld historik vises ingen sammenligning', async ({ page }) => {
 });
 
 test('"Vis regneeksempel" viser facit', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await page.getByRole('link', { name: 'Vis regneeksempel' }).click();
   await expect(periodResult(page)).toHaveText('199,00 kr.');
   await expect(afterFixed(page)).toHaveText('119,00 kr.');
@@ -389,7 +389,7 @@ test('kolonneoverskrifter sorterer', async ({ page, isMobile }) => {
 });
 
 test('periodevælgeren i toppen opdaterer hele visningen, også egen og ugyldig periode', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   const thirty = await afterFixed(page).innerText();
   await choosePeriod(page, '7 dage');
   await expect(page.getByText('16. nov. til 22. nov. 2026 · ændring mod 9. nov. til 15. nov. 2026')).toBeVisible();
@@ -416,7 +416,7 @@ test('periodevælgeren i toppen opdaterer hele visningen, også egen og ugyldig 
 });
 
 test('periodemenuen lukker med Escape og passer på skærmen', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await page.locator('#period summary').click();
   await expect(page.locator('#period .menu')).toBeVisible();
   await noHorizontalScroll(page);
@@ -425,7 +425,7 @@ test('periodemenuen lukker med Escape og passer på skærmen', async ({ page }) 
 });
 
 test('"Kræver din opmærksomhed" linker til de relevante ordrer', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.locator('.attention li')).toHaveCount(3);
   await page.getByRole('link', { name: '10 ordrer gav tab' }).click();
   await expect(page.locator('.list tbody tr')).toHaveCount(10);
@@ -439,7 +439,7 @@ test('"Kræver din opmærksomhed" linker til de relevante ordrer', async ({ page
 });
 
 test('"Tilføj kostpris" åbner feltet, regner ordren færdig og kan nulstilles', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./#/');
   await page.getByRole('link', { name: /1 ordre har salg, der ikke er regnet med, fordi kostprisen mangler \(350,00 kr\. uden moms\)/ }).click();
   const input = page.getByRole('textbox', { name: 'Tilføj kostpris, Sweatshirt' });
   await expect(input).toBeFocused();
@@ -545,6 +545,7 @@ test('kilder vises kun, når de er usædvanlige', async ({ page }) => {
 const VIEWS = [
   '#/', '#/?periode=facit', '#/?graf=margin', '#/?periode=7', '#/ordrer', '#/ordrer?vis=tab', '#/ordrer?vis=uden-salg',
   '#/ordre/1041', '#/ordre/1042', '#/ordre/1056', '#/ordre/1071', '#/produkter', '#/produkt/hoodie', '#/produkt/t-shirt',
+  '#/ordrer?fragt=DAO', '#/produkter?fragt=GLS', '#/forbindelser',
 ];
 
 test('5-sekunderstest: hver skærms svar ses uden scroll', async ({ page }) => {
@@ -589,6 +590,159 @@ test('ukendte adresser har forklarende tilstande', async ({ page }) => {
   await expect(page.getByText('Siden findes ikke')).toBeVisible();
 });
 
+test('startsiden viser før og efter fra demobutikken, og tallene passer med overblikket', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Shopify viser hvad du sælger. Reel fortjeneste viser hvad du tjener.');
+  const line = page.locator('.compare-line');
+  await expect(line).toHaveText('Kunderne betalte: 27.527,50 kr. Reelt tilbage: 5.902,58 kr.');
+  await expect(page.getByText('Fiktive data.', { exact: false }).first()).toBeVisible();
+  await expect(page.getByText('Demobutik · fiktive data')).toBeVisible();
+  await expect(page.locator('.menu-top, .menu-bottom, #period summary').locator('visible=true')).toHaveCount(0);
+  await answerOnFirstScreen(page);
+  // Planlagte ting må ikke fremstå som opfyldte.
+  await expect(page.locator('.reason', { hasText: 'Data i EU' })).toContainText('Planlagt');
+  await expect(page.locator('.reason', { hasText: 'Data i EU' })).toContainText('Ikke opfyldt endnu');
+  await expect(page.locator('.reason', { hasText: 'Lokale betalinger og fragt' })).toContainText('Planlagt');
+  await expect(page.locator('.reason')).toHaveCount(3);
+  await page.getByText('Hvor blev resten af?').click();
+  await expect(page.locator('.where li')).toHaveCount(4);
+  await noHorizontalScroll(page);
+
+  await page.getByRole('link', { name: 'Se demoen' }).click();
+  await expect(afterFixed(page)).toHaveText('5.902,58 kr.');
+  await expect(figure(page, 'paid')).toHaveText('27.527,50 kr.');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Overblik' })).toBeVisible();
+  await page.goBack();
+  await expect(line).toBeVisible();
+});
+
+test('"Gå til demoen" springer startsiden over, og man kan vende tilbage', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Gå til demoen' }).click();
+  await expect(page.getByRole('heading', { name: 'Overblik' })).toBeVisible();
+  await page.getByRole('link', { name: 'Til startsiden' }).click();
+  await expect(page.locator('.compare-line')).toBeVisible();
+});
+
+test('direkte links går uden om startsiden, også efter genindlæsning', async ({ page }) => {
+  for (const hash of ['#/ordre/1042', '#/ordrer', '#/produkter', '#/forbindelser', '#/']) {
+    await page.goto(`./${hash}`);
+    await page.reload();
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await expect(page.locator('.compare-line')).toHaveCount(0);
+  }
+  await page.goto('./#/ordre/1042');
+  await page.reload();
+  await expect(orderResult(page)).toContainText('129,00 kr.');
+});
+
+test('rundturen fremhæver fem elementer ét ad gangen', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Vis rundtur' }).click();
+  const tour = page.getByRole('dialog');
+  const expected: [string, string][] = [
+    ['Reel fortjeneste og margin', '.kpi:nth-of-type(-n+2)'],
+    ['Dag for dag', '[data-tour="graf"]'],
+    ['Fra salg til fortjeneste', '[data-tour="fald"]'],
+    ['Ordren der gav tab', '[data-tour="svar"]'],
+    ['Prøv en anden fragtpris', '[data-tour="shipping"]'],
+  ];
+  for (const [i, [title, target]] of expected.entries()) {
+    await expect(tour).toContainText(`Trin ${i + 1} af 5`);
+    await expect(tour.getByRole('heading')).toHaveText(title);
+    await expect(page.locator('.tour-spot')).toBeVisible();
+    // Fremhævningen ligger om elementet, og elementet begynder på skærmen over kortet.
+    await expect.poll(async () => {
+      const spot = (await page.locator('.tour-spot').boundingBox())!;
+      const first = (await page.locator(target).first().boundingBox())!;
+      const card = (await tour.boundingBox())!;
+      const overlapsCard = first.x + first.width > card.x && first.y + 40 > card.y;
+      return Math.abs(spot.y + 6 - first.y) < 3 && Math.abs(spot.x + 6 - first.x) < 3 && first.y >= 0 && !overlapsCard;
+    }, { message: title }).toBe(true);
+    await noHorizontalScroll(page);
+    if (i < expected.length - 1) await tour.getByRole('button', { name: 'Næste' }).click();
+  }
+  await expect(page).toHaveURL(/#\/ordre\/1062$/);
+  // Trin fem: man kan prøve prisen, mens rundturen er åben.
+  await editShipping(page, '39');
+  await expect(orderResult(page)).toContainText('Simuleret');
+  await tour.getByRole('button', { name: 'Tilbage' }).click();
+  await expect(tour).toContainText('Trin 4 af 5');
+  await tour.getByRole('button', { name: 'Næste' }).click();
+  await tour.getByRole('button', { name: 'Afslut' }).click();
+  await expect(tour).toHaveCount(0);
+  await expect(page.locator('.tour-spot')).toHaveCount(0);
+});
+
+test('rundturen kan lukkes når som helst: Luk, Escape og ved at gå et andet sted hen', async ({ page }) => {
+  await page.goto('./#/?periode=facit');
+  const open = () => page.getByRole('button', { name: 'Vis rundtur' }).click();
+  const tour = page.getByRole('dialog');
+  await open();
+  // Rundturen vises altid på de seneste 30 dage.
+  await expect(page.locator('#period summary')).toHaveText('30 dage');
+  await tour.getByRole('button', { name: 'Luk' }).click();
+  await expect(tour).toHaveCount(0);
+  await open();
+  await tour.getByRole('button', { name: 'Næste' }).click();
+  await page.keyboard.press('Escape');
+  await expect(tour).toHaveCount(0);
+  await open();
+  await menu(page, 'Produkter').click();
+  await expect(tour).toHaveCount(0);
+  await expect(page.locator('.tour-spot')).toHaveCount(0);
+});
+
+test('Forbindelser viser ærlig status uden logoer', async ({ page }) => {
+  await page.goto('./#/');
+  await menu(page, 'Forbindelser').click();
+  const entry = (name: string) => page.locator('.connections li', { has: page.locator('strong', { hasText: new RegExp(`^${name}$`) }) });
+  await expect(page.locator('.connections li strong')).toHaveText(['Shopify', 'Shipmondo', 'Webshipper', 'Vipps MobilePay',
+    'Klarna', 'Meta', 'Google', 'TikTok', 'e-conomic', 'Dinero', 'Billy']);
+  await expect(entry('Shopify').locator('.status')).toContainText('Aktiv i appen');
+  await expect(entry('Shopify').locator('.status')).toContainText('Ikke verificeret i en butik');
+  for (const name of ['Meta', 'Google']) await expect(entry(name).locator('.status')).toHaveText('Demodata');
+  for (const name of ['Shipmondo', 'Webshipper', 'Vipps MobilePay', 'Klarna', 'TikTok', 'e-conomic', 'Dinero', 'Billy']) {
+    await expect(entry(name).locator('.status')).toHaveText('Planlagt');
+  }
+  await expect(page.locator('main img, main svg')).toHaveCount(0);
+  await expect(page.getByText('1 aktiv, 2 med demodata, 8 planlagt')).toBeVisible();
+});
+
+test('fragtfirma vises på ordren og kan filtreres på ordrer og produkter', async ({ page }) => {
+  await page.goto('./#/ordre/1043');
+  await expect(settlement(page)).toContainText('PostNord, pakke S (demodata)');
+  await expect(settlement(page)).toContainText('−45,00 kr.');
+  await page.goto('./#/ordrer');
+  const select = page.getByLabel('Fragtfirma');
+  let orders = 0;
+  for (const carrier of ['GLS', 'PostNord', 'DAO']) {
+    await select.selectOption(carrier);
+    await expect(page.getByText(`kun ${carrier}`)).toBeVisible();
+    await expect(page.locator('.list tbody td.c-fragt').first()).toHaveText(carrier);
+    expect(new Set(await page.locator('.list tbody td.c-fragt').allTextContents())).toEqual(new Set([carrier]));
+    orders += Number(await figure(page, 'count').innerText());
+  }
+  expect(orders).toBe(69);
+  await page.reload();
+  await expect(select).toHaveValue('DAO');
+  await select.selectOption('');
+  await expect(figure(page, 'count')).toHaveText('69');
+
+  await page.goto('./#/produkter');
+  const sold = async () => (await page.locator('.list tbody td.c-solgt .count').allTextContents()).reduce((a, t) => a + Number(t), 0);
+  const all = await sold();
+  let split = 0;
+  for (const carrier of ['GLS', 'PostNord', 'DAO']) {
+    await page.getByLabel('Fragtfirma').selectOption(carrier);
+    await expect(page.getByText(`Kun ordrer sendt med ${carrier}. Fragtfirmaer er demodata.`)).toBeVisible();
+    split += await sold();
+  }
+  expect(split).toBe(all);
+});
+
 base('viser loading og fejl, og kan prøve igen', async ({ page }) => {
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
@@ -598,7 +752,7 @@ base('viser loading og fejl, og kan prøve igen', async ({ page }) => {
     await held;
     await route.fulfill({ status: 500, body: 'fejl' });
   });
-  await page.goto('./');
+  await page.goto('./#/');
   await expect(page.getByText('Henter demodata…')).toBeVisible();
   release();
   await expect(page.getByRole('alert')).toContainText('Demodata kunne ikke hentes.');

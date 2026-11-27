@@ -1,9 +1,9 @@
 import { formatKr, formatTenths, marginTenths, type PeriodReport, type ProductOrder, type ProductRow } from '@reel/engine';
 import { miniBar } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
-import { link } from '../state.ts';
+import { carrierFrom, link } from '../state.ts';
 import {
-  answer, day, empty, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText, result, sortFrom,
+  answer, carrierSelect, day, empty, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText, result, sortFrom,
   sortRows, table, tag, type Column, type Context, type Sort,
 } from '../ui.ts';
 
@@ -28,14 +28,23 @@ function sortable<T>(
 }
 
 export function products(context: Context): Child {
-  const { period } = context;
+  const { period, query } = context;
   if (!period.range) return [h('h1', {}, 'Produkter'), invalidPeriod()];
-  const report = context.report(period.range);
+  const carrier = carrierFrom(query);
+  const report = context.report(period.range, carrier);
+  const filter = carrierSelect(carrier, (next) => {
+    const target = new URLSearchParams(query);
+    if (next) target.set('fragt', next);
+    else target.delete('fragt');
+    location.hash = `#/produkter${target.size ? `?${target}` : ''}`;
+  });
   return [
     h('h1', {}, 'Produkter'),
+    h('div', { class: 'toolbar' }, filter),
+    carrier && h('p', { class: 'muted' }, `Kun ordrer sendt med ${carrier}. Fragtfirmaer er demodata.`),
     report.products.length === 0
-      ? empty('Ingen salg i perioden', 'Vælg en anden periode i toppen.')
-      : productList(report, context.query),
+      ? empty('Ingen salg i perioden', 'Vælg en anden periode eller et andet fragtfirma.')
+      : productList(report, query),
   ];
 }
 

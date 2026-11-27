@@ -1,6 +1,7 @@
 /** Fælles byggeklodser: beløb, datoer, mærker, periodevælger og sorterbar tabel. */
 import { formatKr, formatTenths, type Computed, type Dataset, type MissingPart, type Ore, type PeriodReport, type Range } from '@reel/engine';
 import { h, s, type Child } from './dom.ts';
+import { CARRIERS, type Carrier } from '../data/carriers.ts';
 import { link, type Period, type PeriodKey } from './state.ts';
 
 export interface Context {
@@ -11,7 +12,8 @@ export interface Context {
   computed: Computed;
   query: URLSearchParams;
   period: Period;
-  report: (range: Range) => PeriodReport;
+  /** Med et fragtfirma tælles kun de ordrer, der er sendt med det. */
+  report: (range: Range, carrier?: Carrier | null) => PeriodReport;
 }
 
 const dayFormat = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -132,6 +134,15 @@ export function periodPicker(path: string, period: Period, query: URLSearchParam
         h('label', {}, 'Til', h('input', { type: 'date', name: 'til', value: period.to, required: true })),
         h('button', { type: 'submit', class: 'button' }, 'Vis periode'))));
 }
+
+export const carrierSelect = (selected: Carrier | null, onChange: (carrier: Carrier | null) => void): HTMLSelectElement => {
+  const select = h('select', {
+    id: 'carrier', 'aria-label': 'Fragtfirma',
+    onchange: () => onChange(CARRIERS.find((c) => c === select.value) ?? null),
+  }, h('option', { value: '' }, 'Alle fragtfirmaer'),
+  CARRIERS.map((c) => h('option', { value: c, selected: c === selected }, c)));
+  return select;
+};
 
 export interface Column<T> {
   key: string;

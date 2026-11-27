@@ -10,12 +10,14 @@ import {
   result, simTag, type Context,
 } from '../ui.ts';
 
-export function overview(context: Context): Child {
+export function overview(context: Context, startTour: () => void): Child {
   const { period, query } = context;
   return [
     h('div', { class: 'heading' },
       h('h1', {}, 'Overblik'),
-      period.key !== 'facit' && h('a', { class: 'button primary', href: link('/', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel'),
+      h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'button', onclick: startTour }, 'Vis rundtur'),
+        period.key !== 'facit' && h('a', { class: 'button primary', href: link('/', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel')),
       period.range && h('p', { class: 'muted' }, rangeText(period.range),
         h('span', { class: 'separator' }, ' · '), h('span', { class: 'compare' }, previousText(period.range)))),
     period.range ? figures(context, period.range) : invalidPeriod(),
@@ -44,7 +46,7 @@ function figures(context: Context, range: Range): Child {
       days, mode, simulated: report.simulated,
       onMode: (next) => keepInAddress('/', query, { graf: next === 'margin' ? next : '' }),
     }),
-    h('section', { class: 'card' },
+    h('section', { class: 'card', 'data-tour': 'fald' },
       h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
       waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
       vatNote(report)),
