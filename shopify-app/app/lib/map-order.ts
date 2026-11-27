@@ -1,7 +1,7 @@
 /** Oversætter Shopifys ordresvar til regnemotorens ordre. Ren funktion uden netværk. */
 import {
   allocate, emptyDataset, formatKr, mergeImport, saleRevenue, vatOnSale,
-  type Known, type Order, type Ore, type RefundItem,
+  type Carrier, type Known, type Order, type OrderFacts, type Ore, type PaymentMethod, type RefundItem,
 } from "@reel/engine";
 
 export interface Money {
@@ -39,7 +39,7 @@ export interface ShopifyOrder {
   };
   shippingLines: {
     pageInfo: { hasNextPage: boolean };
-    nodes: { isRemoved: boolean; discountedPriceSet: MoneyBag; taxLines: { priceSet: MoneyBag }[] }[];
+    nodes: { title: string; isRemoved: boolean; discountedPriceSet: MoneyBag; taxLines: { priceSet: MoneyBag }[] }[];
   };
   transactions: {
     kind: string;
@@ -74,7 +74,10 @@ export interface ImportedCosts {
 
 export type Mapped =
   | { ok: false; reason: string }
-  | { ok: true; order: Order; items: Record<string, LineItemInfo>; shopifyTax: Ore | null; computedTax: Ore };
+  | {
+      ok: true; order: Order; items: Record<string, LineItemInfo>; facts: OrderFacts;
+      shopifyTax: Ore | null; computedTax: Ore;
+    };
 
 /** Det, kostprisreglen skal vide om varen, pr. linje-id. */
 export interface LineItemInfo {
@@ -109,9 +112,30 @@ export const copenhagenDate = (timestamp: string): string => dateFormat.format(n
 const shopifyCost = (ore: Ore | null): Known => ({ ore, source: "Shopify" });
 const importCost = (ore: Ore | null): Known => ({ ore, source: "Import (CSV)" });
 
-/** Faktiske gebyrer findes kun for Shopify Payments. Ellers "Mangler", aldrig 0. */
+const successful = (transactions: ShopifyOrder["transactions"]) =>
+  transactions.filter((t) => t.status === "SUCCESS" && (t.kind === "SALE" || t.kind === "CAPTURE"));
+
+const method = (gateway: string): PaymentMethod =>
+  /mobilepay/i.test(gateway) ? "MobilePay" : /klarna/i.test(gateway) ? "Klarna"
+    : gateway === "shopify_payments" ? "Kort" : "Andet";
+
+/** Metoden til gebyrreglen. null, når den er ukendt, eller ordren er betalt på flere måder. */
+export function paymentMethod(transactions: ShopifyOrder["transactions"]): PaymentMethod | null {
+  const used = new Set(successful(transactions).map((t) => (t.gateway ? method(t.gateway) : null)));
+  return used.size === 1 ? [...used][0]! : null;
+}
+
+const CARRIER_NAMES: [Carrier, RegExp][] = [["GLS", /\bgls\b/i], ["PostNord", /post ?nord/i], ["DAO", /\bdao\b/i]];
+
+/** Fragtfirmaet ud fra fragtlinjens navn. null, når intet eller flere passer. */
+export function carrierOf(titles: readonly string[]): Carrier | null {
+  const found = CARRIER_NAMES.filter(([, pattern]) => titles.some((title) => pattern.test(title)));
+  return found.length === 1 ? found[0]![0] : null;
+}
+
+/** Faktiske gebyrer findes kun for Shopify Payments. Ellers "Mangler" (eller et skøn fra reglerne). */
 export function paymentFee(transactions: ShopifyOrder["transactions"]): Ore | null {
-  const payments = transactions.filter((t) => t.status === "SUCCESS" && (t.kind === "SALE" || t.kind === "CAPTURE"));
+  const payments = successful(transactions);
   if (payments.length === 0) return null;
   if (payments.some((t) => t.gateway !== "shopify_payments" || t.fees.length === 0)) return null;
   if (payments.some((t) => t.fees.some((f) => f.amount.currencyCode !== "DKK"))) return null;
@@ -207,6 +231,7 @@ function convert(source: ShopifyOrder, refunds: ShopifyRefund[], imported: Impor
     items: Object.fromEntries(source.lineItems.nodes.map((line) => [line.id, {
       title: line.title, sku: line.sku, costUpdatedAt: line.variant?.inventoryItem.updatedAt ?? null,
     }])),
+    facts: { method: paymentMethod(source.transactions), carrier: carrierOf(shippingLines.map((s) => s.title)) },
     shopifyTax: source.totalTaxSet ? bag(source.totalTaxSet) : null,
     computedTax: vatOnSale(paid),
   };
@@ -220,29 +245,4 @@ export function mapOrder(source: ShopifyOrder, refunds: ShopifyRefund[], importe
     if (error instanceof Error) return { ok: false, reason: error.message };
     throw error;
   }
-}
-
-export interface DayOrder {
-  id: string;
-  processedAt: string;
-  test: boolean;
-  displayFinancialStatus: string | null;
-  totalPriceSet: MoneyBag;
-}
-
-/**
- * Ordrens andel af dagens annonceudgift efter nettoomsætning. Testordrer og rigtige ordrer
- * blandes ikke, og kun betalte ordrer får en andel.
- */
-export function adShare(adsOre: Ore, date: string, orderId: string, test: boolean, day: DayOrder[]): Ore {
-  const peers = day
-    .filter((o) => o.test === test && PAID_STATUSES.has(o.displayFinancialStatus ?? "") && copenhagenDate(o.processedAt) === date)
-    .sort((a, b) => a.processedAt.localeCompare(b.processedAt) || a.id.localeCompare(b.id));
-  const index = peers.findIndex((o) => o.id === orderId);
-  if (index === -1) throw new Error("Ordren findes ikke blandt dagens ordrer");
-  const weights = peers.map((o) => {
-    const gross = bag(o.totalPriceSet);
-    return gross - vatOnSale(gross);
-  });
-  return weights.every((w) => w === 0) ? 0 : allocate(adsOre, weights)[index]!;
 }

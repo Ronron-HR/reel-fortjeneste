@@ -21,8 +21,11 @@ export default function App() {
   return (
     <AppProvider apiKey={apiKey}>
       <s-app-nav>
-        <s-link href="/app">Ordrer</s-link>
+        <s-link href="/app">Overblik</s-link>
+        <s-link href="/app/orders">Ordrer</s-link>
+        <s-link href="/app/products">Produkter</s-link>
         <s-link href="/app/import">Import af omkostninger</s-link>
+        <s-link href="/app/settings">Indstillinger</s-link>
       </s-app-nav>
       {loading && (
         <s-box padding="base">

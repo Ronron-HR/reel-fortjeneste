@@ -20,7 +20,8 @@ const missing = <s-badge tone="warning">Mangler</s-badge>;
 const estimated = <s-badge tone="info">Skøn</s-badge>;
 const knownRow = (value: Known, ore: (v: Ore) => string): [ReactNode, string] =>
   value.ore === null ? [missing, "Mangler"]
-    : [isEstimate(value) ? <>{ore(value.ore)} {estimated}</> : ore(value.ore), value.source];
+    : [isEstimate(value) ? <>{ore(value.ore)} {estimated}</> : ore(value.ore),
+      value.source === "Import (CSV)" ? "Faktisk: import" : value.source === "Shopify" ? "Faktisk: Shopify" : value.source];
 
 interface Row {
   label: string;
@@ -81,13 +82,12 @@ export function SettlementView(props: {
     ...(totals.heldOut > 0 ? [{ label: "Salg med manglende omkostning, ikke regnet med", value: minus(totals.heldOut), source: "Beregnet" }] : []),
     ...order.lines.map((line, i) => {
       const [value, source] = knownRow(line.unitCost, (ore) => minus(ore * line.quantity));
-      const shown = { Shopify: "Faktisk: Shopify", "Import (CSV)": "Faktisk: import" }[source as "Shopify"] ?? source;
-      return { label: `${i + 1}. Kostpris, ${line.title}`, value, source: shown };
+      return { label: `${i + 1}. Kostpris, ${line.title}`, value, source };
     }),
     ...(returned > 0 ? [{ label: "Kostpris tilbageført (retur på lager)", value: amount(returned), source: "Beregnet" }] : []),
     ...(Object.keys(COSTS) as CostKey[]).map((key) => {
       const [value, source] = knownRow(order.costs[key], minus);
-      return { label: COSTS[key], value, source: source === "Import (CSV)" ? "Kilde: import" : source };
+      return { label: COSTS[key], value, source };
     }),
     { label: "Bidrag før annoncer", value: result(totals.before), source: "Beregnet", strong: true },
     {

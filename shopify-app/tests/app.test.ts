@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { resolveCost } from "../app/lib/costs";
 import { parseCsv } from "../app/lib/csv";
 import {
-  adShare, copenhagenDate, mapOrder, paymentFee, toOre, type ShopifyOrder, type ShopifyRefund,
+  carrierOf, copenhagenDate, mapOrder, paymentFee, paymentMethod, toOre, type ShopifyOrder, type ShopifyRefund,
 } from "../app/lib/map-order";
 
 const money = (amount: string, currencyCode = "DKK") => ({ amount, currencyCode });
@@ -27,7 +27,7 @@ function shopifyOrder(overrides: Partial<ShopifyOrder> = {}): ShopifyOrder {
     },
     shippingLines: {
       pageInfo: { hasNextPage: false },
-      nodes: [{ isRemoved: false, discountedPriceSet: bag("37.5"), taxLines: [{ priceSet: bag("7.5") }] }],
+      nodes: [{ title: "PostNord", isRemoved: false, discountedPriceSet: bag("37.5"), taxLines: [{ priceSet: bag("7.5") }] }],
     },
     transactions: [{
       kind: "SALE", status: "SUCCESS", gateway: "shopify_payments",
@@ -144,17 +144,20 @@ describe("adapter", () => {
     expect(copenhagenDate("2026-07-03T22:30:00Z")).toBe("2026-07-04");
   });
 
-  it("annoncer fordeles på dagens betalte ordrer af samme slags", () => {
-    const day = [
-      shopifyOrder({ id: "a", totalPriceSet: bag("250.0") }),
-      shopifyOrder({ id: "b", totalPriceSet: bag("750.0") }),
-      shopifyOrder({ id: "c", displayFinancialStatus: "VOIDED" }),
-      shopifyOrder({ id: "d", test: false }),
-      shopifyOrder({ id: "e", processedAt: "2026-11-07T10:00:00Z" }),
-    ];
-    expect(adShare(4000, "2026-11-06", "a", true, day)).toBe(1000);
-    expect(adShare(4000, "2026-11-06", "b", true, day)).toBe(3000);
-    expect(adShare(4000, "2026-11-06", "d", false, day)).toBe(4000);
+  it("betalingsmetode og fragtfirma findes kun, når de er entydige", () => {
+    const [sale] = shopifyOrder().transactions;
+    expect(paymentMethod([sale!])).toBe("Kort");
+    expect(paymentMethod([{ ...sale!, gateway: "mobilepay_online" }])).toBe("MobilePay");
+    expect(paymentMethod([{ ...sale!, gateway: "Klarna" }])).toBe("Klarna");
+    expect(paymentMethod([{ ...sale!, gateway: "gift_card" }])).toBe("Andet");
+    expect(paymentMethod([sale!, { ...sale!, gateway: "gift_card" }])).toBeNull();
+    expect(paymentMethod([{ ...sale!, status: "FAILURE" }])).toBeNull();
+    expect(carrierOf(["GLS pakkeshop"])).toBe("GLS");
+    expect(carrierOf(["Post Nord hjemmelevering"])).toBe("PostNord");
+    expect(carrierOf(["DAO"])).toBe("DAO");
+    expect(carrierOf(["Standardfragt"])).toBeNull();
+    expect(carrierOf(["GLS eller DAO"])).toBeNull();
+    expect(carrierOf(["Daoist levering"])).toBeNull();
   });
 });
 

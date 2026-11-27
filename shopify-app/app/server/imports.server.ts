@@ -22,9 +22,6 @@ export async function saveAds(shop: string, rows: AdRow[]) {
   })));
 }
 
-export const shippingFor = (shop: string, orderName: string) =>
-  db.shippingCost.findUnique({ where: { shop_orderName: { shop, orderName } } });
-
 /** null = ingen annoncedata for dagen, hvilket ikke er det samme som 0 kr. */
 export async function adsOn(shop: string, date: string): Promise<number | null> {
   const rows = await db.adSpend.findMany({ where: { shop, date } });

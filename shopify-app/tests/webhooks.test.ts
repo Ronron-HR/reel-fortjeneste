@@ -39,6 +39,7 @@ async function seed(name: string) {
   await db.costSnapshot.create({ data: { shop: name, lineItemId: "1", unitCostOre: 9500 } });
   await db.productCost.create({ data: { shop: name, product: "t-shirt", fromDate: "2026-01-01", unitCostOre: 9500 } });
   await db.shop.create({ data: { shop: name } });
+  await db.costRuleSet.create({ data: { shop: name, values: "{}" } });
 }
 const wipe = () => Promise.all(shopTables.map(([, table]) => table.deleteMany({ where: { shop: { in: [shop, other] } } })));
 
@@ -88,7 +89,7 @@ afterAll(async () => {
 
 describe("compliance-webhooks", () => {
   it("testen dækker alle tabeller med butiksdata", async () => {
-    expect(shopTables.length).toBeGreaterThanOrEqual(6);
+    expect(shopTables.length).toBeGreaterThanOrEqual(7);
     expect(await counts(shop)).toEqual(full());
   });
 

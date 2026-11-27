@@ -1,8 +1,8 @@
 # Reel fortjeneste · Shopify-app
 
-Embedded app, der henter en ordre i Shopify Admin og viser varebeløb, rabat, moms, kundebetalt fragt, de øvrige omkostninger og kilden til hvert beløb. Regnestykket laves af samme motor som demoen (`../packages/engine`).
+Embedded app, der i Shopify Admin viser overblik, ordrer og produkter for de seneste 60 dage, og for hver ordre varebeløb, rabat, moms, kundebetalt fragt, de øvrige omkostninger og kilden til hvert beløb (Faktisk, Skøn eller Mangler). Regnestykket laves af samme motor som demoen (`../packages/engine`).
 
-> **Shopify-installation ikke verificeret.** Der var ingen udviklingsbutik. Appen er typetjekket, bygget og testet med efterlignede Shopify-svar og en lokal database, og forespørgslerne er valideret mod det officielle API-skema. Installation, ordreindlæsning og refusion i en rigtig butik er ikke prøvet.
+> **Shopify-installation ikke verificeret.** Der var ingen udviklingsbutik. Appen er typetjekket, bygget og testet med efterlignede Shopify-svar, egne webhook-signaturer og en lokal database, og forespørgslerne er valideret mod det officielle API-skema. Installation, ordreindlæsning, refusion, afinstallation og webhooks fra Shopify er ikke prøvet.
 
 ## Versioner
 
@@ -29,6 +29,16 @@ Der bedes ikke om noget Shopify Payments-scope. Når butikken bruger granulære 
 
 **Ordrehistorik:** kun ordrer fra de seneste 60 dage. Ældre ordrer kræver `read_all_orders` med godkendelse. Appen beder ikke om det.
 
+## Webhooks
+
+| Emne | Rute | Handling |
+|---|---|---|
+| `app/uninstalled` | `/webhooks/app/uninstalled` | Sletter sessioner og installationsdato straks |
+| `customers/data_request`, `customers/redact` | `/webhooks/compliance` | Svarer 200; appen gemmer ingen kundeoplysninger |
+| `shop/redact` (48 timer efter afinstallation) | `/webhooks/compliance` | Sletter al data om butikken |
+
+HMAC kontrolleres med Shopifys bibliotek; ugyldig signatur giver 401. Shopifys krav: svar 200 og udfør sletningen inden 30 dage ([privacy law compliance](https://shopify.dev/docs/apps/build/compliance/privacy-law-compliance), læst 27. nov. 2026).
+
 ## Start med en udviklingsbutik
 
 Kræver Node 22.18 eller nyere, en Shopify-udviklerkonto og en udviklingsbutik.
@@ -54,10 +64,12 @@ Kræver Node 22.18 eller nyere, en Shopify-udviklerkonto og en udviklingsbutik.
 
 1. Sæt "Pris pr. vare" (cost per item) på et produkt. Opret en testordre med fragt: enten gennem kassen med [Bogus Gateway](https://help.shopify.com/en/manual/checkout-settings/test-orders) eller som kladdeordre, der markeres som betalt.
 2. Ret ordrenumre og datoer i `examples/fragt.csv` og `examples/annoncer.csv`, så de passer til testordren.
-3. Åbn appen, **Import af omkostninger**, og upload begge filer.
-4. **Ordrer**, tryk **Hent ordrer**, og vælg testordren. Kontrollér varebeløb, rabat, moms og kundebetalt fragt mod ordren i Admin.
-5. Betalingsgebyret findes kun ved Shopify Payments (testtilstand). Ellers står der "Mangler".
-6. Refunder en vare med **Restock** i Admin, hent ordren igen, og kontrollér refusionsdatoen og tilbageført kostpris.
+3. Åbn appen, **Import af omkostninger**, og upload filerne (fragt, annoncer og evt. `examples/kostpriser.csv`). Udfyld **Indstillinger** med butikkens satser.
+4. **Overblik**: kontrollér perioden og beskederne øverst. **Ordrer**: vælg testordren, og kontrollér varebeløb, rabat, moms og kundebetalt fragt mod ordren i Admin.
+5. Betalingsgebyret er kun faktisk ved Shopify Payments (testtilstand). Ellers bruges reglen (Skøn), eller der står "Mangler".
+6. Opret en testordre efter installationen, og kontrollér, at kostprisen står som Faktisk. Ret derefter prisen på produktet: ordren skal beholde den gamle.
+7. Refunder en vare med **Restock** i Admin, hent ordren igen, og kontrollér refusionsdatoen og tilbageført kostpris.
+8. Afinstallér appen. Sessionerne slettes straks; `shop/redact` kommer efter 48 timer (kan fremprovokeres lokalt med `shopify app webhook trigger`, hvilket ikke tester abonnementet).
 
 ## Kontrol uden butik
 
@@ -74,10 +86,11 @@ npm run graphql-codegen   # validerer forespørgslerne mod det officielle skema
 
 | Fil | Ansvar |
 |---|---|
-| `app/lib/shopify-queries.ts` | De fire GraphQL-forespørgsler |
+| `app/lib/shopify-queries.ts` | De tre GraphQL-forespørgsler |
 | `app/lib/map-order.ts` | Shopify-svar til motorens ordre; afviser det, der ikke kan regnes rigtigt |
+| `app/lib/costs.ts` | Reglen for faktisk, importeret og skønnet kostpris |
 | `app/lib/csv.ts` | CSV-import |
-| `app/server/` | Serveradapter og database. Access tokens og sessioner bliver på serveren |
-| `app/components/settlement.tsx` | Afregningen med kilder |
+| `app/server/` | Serveradapter, database, webhooks og sletning. Access tokens og sessioner bliver på serveren |
+| `app/components/` | Overblik, ordrer, produkter og afregningen med kilder |
 
 Databasen er SQLite (`prisma/dev.sqlite`) som i skabelonen. Det rækker til én instans. Produktionshosting er ikke sat op.

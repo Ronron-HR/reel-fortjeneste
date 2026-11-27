@@ -78,3 +78,9 @@ model ProductCost {
 
   @@id([shop, product, fromDate])
 }
+
+/// Omkostningsregler fra siden Indstillinger (JSON med feltværdier).
+model CostRuleSet {
+  shop   String @id
+  values String
+}

@@ -22,7 +22,7 @@ export default function OrderSettlement() {
 
   return (
     <s-page heading={heading}>
-      <s-link slot="breadcrumb-actions" href="/app">Ordrer</s-link>
+      <s-link slot="breadcrumb-actions" href="/app/orders">Ordrer</s-link>
       {error && (
         <s-banner tone="critical" heading="Ordren kunne ikke hentes">
           <s-paragraph>{error}</s-paragraph>
