@@ -280,7 +280,7 @@ tr.editable td { vertical-align: middle; }
 .skip-start { display: none; font-size: 14px; font-weight: 500; color: var(--accent); text-decoration: none; white-space: nowrap; margin-left: auto; order: 3; }
 .on-start .store { margin-right: 0; }
 .on-start .skip-start { display: inline; }
-.on-start .menu-top, .on-start .menu-bottom, .on-start #period, .on-start footer, .on-start .tools { display: none; }
+.on-start .menu-top, .on-start .menu-bottom, .on-start #period, .on-start footer, .on-start .gear { display: none; }
 .start { max-width: 880px; margin: 0 auto; text-align: center; }
 .start > * + * { margin-top: 24px; }
 .eyebrow { font-size: 13px; font-weight: 600; color: var(--accent); }
@@ -427,6 +427,14 @@ tr.editable td { vertical-align: middle; }
 .checklist .box { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; border: 1px solid var(--sales-bar); border-radius: 999px; }
 .checklist .done .box { background: var(--positive); border-color: var(--positive); color: var(--on-accent); }
 .checklist .done a { color: var(--text-secondary); }
+
+/* Søgning */
+.search { margin-top: 10vh; width: min(560px, calc(100vw - 32px)); max-height: 80dvh; }
+.search .sheet-head input { flex: 1; min-width: 0; }
+.hits h3 { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.hit { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 8px; background: none; border: 0; border-radius: var(--radius-button); font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer; }
+.hit:hover, .hit:focus-visible { background: var(--accent-soft); }
+.hit small { font-size: 12px; }
 
 /* Indstillinger */
 .quality-line .tag { margin-left: 0; }

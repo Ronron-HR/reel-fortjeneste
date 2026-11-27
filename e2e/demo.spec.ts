@@ -1084,3 +1084,32 @@ test('kom i gang: fremdrift følger det, man gør, og listen kan lukkes for alti
   await expect(page.locator('.kpi')).toHaveCount(4);
   await expect(list).toHaveCount(0);
 });
+
+test('søg overalt: Ctrl+K og søgeikonet finder ordrer, produkter, sider og nøgletal', async ({ page }) => {
+  await page.goto('./#/');
+  await expect(page.locator('.kpi')).toHaveCount(4);
+  await page.keyboard.press('Control+k');
+  const dialog = page.getByRole('dialog', { name: 'Søg' });
+  await expect(dialog.locator('.hit')).toHaveCount(7);
+  await dialog.getByRole('searchbox', { name: 'Søg' }).fill('1056');
+  await expect(dialog.getByRole('status')).toHaveText('1 resultat');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('#1056');
+  await page.getByRole('button', { name: 'Søg', exact: true }).click();
+  await dialog.getByRole('searchbox').fill('hoodie');
+  await page.keyboard.press('ArrowDown');
+  await expect(dialog.locator('.hit').first()).toBeFocused();
+  await dialog.locator('.hit', { hasText: /^Hoodie$/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hoodie');
+  await page.getByRole('button', { name: 'Søg', exact: true }).click();
+  await dialog.getByRole('searchbox').fill('margin');
+  await noHorizontalScroll(page);
+  await dialog.locator('.hit', { hasText: 'Profitmargin' }).click();
+  await expect(page.getByRole('dialog', { name: 'Profitmargin' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+k');
+  await dialog.getByRole('searchbox').fill('qqqq');
+  await expect(dialog.getByRole('status')).toHaveText('Intet matcher "qqqq"');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});

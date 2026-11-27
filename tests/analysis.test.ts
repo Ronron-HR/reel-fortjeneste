@@ -7,6 +7,7 @@ import { withRules } from '../demo/data/rules.ts';
 import { adLossDays, monthForecast, monthToDate, breakEvenOrder, DEFAULT_WARNINGS, warnings, type WarningRules, returnInsight, returnsByProduct, weekSummary, lossCause, lossGroups, suggestion, whyLoss } from '../demo/src/analysis.ts';
 import { explainKpi, explainLosses, explainOrder } from '../demo/src/explain.ts';
 import { datesIn, lossOrders } from '../demo/src/model.ts';
+import { search } from '../demo/src/search.ts';
 
 const data = withRules(buildFullDataset());
 const computed = computeDataset(data);
@@ -266,4 +267,20 @@ describe('returer', () => {
     expect(returned(30, 2)).toBeNull();
     expect(returned(10, 2)).toBe('Vare returneres ofte: 2 af 10 solgte kom retur (20,0 %). Tjek beskrivelsen, størrelsesguiden og kvaliteten.');
   });
+});
+
+describe('søg overalt', () => {
+  const hit = (group: 'Sider' | 'Nøgletal' | 'Ordrer', label: string, detail = '', words = '') =>
+    ({ group, label, detail, words, icon: 'info' as const, run: () => {} });
+  const index = [hit('Sider', 'Ordrer'), hit('Nøgletal', 'Mindste ordre med overskud', '', 'break-even'),
+    ...Array.from({ length: 12 }, (_, i) => hit('Ordrer', `Ordre #${1040 + i}`, i === 2 ? '3. nov. · Hoodie' : '3. nov. · T-shirt'))];
+
+  it('uden tekst vises siderne', () => expect(search(index, '  ').map((h) => h.label)).toEqual(['Ordrer']));
+  it('finder ordrenummer med og uden #, varenavn og skjulte ord', () => {
+    expect(search(index, '#1042').map((h) => h.label)).toEqual(['Ordre #1042']);
+    expect(search(index, 'hoodie nov').map((h) => h.label)).toEqual(['Ordre #1042']);
+    expect(search(index, 'BREAK-EVEN').map((h) => h.label)).toEqual(['Mindste ordre med overskud']);
+    expect(search(index, 'findes ikke')).toEqual([]);
+  });
+  it('højst otte pr. gruppe', () => expect(search(index, 't-shirt')).toHaveLength(8));
 });

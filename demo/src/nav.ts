@@ -26,7 +26,7 @@ const BOTTOM = 4;
 export const sectionOf = (section: string): string => section === '' ? '/'
   : section === 'ordre' ? '/ordrer' : section === 'produkt' ? '/produkter' : `/${section}`;
 
-export function drawMenus(current: string, query: URLSearchParams): void {
+export function drawMenus(current: string, query: URLSearchParams, find: () => void): void {
   const entry = (page: Page, withIcon = false) =>
     h('a', { href: link(page.path, query), 'aria-current': page.path === current ? 'page' : undefined },
       withIcon && icon(page.icon), h('span', {}, page.label));
@@ -37,6 +37,7 @@ export function drawMenus(current: string, query: URLSearchParams): void {
 
   document.querySelector('.menu-top')!.replaceChildren(...MAIN.map((p) => entry(p)));
   document.querySelector('#tools')!.replaceChildren(
+    h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Søg', title: 'Søg (Ctrl+K eller ⌘K)', 'aria-keyshortcuts': 'Control+K Meta+K', onclick: find }, icon('search')),
     dropdown('gear', icon('settings'), 'Indstillinger og forbindelser', MORE));
   const rest = [...MAIN.slice(BOTTOM), ...MORE];
   document.querySelector('.menu-bottom')!.replaceChildren(

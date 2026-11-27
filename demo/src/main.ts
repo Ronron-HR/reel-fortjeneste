@@ -8,6 +8,7 @@ import { byCarrier } from './model.ts';
 import { drawMenus, sectionOf } from './nav.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
 import { clearScenarios, periodFrom, readRules, readScenario, saveRules, tick } from './state.ts';
+import { openSearch } from './search.ts';
 import { endTour, startTour } from './tour.ts';
 import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
@@ -71,7 +72,7 @@ function render() {
   // Kom-i-gang-listen krydser af, når siden er set.
   if (section === 'tab') tick({ tab: true });
   if (section === 'indstillinger' && query.get('sektion') === 'regler') tick({ rules: true });
-  drawMenus(sectionOf(section), query);
+  drawMenus(sectionOf(section), query, find);
   // Perioden styrer tal; startside, forbindelser og indstillinger har ingen.
   periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter'
     ? [] : [periodPicker(path, context.period, query)]));
@@ -99,6 +100,16 @@ function render() {
   const target = query.get('sektion');
   if (target) requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));
 }
+
+/** Søgningen bruger tallene, som de ser ud lige nu. */
+function find(): void {
+  if (source) openSearch(contextFor(route().query));
+}
+document.addEventListener('keydown', (event) => {
+  if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey)) return;
+  event.preventDefault();
+  find();
+});
 
 function decodeURIComponentSafe(value: string): string {
   try {
