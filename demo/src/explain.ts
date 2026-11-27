@@ -6,7 +6,7 @@ import {
   adEfficiency, formatKr, formatTenths, sumTotals, type Ore, type OrderResult, type PeriodOrder, type PeriodReport,
   type ProductRow,
 } from '@reel/engine';
-import { lossGroups, CAUSE_LABEL, type BreakEven, type LossGroup } from './analysis.ts';
+import { lossGroups, CAUSE_LABEL, type BreakEven, type Forecast, type LossGroup } from './analysis.ts';
 import { h, type Child } from './dom.ts';
 import { icon } from './icons.ts';
 import { kpis } from './model.ts';
@@ -179,6 +179,20 @@ export function explainProduct(row: ProductRow): Explanation {
       sum('Fortjeneste efter returer', row.after), text('Solgt', `${row.units} stk.`),
       text('Pr. stk., rundet ned', row.perUnit === null ? '–' : formatKr(row.perUnit))],
     link: { href: `#/produkt/${encodeURIComponent(row.productId)}`, text: 'Se ordrerne bag tallet' },
+  };
+}
+
+export function explainForecast(found: Forecast, goal: Ore): Explanation {
+  return {
+    title: `Mål og prognose for ${found.month}`,
+    meaning: 'Hvor langt du er mod månedens mål, og hvor måneden ender, hvis resten går som hidtil.',
+    rows: [
+      text(`Reel fortjeneste 1. til ${found.days}. ${found.month}`, formatKr(found.profit)),
+      text('Dage gået', `${found.days} af ${found.monthDays}`),
+      text(`Fortjeneste / ${found.days} × ${found.monthDays} (skøn)`, formatKr(found.forecast), true),
+      ...(goal > 0 ? [text('Dit mål', formatKr(goal)), text('Mangler nu', formatKr(Math.max(0, goal - found.profit)))] : []),
+    ],
+    link: { href: '#/indstillinger?sektion=maal', text: goal > 0 ? 'Ret målet' : 'Sæt et mål' },
   };
 }
 

@@ -97,6 +97,9 @@ function render() {
 
   view.replaceChildren(h('div', {}, content));
   drawBanner();
+  // Direkte links til et afsnit, fx #/indstillinger?sektion=maal.
+  const target = query.get('sektion');
+  if (target) requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));
 }
 
 function decodeURIComponentSafe(value: string): string {
@@ -153,7 +156,7 @@ window.addEventListener('hashchange', () => {
   render();
   // Ny side starter øverst; periodeskift bliver, hvor man er.
   const path = location.hash.split('?')[0]!;
-  if (path !== lastPath) window.scrollTo(0, 0);
+  if (path !== lastPath && !location.hash.includes('sektion=')) window.scrollTo(0, 0);
   lastPath = path;
 });
 lastPath = location.hash.split('?')[0]!;

@@ -5,7 +5,7 @@
 import {
   allocate, formatKr, sumTotals, type Ore, type OrderEvent, type OrderResult, type PeriodOrder, type PeriodReport,
 } from '@reel/engine';
-import { lossOrders } from './model.ts';
+import { kpis, lossOrders } from './model.ts';
 
 export type Cause = 'smaa' | 'refusion' | 'annoncer';
 
@@ -178,4 +178,29 @@ export function suggestion(group: LossGroup, report: PeriodReport): string {
   }
   const net = Math.round(group.orders.reduce((a, o) => a + o.result.events[0]!.totals.net, 0) / count);
   return `Tabsordrerne her havde i gennemsnit et salg på ${formatKr(net)} uden moms. ${advice}`;
+}
+
+/** Måneden, datoen ligger i: fra den 1. til datoen. */
+export const monthToDate = (today: string) => ({ from: `${today.slice(0, 7)}-01`, to: today });
+
+export interface Forecast {
+  /** Månedens navn, fx "november". */
+  month: string;
+  /** Reel fortjeneste fra den 1. til i dag. */
+  profit: Ore;
+  days: number;
+  monthDays: number;
+  /** Samme tempo resten af måneden: fortjeneste / dage gået × dage i måneden. */
+  forecast: Ore;
+}
+
+const monthName = new Intl.DateTimeFormat('da-DK', { month: 'long', timeZone: 'UTC' });
+
+/** `report` skal dække monthToDate(report.to). Lineært skøn; ingen sæson eller kommende udgifter. */
+export function monthForecast(report: PeriodReport): Forecast {
+  const today = new Date(`${report.to}T00:00:00Z`);
+  const days = today.getUTCDate();
+  const monthDays = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)).getUTCDate();
+  const profit = kpis(report).profit;
+  return { month: monthName.format(today), profit, days, monthDays, forecast: Math.round((profit * monthDays) / days) };
 }

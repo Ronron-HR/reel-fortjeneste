@@ -113,3 +113,33 @@ function save(kind: Kind, next: Scenario): void {
     // Uden lagring virker scenariet stadig, indtil siden lukkes.
   }
 }
+
+/** Et valg, der kun gemmes i brugerens browser. Virker også uden lagring, indtil siden lukkes. */
+function saved<T>(name: string, fallback: T, valid: (value: unknown) => value is T) {
+  const key = `reel-fortjeneste:${name}`;
+  let cached: T | undefined;
+  return {
+    read(): T {
+      if (cached !== undefined) return cached;
+      cached = fallback;
+      try {
+        const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
+        if (valid(stored)) cached = stored;
+      } catch {
+        // Ulæselig eller blokeret lagring: brug udgangspunktet.
+      }
+      return cached;
+    },
+    write(value: T): void {
+      cached = value;
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {
+        // Uden lagring gælder valget, til siden lukkes.
+      }
+    },
+  };
+}
+
+/** Fortjenestemål pr. måned i øre. 0 = intet mål. */
+export const goal = saved<number>('maal', 0, (v): v is number => Number.isSafeInteger(v) && (v as number) >= 0);

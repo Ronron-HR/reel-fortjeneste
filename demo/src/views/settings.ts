@@ -6,7 +6,8 @@ import { DEMO_RULES, factsOf } from '../../data/rules.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
 import { explainLink, explainQuality } from '../explain.ts';
-import { readRules, saveRules } from '../state.ts';
+import { formatKr, parseKr } from '@reel/engine';
+import { goal, readRules, saveRules } from '../state.ts';
 import { answer, plural, rangeText, tag, type Context } from '../ui.ts';
 
 /** Antal ordrer i demodata, hvor en regel i gruppen har noget at udfylde. */
@@ -95,6 +96,8 @@ export function settings(context: Context, changed: () => void): Child {
 
   return [
     h('h1', {}, 'Indstillinger'),
+    goalSection(changed),
+    h('h2', { class: 'section-title', id: 'regler' }, 'Omkostningsregler'),
     answer(`Reglerne skønner ${plural(estimated, 'beløb', 'beløb')} i de seneste 30 dage`,
       'Den faktiske værdi vinder altid. Findes den ikke, bruges reglen og mærkes "Skøn". Uden regel står der "Mangler", og salget regnes ikke som fortjeneste.'),
     h('p', { class: 'quality-line' }, tag(readRules() ? 'Dine satser' : 'Opdigtede satser', 'tag-demo'), ' ',
@@ -103,4 +106,34 @@ export function settings(context: Context, changed: () => void): Child {
       ' Alle beløb ekskl. moms. Tomt felt = ingen regel. ', explainLink('datagrundlag', () => explainQuality(report))),
     form,
   ];
+}
+
+function goalSection(changed: () => void): HTMLElement {
+  const current = goal.read();
+  const input = h('input', {
+    id: 'goal', inputmode: 'decimal', autocomplete: 'off', placeholder: 'fx 8.000', 'aria-describedby': 'goal-error',
+    value: current > 0 ? formatKr(current).replace(' kr.', '') : '',
+  });
+  const error = h('p', { id: 'goal-error', class: 'form-errors', role: 'alert' });
+  return h('section', { class: 'card setting', id: 'maal' },
+    h('h2', {}, 'Månedsmål'),
+    h('p', { class: 'muted' }, 'Hvad vil du gerne have tilbage pr. måned, når alle udgifter er betalt? Overblikket viser, hvor langt du er. Gemmes kun i denne browser.'),
+    h('form', {
+      class: 'inline-form', novalidate: true,
+      onsubmit: (event: Event) => {
+        event.preventDefault();
+        const text = input.value.trim();
+        const ore = text === '' ? 0 : parseKr(text);
+        input.setAttribute('aria-invalid', String(ore === null));
+        error.textContent = ore === null ? 'Skriv et beløb på 0 kr. eller mere, fx 8.000.' : '';
+        if (ore === null) return;
+        goal.write(ore);
+        changed();
+      },
+    },
+      h('label', { for: 'goal' }, 'Fortjenestemål pr. måned (kr.)'), input,
+      h('button', { type: 'submit', class: 'button primary' }, 'Gem mål'),
+      current > 0 && h('button', { type: 'button', class: 'button', onclick: () => { goal.write(0); changed(); } }, 'Fjern mål')),
+    error,
+    current > 0 && h('p', { role: 'status', class: 'muted' }, `Målet er ${formatKr(current)} pr. måned.`));
 }

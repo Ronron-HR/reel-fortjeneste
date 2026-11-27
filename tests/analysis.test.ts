@@ -4,7 +4,7 @@ import { buildReport, computeDataset, computeOrder, formatKr, sumTotals, type Or
 import { buildFullDataset } from '../demo/data/history.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
 import { withRules } from '../demo/data/rules.ts';
-import { adLossDays, breakEvenOrder, lossCause, lossGroups, suggestion, whyLoss } from '../demo/src/analysis.ts';
+import { adLossDays, monthForecast, monthToDate, breakEvenOrder, lossCause, lossGroups, suggestion, whyLoss } from '../demo/src/analysis.ts';
 import { explainKpi, explainLosses, explainOrder } from '../demo/src/explain.ts';
 import { datesIn, lossOrders } from '../demo/src/model.ts';
 
@@ -165,5 +165,23 @@ describe('forklar tallet', () => {
       const [parts, total] = adds(explainOrder(found).rows);
       expect(parts, `#${found.order.number}`).toBe(total);
     }
+  });
+});
+
+describe('månedsmål og prognose', () => {
+  const to = (today: string) => buildReport(computed, monthToDate(today), data);
+
+  it('"nu" er seneste datadag: 22 af 30 dage i november, lineært', () => {
+    const found = monthForecast(to('2026-11-22'));
+    // 30 dage fra 24. okt. minus 24.-31. okt. giver november til og med den 22.
+    const october = buildReport(computed, { from: '2026-10-24', to: '2026-10-31' }, data);
+    expect(found.profit).toBe(569_641 - october.afterFixed);
+    expect(found).toMatchObject({ month: 'november', days: 22, monthDays: 30 });
+    expect(found.forecast).toBe(Math.round((found.profit * 30) / 22));
+  });
+
+  it('en hel måned forudsiger sig selv', () => {
+    const found = monthForecast(to('2026-10-31'));
+    expect(found.forecast).toBe(found.profit);
   });
 });

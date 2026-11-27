@@ -2,16 +2,17 @@
 import { adEfficiency, feeComparison, formatKr, formatTenths, isEstimate, type PeriodReport, type Range } from '@reel/engine';
 import { methodOf } from '../../data/payments.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
-import { breakEvenOrder } from '../analysis.ts';
+import { breakEvenOrder, monthForecast, monthToDate } from '../analysis.ts';
+import { DATA_RANGE } from '../../data/periods.ts';
 import { dailyChart, sparkline, waterfallChart, type ChartMode } from '../charts.ts';
 import {
-  explainAds, explained, explainFees, explainKpi, explainLink, explainMinimum, explainQuality, type KpiKey,
+  explainAds, explained, explainFees, explainForecast, explainKpi, explainLink, explainMinimum, explainQuality, type KpiKey,
 } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
 import {
   change, feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange, type Day,
 } from '../model.ts';
-import { link, readRules } from '../state.ts';
+import { goal, link, readRules } from '../state.ts';
 import {
   bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText,
   result, simTag, tag, type Context,
@@ -49,6 +50,7 @@ function figures(context: Context, range: Range): Child {
   const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
   return [
     cards(context, report, days),
+    goalCard(context),
     dailyChart({
       days, mode, simulated: report.simulated,
       onMode: (next) => keepInAddress('/', query, { graf: next === 'margin' ? next : '' }),
@@ -126,6 +128,28 @@ function vatNote(report: PeriodReport): HTMLElement {
   return h('p', { class: 'muted footnote' },
     'Kunderne betalte ', h('span', { 'data-test': 'paid' }, formatKr(paidGross)), ' ',
     refunds && `${refunds} `, `${tax} ${formatKr(vat)}`);
+}
+
+/** Månedens mål og prognose. "Nu" er demoens seneste datadag, uanset den valgte periode. */
+function goalCard(context: Context): HTMLElement {
+  const report = context.report(monthToDate(DATA_RANGE.to));
+  const found = monthForecast(report);
+  const target = goal.read();
+  const share = target > 0 ? Math.max(0, Math.min(100, Math.floor((found.profit * 100) / target))) : 0;
+  const gap = found.forecast - target;
+  return h('section', { class: 'card goal', 'data-test': 'goal', 'data-tour': 'maal' },
+    h('h2', {}, `Mål for ${found.month}`, report.simulated && [' ', simTag()]),
+    target > 0 ? [
+      h('p', { class: 'goal-line' },
+        explained(h('span', {}, h('strong', {}, formatKr(found.profit)), ` af ${formatKr(target)}`), `mål for ${found.month}`,
+          () => explainForecast(found, target))),
+      h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Fremdrift mod målet', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(share) },
+        h('span', { style: `width: ${share}%` })),
+    ] : h('p', {}, 'Du har ikke sat et mål endnu. ', h('a', { href: '#/indstillinger?sektion=maal' }, 'Sæt et månedsmål')),
+    h('p', { 'data-test': 'forecast' }, tag('Skøn'), ` Med samme tempo ender ${found.month} på ca. ${formatKr(found.forecast)}`,
+      target > 0 ? `, ${formatKr(Math.abs(gap))} ${gap < 0 ? 'under' : 'over'} målet.` : ''),
+    h('p', { class: 'muted' }, `Data til og med ${day(report.to)}. `,
+      explainLink(`prognose for ${found.month}`, () => explainForecast(found, target))));
 }
 
 /** Den mindste gennemsnitlige ordre, der dækker vare, ordreomkostninger og annoncer. Skjult uden nok data. */

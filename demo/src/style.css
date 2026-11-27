@@ -369,6 +369,21 @@ tr.editable td { vertical-align: middle; }
 .sum-list dd { text-align: right; }
 .sum-list .total { font-weight: 600; border-top-color: var(--sales-bar); }
 
+/* Mål og prognose */
+.goal > * + * { margin-top: 8px; }
+.goal h2, .setting h2 { margin: 0; }
+.goal-line { font-size: 24px; line-height: 32px; letter-spacing: -0.01em; }
+.goal-line strong { font-weight: 600; }
+.progress { height: 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--positive); }
+.goal p > .tag { margin: 0 4px 0 0; }
+.setting > * + * { margin-top: 8px; }
+.setting, .section-title { scroll-margin-top: 80px; }
+.section-title { font-size: 17px; margin-bottom: 0; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.inline-form label { flex-basis: 100%; }
+.inline-form input { width: 160px; }
+
 /* Indstillinger */
 .quality-line .tag { margin-left: 0; }
 .quality-line { font-size: 14px; color: var(--text-secondary); margin: 12px 0 16px; }

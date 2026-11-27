@@ -75,6 +75,7 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 56. **Mindste ordre med overskud** (skøn) = (gennemsnitlig fragt, gebyr, emballage og pluk/pak pr. komplet salg + al annonceudgift delt på alle salg) / andelen af salget efter varekøb (komplette salg). Rundet op til øre; med moms × 1,25. Refusioner, returfragt og faste udgifter er ikke med. Vises ikke ved under 5 komplette salg, eller når varekøbet er mindst lige så stort som salget. 30 dage: 175,45 kr.
 57. **Tab-analyse:** periodens tabsordrer (kendt tab af det, der er bogført i perioden) står hver i netop én gruppe efter punkt 55 anvendt på periodens poster. Grupperne summerer til tabet; andelene fordeles med største rest, så de giver 100 %. Ordrer med manglende data er ikke tabsordrer (punkt 9) og vises for sig uden for summen. En refusionsordre kan derfor have et andet tab i en periode end på ordresiden, der viser hele ordren.
 58. **Forslag:** "Små ordrer" nævner mindste ordre med overskud, hvis de komplette ordrer under beløbet i gennemsnit gav tab; ellers gruppens gennemsnitlige salg. Annoncedage er dage, hvor al annonceudgift var større end salget efter vare, fragt, gebyr og pakning; dage med manglende omkostninger tælles ikke.
+59. **Månedsmål og prognose:** "nu" er demoens seneste datadag (22. nov.). Fremdrift = reel fortjeneste fra den 1. til i dag. Prognose (skøn) = fremdrift / dage gået × dage i måneden, rundet til øre; ingen sæson, ingen kendte kommende udgifter. Kortet følger ikke den valgte periode. Målet gemmes kun i browseren.
 
 ## Ændrede 30-dagestal (punkt 48 og 49)
 

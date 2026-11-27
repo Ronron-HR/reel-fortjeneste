@@ -964,3 +964,24 @@ test('forklar tallet: nøgletal åbner et panel med mening, regnestykke og link'
     await page.getByRole('dialog').getByRole('button', { name: 'Luk' }).click();
   }
 });
+
+test('månedsmål: fremdrift og prognose mærket som skøn, gemt i browseren', async ({ page }) => {
+  await page.goto('./#/');
+  const card = page.locator('[data-test="goal"]');
+  await expect(card).toContainText('Du har ikke sat et mål endnu');
+  await expect(card.locator('[data-test="forecast"]')).toContainText('Skøn Med samme tempo ender november på ca.');
+  await card.getByRole('link', { name: 'Sæt et månedsmål' }).click();
+  await page.getByLabel('Fortjenestemål pr. måned (kr.)').fill('abc');
+  await page.getByRole('button', { name: 'Gem mål' }).click();
+  await expect(page.getByRole('alert').first()).toContainText('Skriv et beløb');
+  await page.getByLabel('Fortjenestemål pr. måned (kr.)').fill('8.000');
+  await page.getByRole('button', { name: 'Gem mål' }).click();
+  await menu(page, 'Overblik').click();
+  await expect(card.locator('.goal-line')).toContainText('af 8.000,00 kr.');
+  await expect(card.getByRole('progressbar')).toHaveAttribute('aria-valuenow', /^\d+$/);
+  await page.reload();
+  await expect(card.locator('.goal-line')).toContainText('af 8.000,00 kr.');
+  await page.goto('./#/?periode=facit');
+  await expect(card.locator('.goal-line')).toContainText('af 8.000,00 kr.');
+  await noHorizontalScroll(page);
+});
