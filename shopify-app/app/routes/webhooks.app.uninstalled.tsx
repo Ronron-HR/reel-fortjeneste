@@ -10,6 +10,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   // Webhooks kan komme flere gange; deleteMany tåler det.
   await db.session.deleteMany({ where: { shop } });
+  // En ny installation starter forfra: ordrer fra mellemtiden må ikke få "faktisk" kostpris.
+  await db.shop.deleteMany({ where: { shop } });
 
   return new Response();
 };

@@ -2,7 +2,7 @@ import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "re
 import { useFetcher, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { parseCsv } from "../lib/csv";
-import { importCounts, saveAds, saveShipping } from "../server/imports.server";
+import { importCounts, saveAds, saveCosts, saveShipping } from "../server/imports.server";
 import { authenticate } from "../shopify.server";
 
 const MAX_BYTES = 1_000_000;
@@ -19,8 +19,9 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const parsed = parseCsv(text);
   if (!parsed.ok) return { errors: parsed.errors, message: null };
   if (parsed.kind === "shipping") await saveShipping(session.shop, parsed.rows);
+  else if (parsed.kind === "costs") await saveCosts(session.shop, parsed.rows);
   else await saveAds(session.shop, parsed.rows);
-  const what = parsed.kind === "shipping" ? "ordrer med fragtomkostninger" : "annonceposter";
+  const what = { shipping: "ordrer med fragtomkostninger", ads: "annonceposter", costs: "kostpriser" }[parsed.kind];
   return { errors: [], message: `${parsed.rows.length} ${what} importeret.` };
 };
 
@@ -48,8 +49,13 @@ export default function Import() {
       )}
       <s-section heading="Upload CSV">
         <s-paragraph>
-          To filtyper, begge ekskl. moms og med semikolon: butiksfragt (ordre;fragt;emballage;pluk_pak) og
-          annonceudgifter (dato;kilde;beloeb). Samme ordre eller samme dag og kilde tæller kun én gang.
+          Tre filtyper, alle ekskl. moms og med semikolon: butiksfragt (ordre;fragt;emballage;pluk_pak),
+          annonceudgifter (dato;kilde;beloeb) og kostpriser (produkt;fra_dato;kostpris). Samme ordre, samme dag
+          og kilde eller samme vare og dato tæller kun én gang.
+        </s-paragraph>
+        <s-paragraph>
+          Kostpris: skriv SKU eller produktnavn og datoen, prisen gælder fra. Den erstatter &quot;Skøn: nuværende
+          kostpris&quot; på ordrer fra den dato. Priser, der allerede er gemt som faktiske, ændres ikke.
         </s-paragraph>
         <s-drop-zone
           label="Vælg en CSV-fil"
@@ -59,10 +65,12 @@ export default function Import() {
         {fetcher.state !== "idle" && <s-spinner accessibilityLabel="Importerer" size="base" />}
       </s-section>
       <s-section heading="Importeret indtil nu">
-        {counts.shipping + counts.ads === 0 ? (
+        {counts.shipping + counts.ads + counts.costs === 0 ? (
           <s-paragraph>Intet endnu. Indtil da vises fragtomkostning, emballage, pluk/pak og annoncer som &quot;Mangler&quot;.</s-paragraph>
         ) : (
-          <s-paragraph>{counts.shipping} ordrer med omkostninger og {counts.ads} annonceposter.</s-paragraph>
+          <s-paragraph>
+            {counts.shipping} ordrer med omkostninger, {counts.ads} annonceposter og {counts.costs} kostpriser.
+          </s-paragraph>
         )}
       </s-section>
     </s-page>

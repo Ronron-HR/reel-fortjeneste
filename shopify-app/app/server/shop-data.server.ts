@@ -6,4 +6,6 @@ export const deleteShopData = (shop: string) => db.$transaction([
   db.shippingCost.deleteMany({ where: { shop } }),
   db.adSpend.deleteMany({ where: { shop } }),
   db.costSnapshot.deleteMany({ where: { shop } }),
+  db.productCost.deleteMany({ where: { shop } }),
+  db.shop.deleteMany({ where: { shop } }),
 ]);

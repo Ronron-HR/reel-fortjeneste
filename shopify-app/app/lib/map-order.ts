@@ -26,13 +26,15 @@ export interface ShopifyOrder {
     nodes: {
       id: string;
       name: string;
+      title: string;
+      sku: string | null;
       quantity: number;
       currentQuantity: number;
       originalTotalSet: MoneyBag;
       discountAllocations: { allocatedAmountSet: MoneyBag }[];
       taxLines: { priceSet: MoneyBag }[];
       product: { id: string } | null;
-      variant: { inventoryItem: { unitCost: Money | null } } | null;
+      variant: { inventoryItem: { updatedAt: string; unitCost: Money | null } } | null;
     }[];
   };
   shippingLines: {
@@ -72,7 +74,14 @@ export interface ImportedCosts {
 
 export type Mapped =
   | { ok: false; reason: string }
-  | { ok: true; order: Order; shopifyTax: Ore | null; computedTax: Ore };
+  | { ok: true; order: Order; items: Record<string, LineItemInfo>; shopifyTax: Ore | null; computedTax: Ore };
+
+/** Det, kostprisreglen skal vide om varen, pr. linje-id. */
+export interface LineItemInfo {
+  title: string;
+  sku: string | null;
+  costUpdatedAt: string | null;
+}
 
 export const PAID_STATUSES = new Set(["PAID", "PARTIALLY_REFUNDED", "REFUNDED"]);
 const RESTOCKED = new Set(["RETURN", "CANCEL"]);
@@ -195,6 +204,9 @@ function convert(source: ShopifyOrder, refunds: ShopifyRefund[], imported: Impor
   return {
     ok: true,
     order,
+    items: Object.fromEntries(source.lineItems.nodes.map((line) => [line.id, {
+      title: line.title, sku: line.sku, costUpdatedAt: line.variant?.inventoryItem.updatedAt ?? null,
+    }])),
     shopifyTax: source.totalTaxSet ? bag(source.totalTaxSet) : null,
     computedTax: vatOnSale(paid),
   };

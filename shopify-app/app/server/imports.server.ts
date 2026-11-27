@@ -1,7 +1,9 @@
 /** Importerede omkostninger og gemte kostpriser. Alt er adskilt pr. butik. */
 import type { Order } from "@reel/engine";
 import db from "../db.server";
-import type { AdRow, ShippingRow } from "../lib/csv";
+import { productKey, resolveCost } from "../lib/costs";
+import type { AdRow, CostRow, ShippingRow } from "../lib/csv";
+import type { LineItemInfo } from "../lib/map-order";
 
 /** Upsert på nøglen: gentagen import af samme fil tæller kun én gang. */
 export async function saveShipping(shop: string, rows: ShippingRow[]) {
@@ -29,29 +31,55 @@ export async function adsOn(shop: string, date: string): Promise<number | null> 
   return rows.length === 0 ? null : rows.reduce((a, row) => a + row.ore, 0);
 }
 
-export async function importCounts(shop: string) {
-  const [shipping, ads] = await Promise.all([
-    db.shippingCost.count({ where: { shop } }),
-    db.adSpend.count({ where: { shop } }),
-  ]);
-  return { shipping, ads };
+export async function saveCosts(shop: string, rows: CostRow[]) {
+  await db.$transaction(rows.map(({ product, fromDate, unitCostOre }) => db.productCost.upsert({
+    where: { shop_product_fromDate: { shop, product, fromDate } },
+    create: { shop, product, fromDate, unitCostOre },
+    update: { unitCostOre },
+  })));
 }
 
+export async function importCounts(shop: string) {
+  const [shipping, ads, costs] = await Promise.all([
+    db.shippingCost.count({ where: { shop } }),
+    db.adSpend.count({ where: { shop } }),
+    db.productCost.count({ where: { shop } }),
+  ]);
+  return { shipping, ads, costs };
+}
+
+/** Oprettes første gang appen bruges i butikken og slettes ved afinstallation. */
+export const installedAt = async (shop: string): Promise<Date> =>
+  (await db.shop.upsert({ where: { shop }, create: { shop }, update: {} })).installedAt;
+
 /**
- * Shopify gemmer kun den aktuelle kostpris. Første gang en ordrelinje hentes, gemmes kostprisen,
- * og senere ændringer i Shopify påvirker den ikke.
+ * Shopify gemmer kun den aktuelle kostpris. resolveCost afgør, om den er faktisk, importeret eller
+ * et skøn, og kun faktiske priser gemmes, så senere ændringer i Shopify ikke påvirker dem.
  */
-export async function withSavedCosts(shop: string, order: Order): Promise<Order> {
+export async function withCosts(
+  shop: string, order: Order, items: Record<string, LineItemInfo>, processedAt: string,
+): Promise<Order> {
+  const installed = await installedAt(shop);
   const lines = await Promise.all(order.lines.map(async (line) => {
+    const info = items[line.id]!;
     const key = { shop_lineItemId: { shop, lineItemId: line.id } };
-    const saved = line.unitCost.ore === null
-      ? await db.costSnapshot.findUnique({ where: key })
-      : await db.costSnapshot.upsert({
-          where: key,
-          create: { shop, lineItemId: line.id, unitCostOre: line.unitCost.ore },
-          update: {},
-        });
-    return saved ? { ...line, unitCost: { ore: saved.unitCostOre, source: line.unitCost.source } } : line;
+    const [saved, history] = await Promise.all([
+      db.costSnapshot.findUnique({ where: key }),
+      db.productCost.findMany({
+        where: { shop, product: { in: [productKey(info.sku ?? ""), productKey(info.title)].filter(Boolean) } },
+      }),
+    ]);
+    // SKU er mest præcis og vinder over produktnavnet.
+    const bySku = history.filter((h) => h.product === productKey(info.sku ?? ""));
+    const imported = (bySku.length > 0 ? bySku : history).map((h) => ({ from: h.fromDate, ore: h.unitCostOre }));
+    const { value, save } = resolveCost(
+      { current: line.unitCost.ore, updatedAt: info.costUpdatedAt },
+      { saved: saved?.unitCostOre ?? null, imported, orderDate: order.date, processedAt, installedAt: installed },
+    );
+    if (save !== null) {
+      await db.costSnapshot.upsert({ where: key, create: { shop, lineItemId: line.id, unitCostOre: save }, update: {} });
+    }
+    return { ...line, unitCost: value };
   }));
   return { ...order, lines };
 }

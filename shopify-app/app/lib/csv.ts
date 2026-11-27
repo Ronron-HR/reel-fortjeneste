@@ -1,5 +1,6 @@
-/** CSV-import af butiksfragt og annonceudgifter. Semikolon, dansk eller engelsk decimaltegn, ekskl. moms. */
+/** CSV-import af butiksfragt, annonceudgifter og kostpriser. Semikolon, dansk eller engelsk decimaltegn, ekskl. moms. */
 import { isIsoDate, parseKr, type Ore } from "@reel/engine";
+import { productKey } from "./costs";
 
 export interface ShippingRow {
   orderName: string;
@@ -13,12 +14,18 @@ export interface AdRow {
   ore: Ore;
 }
 
+export interface CostRow {
+  product: string;
+  fromDate: string;
+  unitCostOre: Ore;
+}
 export type ParsedCsv =
   | { ok: true; kind: "shipping"; rows: ShippingRow[] }
   | { ok: true; kind: "ads"; rows: AdRow[] }
+  | { ok: true; kind: "costs"; rows: CostRow[] }
   | { ok: false; errors: string[] };
 
-const HEADERS = { shipping: "ordre;fragt;emballage;pluk_pak", ads: "dato;kilde;beloeb" } as const;
+const HEADERS = { shipping: "ordre;fragt;emballage;pluk_pak", ads: "dato;kilde;beloeb", costs: "produkt;fra_dato;kostpris" } as const;
 const MAX_ROWS = 10_000;
 
 export const normalizeOrderName = (name: string): string => name.trim().replace(/^#/, "");
@@ -26,10 +33,9 @@ export const normalizeOrderName = (name: string): string => name.trim().replace(
 /** Hele filen afvises ved første fejl i en række, så intet importeres halvt. */
 export function parseCsv(text: string): ParsedCsv {
   const [header = "", ...body] = text.replace(/^\uFEFF/, "").split(/\r?\n/);
-  const kind = header.trim().toLowerCase() === HEADERS.shipping ? "shipping"
-    : header.trim().toLowerCase() === HEADERS.ads ? "ads" : null;
+  const kind = (Object.keys(HEADERS) as (keyof typeof HEADERS)[]).find((k) => header.trim().toLowerCase() === HEADERS[k]);
   if (!kind) {
-    return { ok: false, errors: [`Første linje skal være "${HEADERS.shipping}" eller "${HEADERS.ads}".`] };
+    return { ok: false, errors: [`Første linje skal være "${Object.values(HEADERS).join('" eller "')}".`] };
   }
   const lines = body.map((line, i) => ({ number: i + 2, line })).filter(({ line }) => line.trim() !== "");
   if (lines.length === 0) return { ok: false, errors: ["Filen har ingen rækker."] };
@@ -38,6 +44,7 @@ export function parseCsv(text: string): ParsedCsv {
   const errors: string[] = [];
   const shipping = new Map<string, ShippingRow>();
   const ads = new Map<string, AdRow>();
+  const costs = new Map<string, CostRow>();
   /** Samme nøgle tæller én gang. To forskellige værdier for samme nøgle er en fejl. */
   const add = <T>(map: Map<string, T>, key: string, row: T, number: number) => {
     const previous = map.get(key);
@@ -64,6 +71,15 @@ export function parseCsv(text: string): ParsedCsv {
         continue;
       }
       add(shipping, orderName, { orderName, shippingOre, packagingOre: packagingOre!, pickPackOre: pickPackOre! }, number);
+    } else if (kind === "costs") {
+      const product = productKey(cells[0]!);
+      const fromDate = cells[1]!;
+      const unitCostOre = parseKr(cells[2]!);
+      if (!product || !isIsoDate(fromDate) || unitCostOre === null) {
+        errors.push(`Linje ${number}: brug SKU eller produktnavn, datoformatet ÅÅÅÅ-MM-DD og et gyldigt beløb.`);
+        continue;
+      }
+      add(costs, `${product}|${fromDate}`, { product, fromDate, unitCostOre }, number);
     } else {
       const [date, channel] = [cells[0]!, cells[1]!];
       const ore = parseKr(cells[2]!);
@@ -75,7 +91,7 @@ export function parseCsv(text: string): ParsedCsv {
     }
   }
   if (errors.length > 0) return { ok: false, errors: errors.slice(0, 10) };
-  return kind === "shipping"
-    ? { ok: true, kind, rows: [...shipping.values()] }
-    : { ok: true, kind, rows: [...ads.values()] };
+  if (kind === "shipping") return { ok: true, kind, rows: [...shipping.values()] };
+  if (kind === "costs") return { ok: true, kind, rows: [...costs.values()] };
+  return { ok: true, kind, rows: [...ads.values()] };
 }

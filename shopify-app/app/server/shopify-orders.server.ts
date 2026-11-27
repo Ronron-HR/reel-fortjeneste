@@ -4,7 +4,7 @@ import type { AdminApiContext } from "@shopify/shopify-app-react-router/server";
 import { normalizeOrderName } from "../lib/csv";
 import { adShare, mapOrder, type DayOrder, type ShopifyOrder, type ShopifyRefund } from "../lib/map-order";
 import { DAY_ORDERS_QUERY, ORDER_LIST_QUERY, ORDER_QUERY, REFUNDS_QUERY } from "../lib/shopify-queries";
-import { adsOn, shippingFor, withSavedCosts } from "./imports.server";
+import { adsOn, shippingFor, withCosts } from "./imports.server";
 
 type Admin = AdminApiContext;
 
@@ -62,7 +62,7 @@ export async function loadSettlement(admin: Admin, shop: string, legacyId: strin
   const mapped = mapOrder(source, refunds, imported);
   if (!mapped.ok) return { found: true, name: source.name, ok: false, reason: mapped.reason };
 
-  const order = await withSavedCosts(shop, mapped.order);
+  const order = await withCosts(shop, mapped.order, mapped.items, source.processedAt);
   const adsDay = await adsOn(shop, order.date);
   const share = adsDay === null || adsDay === 0
     ? 0

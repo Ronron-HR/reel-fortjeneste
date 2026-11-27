@@ -46,13 +46,15 @@ export const ORDER_QUERY = `#graphql
         nodes {
           id
           name
+          title
+          sku
           quantity
           currentQuantity
           originalTotalSet { shopMoney { amount currencyCode } }
           discountAllocations { allocatedAmountSet { shopMoney { amount currencyCode } } }
           taxLines { priceSet { shopMoney { amount currencyCode } } }
           product { id }
-          variant { inventoryItem { unitCost { amount currencyCode } } }
+          variant { inventoryItem { updatedAt unitCost { amount currencyCode } } }
         }
       }
       shippingLines(first: 10) {

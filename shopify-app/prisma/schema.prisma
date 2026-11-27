@@ -54,11 +54,27 @@ model AdSpend {
   @@id([shop, date, channel])
 }
 
-/// Kostprisen, som den var, første gang ordrelinjen blev hentet.
+/// Kostpris, der kunne regnes for faktisk på ordretidspunktet. Skøn gemmes ikke.
 model CostSnapshot {
   shop        String
   lineItemId  String
   unitCostOre Int
 
   @@id([shop, lineItemId])
+}
+
+/// Første gang appen blev brugt i butikken. Ældre ordrer kan kun få et skøn over kostprisen.
+model Shop {
+  shop        String   @id
+  installedAt DateTime @default(now())
+}
+
+/// Kostpris fra CSV. product er SKU eller produktnavn med småt.
+model ProductCost {
+  shop        String
+  product     String
+  fromDate    String
+  unitCostOre Int
+
+  @@id([shop, product, fromDate])
 }

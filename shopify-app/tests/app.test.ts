@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { computeOrder } from "@reel/engine";
 import { describe, expect, it } from "vitest";
+import { resolveCost } from "../app/lib/costs";
 import { parseCsv } from "../app/lib/csv";
 import {
   adShare, copenhagenDate, mapOrder, paymentFee, toOre, type ShopifyOrder, type ShopifyRefund,
@@ -18,10 +19,10 @@ function shopifyOrder(overrides: Partial<ShopifyOrder> = {}): ShopifyOrder {
     lineItems: {
       pageInfo: { hasNextPage: false },
       nodes: [{
-        id: "gid://shopify/LineItem/1", name: "T-shirt", quantity: 1, currentQuantity: 1,
+        id: "gid://shopify/LineItem/1", name: "T-shirt", title: "T-shirt", sku: null, quantity: 1, currentQuantity: 1,
         originalTotalSet: bag("375.0"), discountAllocations: [{ allocatedAmountSet: bag("62.5") }],
         taxLines: [{ priceSet: bag("62.5") }], product: { id: "gid://shopify/Product/1" },
-        variant: { inventoryItem: { unitCost: money("95.0") } },
+        variant: { inventoryItem: { updatedAt: "2026-11-01T00:00:00Z", unitCost: money("95.0") } },
       }],
     },
     shippingLines: {
@@ -187,5 +188,57 @@ describe("CSV-import", () => {
 describe("CSV fra Excel", () => {
   it("tåler byte order mark og Windows-linjeskift", () => {
     expect(parseCsv("\uFEFFdato;kilde;beloeb\r\n2026-11-03;Meta;30\r\n")).toMatchObject({ ok: true, rows: [{ ore: 3000 }] });
+  });
+});
+
+describe("kostpris: faktisk, import, skøn eller mangler", () => {
+  const line = { current: 9500, updatedAt: "2026-11-01T00:00:00Z" };
+  const context = {
+    saved: null, imported: [], orderDate: "2026-11-06", processedAt: "2026-11-06T10:00:00Z",
+    installedAt: new Date("2026-11-02T00:00:00Z"),
+  };
+  const history = [{ from: "2026-01-01", ore: 8000 }, { from: "2026-11-05", ore: 8800 }, { from: "2026-11-07", ore: 9900 }];
+
+  it("ordre efter installationen med uændret lagerpost er faktisk og gemmes", () => {
+    expect(resolveCost(line, context)).toEqual({ value: { ore: 9500, source: "Shopify" }, save: 9500 });
+  });
+
+  it.each([
+    ["ordren er ældre end installationen", {}, { installedAt: new Date("2026-11-07T00:00:00Z") }],
+    ["varen er ændret efter ordren", { updatedAt: "2026-11-06T10:00:01Z" }, {}],
+    ["ændringstidspunktet er ukendt", { updatedAt: null }, {}],
+  ])("er et skøn, når %s", (_name, lineChange, contextChange) => {
+    expect(resolveCost({ ...line, ...lineChange }, { ...context, ...contextChange }))
+      .toEqual({ value: { ore: 9500, source: "Skøn: nuværende kostpris" }, save: null });
+  });
+
+  it("importeret pris med seneste fra-dato erstatter skønnet", () => {
+    const older = { ...context, installedAt: new Date("2026-12-01T00:00:00Z"), imported: history };
+    expect(resolveCost(line, older).value).toEqual({ ore: 8800, source: "Import (CSV)" });
+    expect(resolveCost({ current: null, updatedAt: null }, older).value).toEqual({ ore: 8800, source: "Import (CSV)" });
+    expect(resolveCost(line, { ...older, orderDate: "2025-12-31" }).value.source).toBe("Skøn: nuværende kostpris");
+  });
+
+  it("import ændrer ikke en faktisk pris, og en gemt pris vinder", () => {
+    expect(resolveCost(line, { ...context, imported: history }).value).toEqual({ ore: 9500, source: "Shopify" });
+    expect(resolveCost({ ...line, current: 12000 }, { ...context, saved: 9500, imported: history }))
+      .toEqual({ value: { ore: 9500, source: "Shopify" }, save: null });
+  });
+
+  it("uden nogen pris mangler den", () => {
+    expect(resolveCost({ current: null, updatedAt: null }, context).value.ore).toBeNull();
+  });
+
+  it("læser kostpriser fra CSV og afviser modstridende rækker", () => {
+    expect(parseCsv("produkt;fra_dato;kostpris\nT-Shirt ;2026-01-01;95\nt-shirt;2026-11-10;105,00")).toEqual({
+      ok: true, kind: "costs", rows: [
+        { product: "t-shirt", fromDate: "2026-01-01", unitCostOre: 9500 },
+        { product: "t-shirt", fromDate: "2026-11-10", unitCostOre: 10500 },
+      ],
+    });
+    expect(parseCsv("produkt;fra_dato;kostpris\nA;2026-01-01;1\na;2026-01-01;2").ok).toBe(false);
+    expect(parseCsv("produkt;fra_dato;kostpris\nA;1/1-2026;1").ok).toBe(false);
+    expect(parseCsv(readFileSync(new URL("../examples/kostpriser.csv", import.meta.url), "utf8")))
+      .toMatchObject({ ok: true, kind: "costs" });
   });
 });

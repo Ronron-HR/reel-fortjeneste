@@ -37,6 +37,8 @@ async function seed(name: string) {
   await db.shippingCost.create({ data: { shop: name, orderName: "1001", shippingOre: 4500 } });
   await db.adSpend.create({ data: { shop: name, date: "2026-11-03", channel: "meta", ore: 3000 } });
   await db.costSnapshot.create({ data: { shop: name, lineItemId: "1", unitCostOre: 9500 } });
+  await db.productCost.create({ data: { shop: name, product: "t-shirt", fromDate: "2026-01-01", unitCostOre: 9500 } });
+  await db.shop.create({ data: { shop: name } });
 }
 const wipe = () => Promise.all(shopTables.map(([, table]) => table.deleteMany({ where: { shop: { in: [shop, other] } } })));
 
@@ -86,7 +88,7 @@ afterAll(async () => {
 
 describe("compliance-webhooks", () => {
   it("testen dækker alle tabeller med butiksdata", async () => {
-    expect(shopTables.length).toBeGreaterThanOrEqual(4);
+    expect(shopTables.length).toBeGreaterThanOrEqual(6);
     expect(await counts(shop)).toEqual(full());
   });
 
@@ -124,7 +126,7 @@ describe("compliance-webhooks", () => {
     expect(await status(uninstalled, { topic: "app/uninstalled", body: {} })).toBe(200);
     expect(network).not.toHaveBeenCalled();
     network.mockRestore();
-    expect(await counts(shop)).toEqual({ ...full(), Session: 0 });
+    expect(await counts(shop)).toEqual({ ...full(), Session: 0, Shop: 0 });
     expect(await status(uninstalled, { topic: "app/uninstalled", body: {}, hmac: "forkert" })).toBe(401);
   });
 });
