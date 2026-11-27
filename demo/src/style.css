@@ -414,7 +414,7 @@ tr.editable td { vertical-align: middle; }
 .icon-bell { color: var(--cost-ads); }
 
 /* Ugerapport */
-.mail { max-width: 640px; }
+.mail { max-width: 640px; padding: 16px; }
 .mail > * + * { margin-top: 16px; }
 .mail header { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
 .mail h2 { margin: 4px 0 0; font-size: 20px; line-height: 28px; }
