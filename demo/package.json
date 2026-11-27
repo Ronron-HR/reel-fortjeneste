@@ -1,0 +1,7 @@
+{
+  "name": "@reel/demo",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview --port 4173 --strictPort" },
+  "dependencies": { "@reel/engine": "*" }
+}
