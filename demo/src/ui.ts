@@ -1,8 +1,10 @@
 /** Fælles byggeklodser: beløb, datoer, mærker, periodevælger og sorterbar tabel. */
 import { formatKr, formatTenths, type Computed, type Dataset, type MissingPart, type Ore, type PeriodReport, type Range } from '@reel/engine';
-import { h, s, type Child } from './dom.ts';
+import { h, type Child } from './dom.ts';
 import { CARRIERS, type Carrier } from '../data/carriers.ts';
 import { link, type Period, type PeriodKey } from './state.ts';
+
+export { icon } from './icons.ts';
 
 export interface Context {
   /** Data efter evt. fragtscenarie. */
@@ -63,17 +65,6 @@ export function changeBadge(tenths: number | null, options: { goodWhenUp: boolea
     h('span', { class: up ? 'triangle up' : 'triangle down', 'aria-hidden': 'true' }),
     h('span', { class: 'hidden-text' }, up ? 'op ' : 'ned '), text);
 }
-
-const ICONS = {
-  loss: 'M8 2 15 14H1L8 2Zm0 4.5v3.5M8 12v.01',
-  cost: 'M8 15A7 7 0 1 0 8 1a7 7 0 0 0 0 14ZM6 6a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1v.4M8 11.8v.01',
-  ads: 'M2 3.5h12v10.5H2V3.5Zm0 3.5h12M5 1.5v3M11 1.5v3M5.5 9.5l5 3M10.5 9.5l-5 3',
-  next: 'M6 3l5 5-5 5',
-} as const;
-
-export const icon = (name: keyof typeof ICONS) =>
-  s('svg', { class: `icon icon-${name}`, viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': 'true' },
-    s('path', { d: ICONS[name] }));
 
 /** Pakker et tal ind med "Simuleret"-markering, når scenariet påvirker det. */
 export const marked = (value: Child, simulated: boolean) =>

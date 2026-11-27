@@ -5,6 +5,7 @@ import { buildFullDataset } from '../demo/data/history.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
 import { withRules } from '../demo/data/rules.ts';
 import { adLossDays, breakEvenOrder, lossCause, lossGroups, suggestion, whyLoss } from '../demo/src/analysis.ts';
+import { explainKpi, explainLosses, explainOrder } from '../demo/src/explain.ts';
 import { datesIn, lossOrders } from '../demo/src/model.ts';
 
 const data = withRules(buildFullDataset());
@@ -141,5 +142,28 @@ describe('tab-analyse', () => {
     expect(adLossDays(report('2026-11-15', '2026-11-15'))).toBe(1);
     // 18. nov. har en ordre uden kostpris og kan ikke afgøres.
     expect(adLossDays(report('2026-11-18', '2026-11-18'))).toBe(0);
+  });
+});
+
+describe('forklar tallet', () => {
+  const adds = (rows: { ore?: number; total?: boolean }[]) =>
+    [rows.filter((r) => !r.total).reduce((a, r) => a + r.ore!, 0), rows.at(-1)!.ore];
+
+  it.each([DATA_RANGE, LAST_7_DAYS, FACIT_RANGE, { from: '2026-11-15', to: '2026-11-15' }])(
+    'regnestykkerne summerer til tallet: %j', (range) => {
+      const report = buildReport(computed, range, data);
+      for (const key of ['profit', 'sales', 'expenses'] as const) {
+        const [parts, total] = adds(explainKpi(key, report).rows);
+        expect(parts, key).toBe(total);
+      }
+      const [parts, total] = adds(explainLosses(report).rows);
+      expect(parts).toBe(total);
+    });
+
+  it('hver ordre kan efterregnes', () => {
+    for (const found of computed.orders) {
+      const [parts, total] = adds(explainOrder(found).rows);
+      expect(parts, `#${found.order.number}`).toBe(total);
+    }
   });
 });

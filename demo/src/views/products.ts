@@ -1,6 +1,7 @@
 import { formatKr, formatTenths, marginTenths, type PeriodReport, type ProductOrder, type ProductRow } from '@reel/engine';
 import { miniBar } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
+import { explainLink, explainProduct } from '../explain.ts';
 import { carrierFrom, link } from '../state.ts';
 import {
   answer, carrierSelect, day, empty, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText, result, sortFrom,
@@ -84,6 +85,7 @@ function productList(report: PeriodReport, query: URLSearchParams): Child {
       : `${sellsMost.title} sælger mest, men ${earnsMost.title} tjener mest.`,
     [`${earnsMost.title} tjente `, marked(result(earnsMost.after), simulated && earnsMost.simulated),
       ` · ${sellsMost.title} solgte ${sellsMost.units} stk. · ${rangeText(report)}`]),
+    explainLink(earnsMost.title, () => explainProduct(earnsMost)),
     sortable('products', '/produkter', query, columns, rows, { key: 'fortjeneste', descending: true },
       (r) => link(`/produkt/${r.productId}`, query), (a, b) => a.title.localeCompare(b.title, 'da')),
     h('p', { class: 'muted' }, 'Margin er fortjeneste i forhold til salg uden moms.',
@@ -128,6 +130,7 @@ export function productDetail(id: string, context: Context): Child {
         `Margin ${formatTenths(marginTenths(row.after, row.net))} · ${row.units} solgt${row.returnedUnits ? ` (${row.returnedUnits} retur)` : ''} · salg uden moms ${formatKr(row.net)}`,
         row.perUnit === null ? '' : ` · ${formatKr(row.perUnit)} pr. stk.`, ` · ${rangeText(report)}`,
       ]),
+      explainLink(row.title, () => explainProduct(row)),
       row.incomplete && h('p', { class: 'muted' },
         tag(row.linesWithoutCost > 0 ? `Kostpris mangler på ${plural(row.linesWithoutCost, 'linje', 'linjer')}` : 'Ufuldstændigt', 'tag-missing'),
         ' Salget uden kostpris er ikke regnet med som fortjeneste.'),

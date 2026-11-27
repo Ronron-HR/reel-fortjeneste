@@ -1,0 +1,16 @@
+/** Alle ikoner kommer fra én pakke (Lucide). */
+import {
+  Bell, CalendarX, Check, ChevronRight, CircleHelp, Ellipsis, FileText, Info, LayoutDashboard, Package, ReceiptText, Search,
+  Settings, TrendingDown, TriangleAlert, X, createElement,
+} from 'lucide';
+
+const ICONS = {
+  loss: TriangleAlert, cost: CircleHelp, ads: CalendarX, next: ChevronRight, info: Info, close: X, bell: Bell, check: Check,
+  search: Search, settings: Settings, more: Ellipsis, overview: LayoutDashboard, orders: ReceiptText, products: Package,
+  losses: TrendingDown, reports: FileText,
+} as const;
+
+export type IconName = keyof typeof ICONS;
+
+export const icon = (name: IconName): SVGElement =>
+  createElement(ICONS[name], { class: `icon icon-${name}`, width: 16, height: 16, 'stroke-width': 1.75, 'aria-hidden': 'true' });

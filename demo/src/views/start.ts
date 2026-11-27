@@ -2,6 +2,7 @@
 import { formatKr } from '@reel/engine';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
+import { explained, explainKpi } from '../explain.ts';
 import { kpis } from '../model.ts';
 import { bigMoney, rangeText, type Context } from '../ui.ts';
 
@@ -17,8 +18,10 @@ export function start(context: Context, startTour: () => void): Child {
     h('h1', {}, h('span', {}, 'Shopify viser hvad du sælger. '), h('span', {}, 'Reel fortjeneste viser hvad du tjener.')),
     h('section', { class: 'card compare-card', 'aria-label': 'Før og efter fra demobutikken' },
       h('p', { class: 'compare-line', 'data-answer': true },
-        h('span', { class: 'side-before' }, 'Kunderne betalte: ', bigMoney(t.paidGross)), ' ',
-        h('span', { class: 'side-after' }, 'Reelt tilbage: ', bigMoney(profit, false))),
+        h('span', { class: 'side-before' }, 'Kunderne betalte: ',
+          explained(bigMoney(t.paidGross), 'Kunderne betalte', () => explainKpi('sales', report))), ' ',
+        h('span', { class: 'side-after' }, 'Reelt tilbage: ',
+          explained(bigMoney(profit, false), 'Reelt tilbage', () => explainKpi('profit', report)))),
       h('p', { class: 'muted' }, `Demobutikken Fjordlin, ${rangeText(DATA_RANGE)}. Fiktive data. `,
         t.refundGross > 0 ? `Betalingen er inkl. moms og før ${formatKr(t.refundGross)} i refusion.` : 'Betalingen er inkl. moms.'),
       h('details', { class: 'where' },

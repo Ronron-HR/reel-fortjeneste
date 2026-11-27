@@ -2,6 +2,7 @@
 import { formatKr, type PeriodOrder, type PeriodReport } from '@reel/engine';
 import { CAUSE_LABEL, lossGroups, suggestion, type LossGroup } from '../analysis.ts';
 import { h, type Child } from '../dom.ts';
+import { explained, explainLosses } from '../explain.ts';
 import { link } from '../state.ts';
 import { answer, day, empty, invalidPeriod, money, plural, rangeText, result, tag, type Context } from '../ui.ts';
 import { minimumCard } from './overview.ts';
@@ -20,7 +21,8 @@ export function losses(context: Context): Child {
     found.count === 0
       ? answer('Ingen ordrer gav tab i perioden', rangeText(report))
       : answer([`${plural(found.count, 'ordre gav tab', 'ordrer gav tab')} på `,
-        h('span', { class: 'loss amount', 'data-test': 'loss-total' }, formatKr(found.total))],
+        explained(h('span', { class: 'loss amount', 'data-test': 'loss-total' }, formatKr(found.total)),
+          'samlet tab', () => explainLosses(report))],
       `${rangeText(report)}. Hver ordre står ét sted: ved den post, der trak mest ned.`),
     h('div', { class: 'groups' },
       found.groups.map((group) => card(group, report, query)),
@@ -44,7 +46,8 @@ function card(group: LossGroup, report: PeriodReport, query: URLSearchParams): H
   return h('section', { class: 'card group-card', 'data-group': group.cause },
     h('div', { class: 'group-head' },
       h('h2', {}, CAUSE_LABEL[group.cause]),
-      h('p', { class: 'group-loss' }, h('span', { class: 'amount loss', 'data-test': 'group-loss' }, formatKr(group.loss)), ' tabt')),
+      h('p', { class: 'group-loss' }, explained(h('span', { class: 'amount loss', 'data-test': 'group-loss' }, formatKr(group.loss)),
+        `tab fra ${CAUSE_LABEL[group.cause]}`, () => explainLosses(report, group)), ' tabt')),
     h('p', { class: 'muted' }, h('span', { 'data-test': 'group-count' }, plural(group.orders.length, 'ordre', 'ordrer')), ` · ${group.share} % af tabet`),
     h('div', { class: 'share-bar', 'aria-hidden': 'true' }, h('span', { style: `width: ${group.share}%` })),
     h('p', { class: 'advice' }, tag('Forslag', 'tag-advice'), ' ', suggestion(group, report),

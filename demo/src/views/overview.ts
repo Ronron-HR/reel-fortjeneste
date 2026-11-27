@@ -4,6 +4,9 @@ import { methodOf } from '../../data/payments.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { breakEvenOrder } from '../analysis.ts';
 import { dailyChart, sparkline, waterfallChart, type ChartMode } from '../charts.ts';
+import {
+  explainAds, explained, explainFees, explainKpi, explainLink, explainMinimum, explainQuality, type KpiKey,
+} from '../explain.ts';
 import { h, type Child } from '../dom.ts';
 import {
   change, feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange, type Day,
@@ -56,7 +59,7 @@ function figures(context: Context, range: Range): Child {
       vatNote(report)),
     attention(report, query),
     h('div', { class: 'insights' }, minimumCard(report), adsCard(report), feeCard(report), dataCard(report)),
-    fullStatement(report),
+    fullStatement(report, query.get('regnestykke') === '1'),
   ];
 }
 
@@ -70,10 +73,11 @@ function cards(context: Context, report: PeriodReport, days: Day[]): Child {
   const sim = report.simulated;
   const missing = report.coverage.missing;
 
+  const keys: Record<string, KpiKey> = { 'after-fixed': 'profit', margin: 'margin', sales: 'sales', expenses: 'expenses' };
   const card = (name: string, label: string, value: Child, badge: Child, trend: Child, note?: Child, primary = false, extra?: Child) =>
     h('div', { class: primary ? 'card kpi primary' : 'card kpi' },
       h('dt', {}, label),
-      h('dd', { class: 'value', 'data-test': name }, value),
+      h('dd', { class: 'value', 'data-test': name }, explained(value, label, () => explainKpi(keys[name]!, report))),
       compare && h('dd', { class: 'change' }, badge),
       h('dd', { class: 'trend' }, trend),
       note && h('dd', { class: 'note' }, note),
@@ -132,7 +136,8 @@ export function minimumCard(report: PeriodReport): Child {
     h('h2', {}, 'Mindste ordre med overskud', report.simulated && [' ', simTag()]),
     h('p', { class: 'headline' }, `En ordre skal typisk være på mindst ${formatKr(found.minimum)} uden moms (${formatKr(found.gross)} med moms) for at give overskud.`),
     h('p', {}, `I gennemsnit koster fragt, gebyr og pakning ${formatKr(found.costs)} og annoncer ${formatKr(found.ads)} pr. ordre. Efter varens kostpris er ${found.kept} % af salget tilbage til at betale dem.`),
-    h('p', { class: 'muted' }, tag('Skøn'), ` Gennemsnit af ${plural(found.orders, 'ordre', 'ordrer')}. Faste udgifter er ikke med.`));
+    h('p', { class: 'muted' }, tag('Skøn'), ` Gennemsnit af ${plural(found.orders, 'ordre', 'ordrer')}. Faste udgifter er ikke med.`),
+    explainLink('mindste ordre med overskud', () => explainMinimum(found)));
 }
 
 /** Annoncekortet: MER (salg uden moms pr. annoncekrone) mod den grænse, hvor annoncerne koster mere end bidraget. */
@@ -150,7 +155,8 @@ function adsCard(report: PeriodReport): Child {
     verdict && h('p', { class: `verdict ${ads.verdict}` }, verdict),
     h('p', { class: 'muted' }, 'Alt salg uden moms tæller med, også salg uden om annoncerne. Før faste udgifter.',
       ads.breakEven !== null && report.totals.heldOut > 0 &&
-        ` Grænsen er sat forsigtigt: salg for ${formatKr(report.totals.heldOut)} uden kendte omkostninger giver intet bidrag.`));
+        ` Grænsen er sat forsigtigt: salg for ${formatKr(report.totals.heldOut)} uden kendte omkostninger tæller ikke som tilbage.`),
+    explainLink('annoncer', () => explainAds(report)));
 }
 
 /** Én sætning om forskellen i gebyr. Vises kun, når perioden har skønnede gebyrer. */
@@ -166,6 +172,7 @@ function feeCard(report: PeriodReport): Child {
     found.difference !== null && h('p', { class: 'muted' },
       `Gennemsnit af ${found.count} MobilePay- og ${found.referenceCount} kortordrer.`),
     h('p', { class: 'muted' }, tag(readRules() ? 'Dine satser' : 'Opdigtede satser', 'tag-demo'), ' Gebyrerne er skøn.'),
+    explainLink('gebyrer', () => explainFees(feesByMethod(report))),
     h('a', { class: 'more-link', href: '#/indstillinger' }, 'Se satserne'));
 }
 
@@ -213,7 +220,7 @@ function attention(report: PeriodReport, query: URLSearchParams): Child {
 }
 
 /** Fagudtrykkene står kun her. Lukket, indtil man beder om det. */
-function fullStatement(report: PeriodReport): Child {
+function fullStatement(report: PeriodReport, open: boolean): Child {
   const t = report.totals;
   const sim = report.simulated;
   const row = (label: string, value: Child, kind = '', name?: string) =>
@@ -224,7 +231,7 @@ function fullStatement(report: PeriodReport): Child {
   const returnFreight = report.orders.some((o) => o.result.events.some((e) =>
     e.refund?.returnShipping && e.date >= report.from && e.date <= report.to));
 
-  return h('details', { class: 'more' },
+  return h('details', { class: 'more', open },
     h('summary', {}, 'Se hele regnestykket'),
     h('table', { class: 'statement' }, h('tbody', {},
       row('Kunden betalte (inkl. moms)', money(t.paidGross)),
@@ -268,5 +275,6 @@ function dataCard(report: PeriodReport): Child {
     h('p', { class: 'muted' },
       'Omkostningsbeløb i periodens salg. ',
       coverage.missing > 0 && `${coverage.lines - coverage.missing} af ${coverage.lines} ordrelinjer har kostpris.`),
+    explainLink('datagrundlag', () => explainQuality(report)),
     h('a', { class: 'more-link', href: '#/indstillinger' }, 'Se omkostningsreglerne'));
 }

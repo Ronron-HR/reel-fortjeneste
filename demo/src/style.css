@@ -173,7 +173,7 @@ table, .facts { box-shadow: var(--shadow); }
 .attention li + li { border-top: 1px solid var(--line); }
 .attention a { display: grid; grid-template-columns: 16px 1fr 16px; gap: 12px; align-items: center; min-height: 48px; padding: 10px 16px; text-decoration: none; font-size: 15px; font-weight: 500; }
 .attention a:hover { background: var(--bg); }
-.icon { fill: none; stroke: currentcolor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.icon { flex: none; }
 .icon-loss { color: var(--negative); }
 .icon-cost { color: var(--cost-ads); }
 .icon-ads, .icon-next { color: var(--text-secondary); }
@@ -353,6 +353,21 @@ tr.editable td { vertical-align: middle; }
 .orders-in-group li + li { border-top: 1px solid var(--line); }
 .orders-in-group a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; text-decoration: none; }
 .orders-in-group a:hover span:first-child { text-decoration: underline; }
+
+/* Forklar tallet og andre ark */
+.explain { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; padding: 0; background: none; border: 0; border-radius: 4px; font: inherit; color: inherit; text-align: inherit; letter-spacing: inherit; cursor: help; }
+.explain .icon { align-self: center; flex: none; color: var(--text-secondary); opacity: 0.7; }
+.explain:hover .icon { opacity: 1; color: var(--accent); }
+.explain-link { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 32px; }
+.sheet { width: min(480px, calc(100vw - 32px)); max-height: min(640px, calc(100dvh - 64px)); padding: 20px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--popover-shadow); overflow: auto; }
+.sheet::backdrop { background: var(--scrim); }
+.sheet > * + * { margin-top: 12px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.sheet-head h2 { margin: 0; }
+.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-button); box-shadow: var(--shadow); cursor: pointer; }
+.sum-list > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.sum-list dd { text-align: right; }
+.sum-list .total { font-weight: 600; border-top-color: var(--sales-bar); }
 
 /* Indstillinger */
 .quality-line .tag { margin-left: 0; }

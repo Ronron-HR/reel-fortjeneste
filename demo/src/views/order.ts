@@ -4,6 +4,7 @@ import { shipmentOf } from '../../data/carriers.ts';
 import { methodOf } from '../../data/payments.ts';
 import { whyLoss } from '../analysis.ts';
 import { waterfallChart } from '../charts.ts';
+import { explainLink, explainOrder } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
 import { orderWaterfall } from '../model.ts';
 import { isSimulated } from '../scenario.ts';
@@ -106,7 +107,8 @@ function verdict(found: OrderResult): HTMLElement {
     h('p', { class: `headline${tone(totals.after, missing.length > 0)}`, 'data-answer': true },
       marked(headline, isSimulated(order) && missing.length === 0)),
     why && h('p', { class: 'why', 'data-tour': 'hvorfor' }, h('strong', {}, 'Hvorfor tab? '), why),
-    h('p', { class: 'muted' }, detail));
+    h('p', { class: 'muted' }, detail),
+    explainLink(`ordre ${order.number}`, () => explainOrder(found)));
 }
 
 function row(label: Child, value: Child, kind = ''): HTMLElement {

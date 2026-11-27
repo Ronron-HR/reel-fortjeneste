@@ -384,9 +384,9 @@ test('kolonneoverskrifter sorterer', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Kolonneoverskrifter vises ikke på mobil; her bruges sorteringsvalget.');
   await page.goto('#/ordrer?periode=facit');
   const numbers = page.locator('.list tbody td.c-ordre');
-  await page.getByRole('button', { name: 'Fortjeneste' }).click();
+  await page.getByRole('button', { name: 'Fortjeneste', exact: true }).click();
   await expect(numbers).toHaveText(['#1042', '#1043', '#1041']);
-  await page.getByRole('button', { name: 'Fortjeneste' }).click();
+  await page.getByRole('button', { name: 'Fortjeneste', exact: true }).click();
   await expect(numbers).toHaveText(['#1041', '#1043', '#1042']);
   await expect(page.getByRole('columnheader', { name: 'Fortjeneste' })).toHaveAttribute('aria-sort', 'ascending');
 });
@@ -942,4 +942,25 @@ test('tab-analysen grupperer tabene, og grupperne summerer til totalen', async (
   await page.goto('./#/tab?periode=facit');
   await expect(page.locator('.answer .headline')).toHaveText('Ingen ordrer gav tab i perioden');
   await noHorizontalScroll(page);
+});
+
+test('forklar tallet: nøgletal åbner et panel med mening, regnestykke og link', async ({ page }) => {
+  await page.goto('./#/');
+  await page.getByRole('button', { name: 'Forklar Reel fortjeneste' }).click();
+  const panel = page.getByRole('dialog', { name: 'Reel fortjeneste' });
+  await expect(panel).toContainText('Det, du har tilbage af salget');
+  await expect(panel.locator('.sum-list .total')).toContainText('5.696,41 kr.');
+  await noHorizontalScroll(page);
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await page.getByRole('button', { name: 'Forklar tallet: mindste ordre med overskud' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Se tabsordrerne' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tab-analyse');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  for (const hash of ['#/ordrer', '#/ordre/1042', '#/produkter', '#/produkt/hoodie', '#/indstillinger', '']) {
+    await page.goto(`./${hash}`);
+    await page.getByRole('button', { name: /^Forklar/ }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Luk' }).click();
+  }
 });

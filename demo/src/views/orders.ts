@@ -2,6 +2,7 @@ import { formatKr, marginTenths, perUnit, type Order, type PeriodOrder, type Per
 import { shipmentOf } from '../../data/carriers.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
+import { explained, explainOrderStats } from '../explain.ts';
 import { incompleteOrders, lossOrders } from '../model.ts';
 import { carrierFrom, link } from '../state.ts';
 import {
@@ -141,8 +142,9 @@ export function orders(context: Context): Child {
     const where = [searching ? 'Søgningen gælder alle datoer' : rangeText(report), carrier && `kun ${carrier}`]
       .filter(Boolean).join(' · ');
     const shown = filter === 'tab' ? 'Viser ordrer med tab' : filter === 'mangler' ? 'Viser ordrer, der mangler data' : '';
-    const stat = (label: string, value: Child, name: string) =>
-      h('div', { class: 'card stat' }, h('dt', {}, label), h('dd', { 'data-test': name }, value));
+    const stat = (label: string, value: Child, name: 'count' | 'average' | 'losses') =>
+      h('div', { class: 'card stat' }, h('dt', {}, label),
+        h('dd', { 'data-test': name }, explained(value, label, () => explainOrderStats(name, found))));
     return h('div', {},
       h('dl', { class: 'stats', 'data-answer': true },
         stat('Antal ordrer', found.length, 'count'),

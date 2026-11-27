@@ -5,6 +5,7 @@ import {
 import { DEMO_RULES, factsOf } from '../../data/rules.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
+import { explainLink, explainQuality } from '../explain.ts';
 import { readRules, saveRules } from '../state.ts';
 import { answer, plural, rangeText, tag, type Context } from '../ui.ts';
 
@@ -99,7 +100,7 @@ export function settings(context: Context, changed: () => void): Child {
     h('p', { class: 'quality-line' }, tag(readRules() ? 'Dine satser' : 'Opdigtede satser', 'tag-demo'), ' ',
       h('span', { 'data-test': 'quality' },
         `${rangeText(DATA_RANGE)}: ${actual} faktiske beløb, ${estimated} skøn, ${missing} mangler.`),
-      ' Alle beløb ekskl. moms. Tomt felt = ingen regel.'),
+      ' Alle beløb ekskl. moms. Tomt felt = ingen regel. ', explainLink('datagrundlag', () => explainQuality(report))),
     form,
   ];
 }
