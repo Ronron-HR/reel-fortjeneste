@@ -72,6 +72,7 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 54. **Menuen** står nederst under ca. 1.080 px, fordi fem menupunkter ikke kan stå på én linje.
 
 55. **Hvorfor tab:** på en ordre med kendt tab sammenlignes tre poster: det refusionerne trak fra resultatet (inkl. returfragt og tilbageført kostpris), annonceudgiften på ordren og ordrens egne omkostninger (fragt, gebyr, emballage, pluk/pak). Den største nævnes (ved lighed i den rækkefølge). Varens kostpris og rabat er ikke selvstændige årsager. Er de egne omkostninger størst, hedder det "for lille ordre". Ordrer med manglende data får ingen årsag.
+56. **Mindste ordre med overskud** (skøn) = (gennemsnitlig fragt, gebyr, emballage og pluk/pak pr. komplet salg + al annonceudgift delt på alle salg) / andelen af salget efter varekøb (komplette salg). Rundet op til øre; med moms × 1,25. Refusioner, returfragt og faste udgifter er ikke med. Vises ikke ved under 5 komplette salg, eller når varekøbet er mindst lige så stort som salget. 30 dage: 175,45 kr.
 
 ## Ændrede 30-dagestal (punkt 48 og 49)
 

@@ -912,3 +912,13 @@ test('hver tabsordre forklarer tabet øverst; ordrer med overskud gør ikke', as
   await page.goto('./#/ordre/1042');
   await expect(why).toHaveCount(0);
 });
+
+test('overblikket viser mindste ordre med overskud, når der er ordrer nok', async ({ page }) => {
+  await page.goto('./#/');
+  const card = page.locator('[data-test="minimum-order"]');
+  await expect(card).toContainText('mindst 175,45 kr. uden moms (219,32 kr. med moms)');
+  await expect(card).toContainText('Gennemsnit af 68 ordrer');
+  await page.goto('./#/?periode=facit');
+  await expect(page.locator('[data-test="ads-efficiency"]')).toBeVisible();
+  await expect(card).toHaveCount(0);
+});

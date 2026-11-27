@@ -2,6 +2,7 @@
 import { adEfficiency, feeComparison, formatKr, formatTenths, isEstimate, type PeriodReport, type Range } from '@reel/engine';
 import { methodOf } from '../../data/payments.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
+import { breakEvenOrder } from '../analysis.ts';
 import { dailyChart, sparkline, waterfallChart, type ChartMode } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import {
@@ -54,7 +55,7 @@ function figures(context: Context, range: Range): Child {
       waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
       vatNote(report)),
     attention(report, query),
-    h('div', { class: 'insights' }, adsCard(report), feeCard(report), dataCard(report)),
+    h('div', { class: 'insights' }, minimumCard(report), adsCard(report), feeCard(report), dataCard(report)),
     fullStatement(report),
   ];
 }
@@ -121,6 +122,17 @@ function vatNote(report: PeriodReport): HTMLElement {
   return h('p', { class: 'muted footnote' },
     'Kunderne betalte ', h('span', { 'data-test': 'paid' }, formatKr(paidGross)), ' ',
     refunds && `${refunds} `, `${tax} ${formatKr(vat)}`);
+}
+
+/** Den mindste gennemsnitlige ordre, der dækker vare, ordreomkostninger og annoncer. Skjult uden nok data. */
+export function minimumCard(report: PeriodReport): Child {
+  const found = breakEvenOrder(report);
+  if (!found) return null;
+  return h('section', { class: 'card insight', 'data-test': 'minimum-order' },
+    h('h2', {}, 'Mindste ordre med overskud', report.simulated && [' ', simTag()]),
+    h('p', { class: 'headline' }, `En ordre skal typisk være på mindst ${formatKr(found.minimum)} uden moms (${formatKr(found.gross)} med moms) for at give overskud.`),
+    h('p', {}, `I gennemsnit koster fragt, gebyr og pakning ${formatKr(found.costs)} og annoncer ${formatKr(found.ads)} pr. ordre. Efter varens kostpris er ${found.kept} % af salget tilbage til at betale dem.`),
+    h('p', { class: 'muted' }, tag('Skøn'), ` Gennemsnit af ${plural(found.orders, 'ordre', 'ordrer')}. Faste udgifter er ikke med.`));
 }
 
 /** Annoncekortet: MER (salg uden moms pr. annoncekrone) mod den grænse, hvor annoncerne koster mere end bidraget. */

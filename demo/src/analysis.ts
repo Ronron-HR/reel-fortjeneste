@@ -2,7 +2,7 @@
  * Hvorfor en ordre gav tab, og hvad ejeren kan gøre. Rene funktioner oven på motorens resultater:
  * ingen beløb ændres, de grupperes og forklares kun.
  */
-import { formatKr, sumTotals, type Ore, type OrderEvent, type OrderResult } from '@reel/engine';
+import { formatKr, sumTotals, type Ore, type OrderEvent, type OrderResult, type PeriodReport } from '@reel/engine';
 
 export type Cause = 'smaa' | 'refusion' | 'annoncer';
 
@@ -60,4 +60,41 @@ export function whyLoss(result: OrderResult): string | null {
   if (costs <= 0) return `Varen kostede ${formatKr(sale.cogs)}, mere end ordren solgte for uden moms (${formatKr(net)}).`;
   const share = costs * 2 > net ? 'over halvdelen' : `${Math.floor((costs * 100) / net)} %`;
   return `Ordren er for lille: fragt, pakning og gebyr (${formatKr(costs)}) æder ${share} af salget på ${formatKr(net)} uden moms.`;
+}
+
+/** Så mange komplette ordrer skal der til, før et gennemsnit vises. */
+export const MIN_ORDERS = 5;
+
+export interface BreakEven {
+  /** Salg uden moms, en gennemsnitlig ordre mindst skal have for at give overskud. */
+  minimum: Ore;
+  /** Samme beløb med 25 % moms. */
+  gross: Ore;
+  /** Antal komplette ordrer bag gennemsnittet. */
+  orders: number;
+  /** Gennemsnitlig fragt, gebyr, emballage og pluk/pak pr. ordre. */
+  costs: Ore;
+  /** Annonceudgift pr. ordre: al annonceudgift delt på alle salg. */
+  ads: Ore;
+  /** Hvor mange procent af salget der er tilbage efter varens kostpris. */
+  kept: number;
+}
+
+/**
+ * (gennemsnitlige ordreomkostninger + annoncer pr. ordre) / andelen efter varekøb. Rundet op.
+ * null, når der er under MIN_ORDERS komplette salg, eller varen koster mindst lige så meget, som den sælges for.
+ */
+export function breakEvenOrder(report: Pick<PeriodReport, 'orders' | 'adsTotal'>): BreakEven | null {
+  const sold = report.orders.filter((o) => o.hasSale);
+  const complete = sold.filter((o) => !o.incomplete);
+  const sale = sumTotals(complete.map((o) => o.result.events[0]!.totals));
+  const left = sale.net - sale.cogs;
+  if (complete.length < MIN_ORDERS || left <= 0) return null;
+  const costs = (sale.shipping + sale.paymentFee + sale.packaging + sale.pickPack) / complete.length;
+  const ads = report.adsTotal / sold.length;
+  const minimum = Math.ceil(((costs + ads) * sale.net) / left);
+  return {
+    minimum, gross: Math.ceil((minimum * 5) / 4), orders: complete.length,
+    costs: Math.round(costs), ads: Math.round(ads), kept: Math.floor((left * 100) / sale.net),
+  };
 }

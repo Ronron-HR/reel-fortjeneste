@@ -1,9 +1,10 @@
 /** "Hvorfor tab?", tabsgrupper og afledte forslag. Forventningerne er regnet ud i hånden. */
 import { describe, expect, it } from 'vitest';
-import { computeDataset, computeOrder, formatKr, sumTotals, type Order } from '@reel/engine';
+import { buildReport, computeDataset, computeOrder, formatKr, sumTotals, type Order } from '@reel/engine';
 import { buildFullDataset } from '../demo/data/history.ts';
+import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
 import { withRules } from '../demo/data/rules.ts';
-import { lossCause, whyLoss } from '../demo/src/analysis.ts';
+import { breakEvenOrder, lossCause, whyLoss } from '../demo/src/analysis.ts';
 
 const data = withRules(buildFullDataset());
 const computed = computeDataset(data);
@@ -70,5 +71,23 @@ describe('hvorfor tab', () => {
     expect(whyLoss(computeOrder(synthetic(9000, 2599), 0))).toContain('æder 25 % af salget');
     expect(whyLoss(computeOrder(synthetic(12000, 0), 0))).toBe(
       'Varen kostede 120,00 kr., mere end ordren solgte for uden moms (100,00 kr.).');
+  });
+});
+
+describe('mindste ordre med overskud', () => {
+  const of = (range: { from: string; to: string }) => breakEvenOrder(buildReport(computed, range, data));
+
+  it('30 dage: (4.557,26 / 68 + 3.414 / 69) / 66,4 % = 175,45 kr.', () => {
+    expect(of(DATA_RANGE)).toEqual({ minimum: 17545, gross: 21932, orders: 68, costs: 6702, ads: 4948, kept: 66 });
+  });
+
+  it('7 dage: 180,52 kr.', () => expect(of(LAST_7_DAYS)!.minimum).toBe(18052));
+
+  it('skjules med få ordrer (regneeksemplet har tre)', () => expect(of(FACIT_RANGE)).toBeNull());
+
+  it('skjules, når varen koster mindst lige så meget, som den sælges for', () => {
+    const orders = [1, 2, 3, 4, 5].map((n) => ({ ...synthetic(10000, 100), id: `x${n}`, number: n }));
+    const source = { orders, adSpend: [], fixedCosts: [] };
+    expect(breakEvenOrder(buildReport(computeDataset(source), DATA_RANGE, source))).toBeNull();
   });
 });
