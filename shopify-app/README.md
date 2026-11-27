@@ -33,11 +33,28 @@ Der bedes ikke om noget Shopify Payments-scope. Når butikken bruger granulære 
 
 | Emne | Rute | Handling |
 |---|---|---|
-| `app/uninstalled` | `/webhooks/app/uninstalled` | Sletter sessioner og installationsdato straks |
+| `app/uninstalled` | `/webhooks/app/uninstalled` | Custom distribution: sletter al data om butikken straks. App Store: sletter sessioner og installationsdato |
 | `customers/data_request`, `customers/redact` | `/webhooks/compliance` | Svarer 200; appen gemmer ingen kundeoplysninger |
 | `shop/redact` (48 timer efter afinstallation) | `/webhooks/compliance` | Sletter al data om butikken |
 
 HMAC kontrolleres med Shopifys bibliotek; ugyldig signatur giver 401. Shopifys krav: svar 200 og udfør sletningen inden 30 dage ([privacy law compliance](https://shopify.dev/docs/apps/build/compliance/privacy-law-compliance), læst 27. nov. 2026).
+
+## Installation i en butik uden App Store
+
+Læst i dokumentationen 27. nov. 2026. **Ikke prøvet i en butik.**
+
+- **Custom distribution** er til én butik (eller flere butikker i samme Plus-organisation) og kræver ikke review. Metoden kan ikke ændres bagefter. Appen er sat til `SingleMerchant`, medmindre `SHOPIFY_DISTRIBUTION=appstore`. Én butik = én app med egne nøgler = én kørende instans med egen database. ([Distribution](https://shopify.dev/docs/apps/launch/distribution))
+- Linket kræver en app i en **partnerorganisation**. Partneraftalen kræver, at en person som partner er myndig og mindst 18 år. ([Vælg metode](https://shopify.dev/docs/apps/launch/distribution/select-distribution-method), [partneraftalen](https://www.shopify.com/partners/terms))
+- **IP-allowlist** er et krav fra 20. nov. 2026 for custom apps i butikker uden for egen organisation. Serveren skal derfor have faste udgående adresser (eller udbyderens ASN skal tillades). ([IP allowlist](https://shopify.dev/docs/apps/build/dev-dashboard/ip-allowlist))
+- **Beskyttede kundedata:** appen bruger kun niveau 1 (ordrer uden navn, adresse, mail og telefon). Dokumentationen angiver niveau 1 som altid tilgængeligt for custom apps. Kravene gælder stadig: dataminimering, information til butikken, databehandleraftale eller privatlivspolitik, slettefrister og kryptering i hvile og under transport. ([Beskyttede kundedata](https://shopify.dev/docs/apps/launch/protected-customer-data))
+
+Trin pr. butik
+
+1. `shopify app config link` (ny app til butikken; giver en egen `shopify.app.<navn>.toml`). Sæt `application_url` til instansens adresse, og kør `shopify app deploy`, så scopes og webhooks udgives.
+2. Dev Dashboard, appen: **Distribution** → **Custom distribution** → butikkens `.myshopify.com`-domæne → **Generate link**.
+3. Appen, **Settings** → **IP allowlist**: serverens udgående adresse. Test mod nylig trafik, og slå håndhævelse til.
+4. Start instansen med appens `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL` og `SCOPES` (se `.env.example`).
+5. Send installationslinket til ejeren sammen med [PILOT.md](../PILOT.md).
 
 ## Start med en udviklingsbutik
 

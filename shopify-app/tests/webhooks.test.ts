@@ -122,12 +122,22 @@ describe("compliance-webhooks", () => {
     expect(await counts(other)).toEqual(full());
   });
 
-  it("app/uninstalled sletter sessioner uden netværk, også med udløbet token", async () => {
+  it("custom distribution: app/uninstalled sletter alt, og butikken tages fra den signerede krop", async () => {
+    const body = { myshopify_domain: shop };
+    expect(await status(uninstalled, { topic: "app/uninstalled", body, header: other })).toBe(200);
+    expect(await counts(shop)).toEqual(empty());
+    // Headeren alene kan højst fjerne adgangsnøgler, ikke andre data.
+    expect(await counts(other)).toEqual({ ...full(), Session: 0, Shop: 0 });
+  });
+
+  it("App Store: app/uninstalled sletter sessioner uden netværk, også med udløbet token", async () => {
+    vi.stubEnv("SHOPIFY_DISTRIBUTION", "appstore");
     const network = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("intet netværk"));
     expect(await status(uninstalled, { topic: "app/uninstalled", body: {} })).toBe(200);
     expect(network).not.toHaveBeenCalled();
     network.mockRestore();
     expect(await counts(shop)).toEqual({ ...full(), Session: 0, Shop: 0 });
     expect(await status(uninstalled, { topic: "app/uninstalled", body: {}, hmac: "forkert" })).toBe(401);
+    vi.unstubAllEnvs();
   });
 });
