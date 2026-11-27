@@ -80,6 +80,10 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 61. **Ugerapport:** de seneste 7 datadage (16.-22. nov.) mod de 7 før. Bedste og dårligste produkt er højeste og laveste fortjeneste efter returer i ugen. Anbefalingen er forslaget til ugens største tabsgruppe; uden tab: manglende data, ellers en neutral besked. Intet sendes.
 62. **Returandel** = varer retur på salgbart lager (uanset dato) delt med solgte varer i periodens salg. Kompensationer og returer, der ikke lægges på lager, tæller ikke. Sætningen om høj returandel vises først ved mindst 10 solgte, mindst 2 returer og mindst 10 %. "Fortjeneste efter returer" er produktets fortjeneste med periodens refusioner trukket fra.
 63. **Kom i gang:** reglerne krydses af, når afsnittet åbnes fra listen, eller reglerne gemmes; målet, når der er et mål; tab, når tab-analysen er set; advarsler, når mindst én er slået til. Alt gemmes kun i browseren.
+64. **Avanceret tilstand** lægges oven i den enkle og ændrer ingen tal. CM1 = salg uden moms med kendte omkostninger − varekøb; CM2 = CM1 − fragt, gebyrer, emballage og pluk/pak; CM3 = CM2 − al annonceudgift. Gennemsnitlig ordreværdi = salg uden moms ved salget / ordrer, før refusioner. Fortjeneste pr. ordre = CM3 / ordrer, rundet ned, før faste udgifter.
+65. **ROAS pr. kanal** er demodata: annonceudgiften pr. kanal findes i data, men hvilke ordrer der hører til Meta eller Google, er opdigtet efter ordrenummeret. Totaler ændres ikke.
+66. **Sammenligning** vises kun, når data dækker hele sammenligningsperioden; ellers "Ingen data" (fx sidste år).
+67. **Filtre** virker på periodens ordrer. På produktsiden beregnes tallene af de filtrerede ordrer; hver ordre beholder sin annonceandel, og annoncer på dage uden salg er ikke med. **Eksport** er CSV med semikolon og dansk decimalkomma, dannet i browseren.
 
 ## Ændrede 30-dagestal (punkt 48 og 49)
 

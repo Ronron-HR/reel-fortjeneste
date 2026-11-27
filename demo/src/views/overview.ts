@@ -12,7 +12,8 @@ import { h, type Child } from '../dom.ts';
 import {
   change, feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange, type Day,
 } from '../model.ts';
-import { goal, link, readRules, warningRules } from '../state.ts';
+import { goal, link, mode as viewMode, readRules, warningRules } from '../state.ts';
+import { advancedOverview } from './advanced.ts';
 import { checklistCard } from './checklist.ts';
 import {
   bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText,
@@ -51,6 +52,7 @@ function figures(context: Context, range: Range): Child {
   const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
   return [
     cards(context, report, days),
+    viewMode.read() === 'avanceret' && advancedOverview(context, report),
     checklistCard(() => document.querySelector<HTMLElement>('main h1')?.focus()),
     goalCard(context),
     dailyChart({
@@ -253,7 +255,7 @@ function attention(report: PeriodReport, query: URLSearchParams): Child {
 function fullStatement(report: PeriodReport, open: boolean): Child {
   const t = report.totals;
   const sim = report.simulated;
-  const row = (label: string, value: Child, kind = '', name?: string) =>
+  const row = (label: Child, value: Child, kind = '', name?: string) =>
     h('tr', { class: kind }, h('th', { scope: 'row' }, label), h('td', { 'data-test': name }, value));
   const cost = (label: string, ore: number, simulated = false) => row(label, marked(money(0 - ore), simulated));
   const estimated = (key: 'shipping' | 'paymentFee' | 'packaging' | 'pickPack', label: string) =>
@@ -275,7 +277,7 @@ function fullStatement(report: PeriodReport, open: boolean): Child {
       feesByMethod(report).map((m) => row(`Heraf ${m.method}, ${plural(m.orders, 'ordre', 'ordrer')}`, money(0 - m.fee), 'method')),
       cost(estimated('packaging', 'Emballage'), t.packaging),
       cost(estimated('pickPack', 'Pluk/pak'), t.pickPack),
-      row('Bidrag før annoncer', marked(result(t.before), sim), 'sum'),
+      row(['Bidrag før annoncer', h('small', {}, 'Tilbage efter vare, fragt, gebyr og pakning')], marked(result(t.before), sim), 'sum'),
       cost('Annoncer fordelt på ordrer', report.adsAllocated),
       cost('Annoncer på dage uden salg', report.adsUnallocated),
       row('Tilbage efter annoncer', marked(result(report.result), sim), 'sum', 'result'),

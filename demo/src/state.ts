@@ -163,3 +163,10 @@ export const checklist = saved<Checklist>('komigang', { closed: false, rules: fa
   typeof v === 'object' && v !== null && (['closed', 'rules', 'tab'] as const).every((k) => typeof (v as Checklist)[k] === 'boolean'));
 
 export const tick = (change: Partial<Checklist>): void => checklist.write({ ...checklist.read(), ...change });
+
+export type Mode = 'enkel' | 'avanceret';
+export const mode = saved<Mode>('tilstand', 'enkel', (v): v is Mode => v === 'enkel' || v === 'avanceret');
+
+const keys = (v: unknown): v is string[] => Array.isArray(v) && v.every((k) => typeof k === 'string');
+/** Kolonner, brugeren har valgt fra i den avancerede tilstand. */
+export const hiddenColumns = { ordrer: saved<string[]>('kolonner-ordrer', [], keys), produkter: saved<string[]>('kolonner-produkter', [], keys) };

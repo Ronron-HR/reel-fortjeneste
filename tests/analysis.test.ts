@@ -9,6 +9,9 @@ import { explainKpi, explainLosses, explainOrder } from '../demo/src/explain.ts'
 import { datesIn, lossOrders } from '../demo/src/model.ts';
 import { search } from '../demo/src/search.ts';
 import { COUNT_MS, partway } from '../demo/src/count.ts';
+import {
+  channelRoas, compareRange, csv, filtersFrom, hasData, matches, metrics, ordersCsv, productCosts, productsCsv, statementCsv,
+} from '../demo/src/advanced.ts';
 
 const data = withRules(buildFullDataset());
 const computed = computeDataset(data);
@@ -294,5 +297,64 @@ describe('tal, der tæller op', () => {
     expect(partway('−23,2 %', 0.5)).toBe('−11,6 %');
     expect(partway('21.662,00', 0)).toBe('0,00');
     expect(partway('–', 0.5)).toBe('–');
+  });
+});
+
+describe('avanceret', () => {
+  const facit = buildReport(computed, FACIT_RANGE, data);
+  const month = buildReport(computed, DATA_RANGE, data);
+
+  it('facitugen: CM1 543, CM2 349, CM3 199, ordreværdi 260, 66,33 pr. ordre, MER 5,20 og break-even 2,23', () => {
+    const m = metrics(facit);
+    expect([m.orders, m.cm1, m.cm2, m.cm3, m.orderValue, m.orderValueGross, m.profitPerOrder, m.ads.mer, m.ads.breakEven])
+      .toEqual([3, 54300, 34900, 19900, 26000, 32500, 6633, 520, 223]);
+  });
+
+  it('kanalerne deler kun annoncebeløbet: summen er periodens annoncer, og salget er højst alt salg', () => {
+    for (const report of [facit, month, buildReport(computed, LAST_7_DAYS, data)]) {
+      const rows = channelRoas(report, data);
+      expect(rows.reduce((a, r) => a + r.spend, 0)).toBe(report.adsTotal);
+      expect(rows.reduce((a, r) => a + r.sales, 0)).toBeLessThanOrEqual(report.totals.paidGross - report.totals.vat + report.totals.refundGross);
+    }
+    // Kun #1043 (280 kr. uden moms) tilskrives Meta i regneeksemplet: 280 / 150 = 1,87.
+    expect(channelRoas(facit, data)).toEqual([{ channel: 'Meta', spend: 15000, sales: 28000, roas: 187 }]);
+  });
+
+  it('sammenligning: forrige, valgfri og samme periode sidste år', () => {
+    expect(compareRange('forrige', LAST_7_DAYS, { from: '', to: '' })).toEqual({ from: '2026-11-09', to: '2026-11-15' });
+    expect(compareRange('valg', LAST_7_DAYS, { from: '2026-10-01', to: '2026-10-07' })).toEqual({ from: '2026-10-01', to: '2026-10-07' });
+    expect(compareRange('valg', LAST_7_DAYS, { from: '2026-10-07', to: '2026-10-01' })).toBeNull();
+    const year = compareRange('sidsteaar', DATA_RANGE, { from: '', to: '' })!;
+    expect(year).toEqual({ from: '2025-10-24', to: '2025-11-22' });
+    expect(compareRange('sidsteaar', { from: '2028-02-29', to: '2028-02-29' }, { from: '', to: '' })!.from).toBe('2027-02-28');
+    expect([hasData(year), hasData(LAST_7_DAYS), hasData({ from: '2026-09-01', to: '2026-09-30' })]).toEqual([false, true, false]);
+  });
+
+  it('filtre: tab, overskud, mangler, skøn, vare og betaling', () => {
+    const count = (query: string) => month.orders.filter((o) => matches(o, filtersFrom(new URLSearchParams(query)))).length;
+    expect(count('resultat=tab')).toBe(10);
+    expect(count('resultat=tab') + count('resultat=overskud') + count('data=mangler')).toBe(month.orders.length);
+    expect(count('data=mangler')).toBe(1);
+    expect(count('data=skoen')).toBe(66);
+    expect(count('betaling=Kort') + count('betaling=MobilePay') + count('betaling=Klarna')).toBe(69);
+    expect(count('vare=hoodie')).toBeGreaterThan(0);
+    expect(count('vare=findes-ikke')).toBe(0);
+  });
+
+  it('CSV: dansk komma, semikolon, kilder og ingen formler', () => {
+    expect(csv([['a;b', '=1+1', '-12,50', '-farlig', 'x"y']])).toBe('"a;b";\'=1+1;-12,50;\'-farlig;"x""y"\r\n');
+    const orders = ordersCsv(facit.orders).trim().split('\r\n');
+    expect(orders).toHaveLength(4);
+    expect(orders[2]).toBe('1042;2026-11-04;1 x Hoodie;Kort;375,00;75,00;300,00;72,00;faktisk;39,00;faktisk;7,00;faktisk;5,00;faktisk;8,00;faktisk;40,00;0,00;129,00;faktisk');
+    expect(productsCsv(facit).trim().split('\r\n')).toHaveLength(1 + facit.products.length);
+    expect(statementCsv(facit)).toContain('Reel fortjeneste;119,00;beregnet;2026-11-02;2026-11-08');
+    expect(statementCsv(month)).toContain('Betalingsgebyrer;-678,59;skøn på 66 af 69 ordrer');
+  });
+
+  it('produktets poster summerer til resultatet', () => {
+    for (const row of month.products) {
+      const c = productCosts(row, month);
+      expect(row.net - c.heldOut - c.cogs - c.pool - c.ads).toBe(row.after);
+    }
   });
 });

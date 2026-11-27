@@ -7,6 +7,7 @@ import {
   type ProductRow,
 } from '@reel/engine';
 import { lossGroups, CAUSE_LABEL, type BreakEven, type Forecast, type LossGroup } from './analysis.ts';
+import { metrics } from './advanced.ts';
 import { h, type Child } from './dom.ts';
 import { icon } from './icons.ts';
 import { kpis } from './model.ts';
@@ -194,6 +195,35 @@ export function explainForecast(found: Forecast, goal: Ore): Explanation {
     ],
     link: { href: '#/indstillinger?sektion=maal', text: goal > 0 ? 'Ret målet' : 'Sæt et mål' },
   };
+}
+
+export type Metric = 'mer' | 'breakeven' | 'cm1' | 'cm2' | 'cm3' | 'aov' | 'perorder';
+
+/** De avancerede nøgletal. Fagudtrykket forklares altid her. */
+export function explainMetric(key: Metric, report: PeriodReport): Explanation {
+  const m = metrics(report);
+  const t = report.totals;
+  const value = (ore: Ore | null) => (ore === null ? '–' : formatKr(ore));
+  const ratio = (v: number | null) => (v === null ? '–' : formatKr(v).replace(' kr.', ''));
+  const link = { href: '#/ordrer', text: 'Se ordrerne' };
+  const counted = t.net - t.heldOut;
+  const make = (title: string, meaning: string, rows: Row[]): Explanation => ({ title, meaning, rows, link });
+  switch (key) {
+    case 'mer': return make('MER (marketing efficiency ratio)', 'Hvor mange kroner du sælger for uden moms, for hver krone du bruger på annoncer i alt.',
+      [text('Salg uden moms', formatKr(t.net)), text('Annoncer', formatKr(report.adsTotal)), text('Salg delt med annoncer', ratio(m.ads.mer), true)]);
+    case 'breakeven': return make('Break-even MER', 'Den laveste MER, hvor annoncerne lige tjener sig hjem før faste udgifter.',
+      [text('Salg uden moms', formatKr(t.net)), text('CM2 (tilbage før annoncer)', formatKr(m.cm2)), text('Salg delt med CM2', ratio(m.ads.breakEven), true)]);
+    case 'cm1': return make('CM1 (dækningsbidrag 1)', 'Det, der er tilbage af salget, når varerne er betalt.',
+      used([plus('Salg uden moms, med kendte omkostninger', counted), minus('Varekøb', t.cogs), sum('CM1', m.cm1)]));
+    case 'cm2': return make('CM2 (dækningsbidrag 2)', 'Det, der er tilbage efter varer, fragt, gebyrer og pakning.',
+      used([plus('CM1', m.cm1), minus('Fragt', t.shipping), minus('Gebyrer', t.paymentFee), minus('Emballage og pluk/pak', t.packaging + t.pickPack), sum('CM2', m.cm2)]));
+    case 'cm3': return make('CM3 (dækningsbidrag 3)', 'Det, der er tilbage efter annoncer. Herfra skal de faste udgifter betales.',
+      used([plus('CM2', m.cm2), minus('Annoncer', report.adsTotal), sum('CM3', m.cm3)]));
+    case 'aov': return make('Gennemsnitlig ordreværdi', 'Hvad en ordre i gennemsnit er værd ved salget, før eventuelle refusioner.',
+      [text('Ordrer', String(m.orders)), text('Gennemsnit uden moms', value(m.orderValue), true), text('Gennemsnit med moms', value(m.orderValueGross))]);
+    default: return make('Fortjeneste pr. ordre', 'Periodens resultat efter annoncer, delt ligeligt på ordrerne. Faste udgifter er ikke med.',
+      [text('CM3', formatKr(m.cm3)), text('Ordrer', String(m.orders)), text('Pr. ordre, rundet ned', value(m.profitPerOrder), true)]);
+  }
 }
 
 export function showExplanation(found: Explanation): void {

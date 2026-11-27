@@ -180,6 +180,9 @@ export function sortRows<T>(rows: T[], columns: Column<T>[], sort: Sort, tiebrea
 /** Tabel med sorterbare kolonner, hvor hele rækken er klikbar. Første celle er det rigtige link. */
 export function table<T>(options: {
   name: string;
+  /** "list" bliver til to linjer pr. række på mobil; "wide" forbliver en tabel, der kan rulles. */
+  base?: 'list' | 'wide';
+
   columns: Column<T>[];
   rows: T[];
   sort: Sort;
@@ -187,7 +190,7 @@ export function table<T>(options: {
   onSort: (sort: Sort) => void;
 }): HTMLElement {
   const { columns, sort } = options;
-  return h('table', { class: `list ${options.name}` },
+  return h('table', { class: `${options.base ?? 'list'} ${options.name}` },
     h('thead', {}, h('tr', {}, columns.map((column) => {
       const active = column.key === sort.key;
       return h('th', {

@@ -1146,3 +1146,57 @@ test('tallene tæller kun op første gang efter indlæsning', async ({ page }) =
   // Uden ventetid: tallet står færdigt med det samme.
   expect(await afterFixed(page).textContent()).toBe('5.696,41 kr.');
 });
+
+test('avanceret: valget gemmes, den enkle tilstand er uændret, og nøgletallene passer', async ({ page }) => {
+  await page.goto('./#/?periode=facit');
+  await expect(page.locator('.advanced')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText(/CM1|ROAS|MER\b/);
+  await page.getByRole('button', { name: 'Avanceret', exact: true }).click();
+  const metric = (key: string) => page.locator(`[data-metric="${key}"] dd`).first();
+  await expect(metric('cm1')).toHaveText('543,00 kr.');
+  await expect(metric('cm3')).toHaveText('199,00 kr.');
+  await expect(metric('mer')).toHaveText('5,20');
+  await expect(afterFixed(page)).toHaveText('119,00 kr.');
+  await expect(page.locator('table.channels')).toContainText('1,87');
+  const compare = page.locator('[data-test="compare"]');
+  await compare.getByLabel('Sammenlign med').selectOption('sidsteaar');
+  await expect(compare.locator('tbody tr').first()).toContainText('Ingen data');
+  await page.getByRole('button', { name: 'Forklar CM2' }).click();
+  await expect(page.getByRole('dialog')).toContainText('dækningsbidrag 2');
+  await page.keyboard.press('Escape');
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Regnestykket (CSV)' }).click();
+  expect((await file).suggestedFilename()).toBe('reel-fortjeneste-regnestykke-2026-11-02-2026-11-08.csv');
+  await noHorizontalScroll(page);
+  await page.reload();
+  await expect(page.locator('.advanced')).toBeVisible();
+  await page.getByRole('button', { name: 'Enkel', exact: true }).click();
+  await expect(page.locator('.advanced')).toHaveCount(0);
+});
+
+test('avanceret: tabeller med filtre, kolonnevalg, sortering, kilder og eksport', async ({ page }) => {
+  await page.goto('./#/ordrer');
+  await page.getByRole('button', { name: 'Avanceret', exact: true }).click();
+  const rows = page.locator('table.wide tbody tr');
+  await expect(rows).toHaveCount(69);
+  await expect(page.locator('table.wide tbody .src').first()).toBeVisible();
+  await page.getByLabel('Resultat').selectOption('tab');
+  await expect(rows).toHaveCount(10);
+  await page.getByText('Vælg kolonner').click();
+  await page.getByRole('checkbox', { name: 'Emballage' }).uncheck();
+  await expect(page.locator('table.wide thead th', { hasText: 'Emballage' })).toHaveCount(0);
+  await page.locator('table.wide thead button', { hasText: 'Annoncer' }).click();
+  await expect(page.locator('table.wide thead th[aria-sort="descending"]')).toHaveText('Annoncer');
+  await expect(rows).toHaveCount(10);
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Ordrer (CSV)' }).click();
+  expect((await file).suggestedFilename()).toContain('ordrer');
+  await noHorizontalScroll(page);
+  await menu(page, 'Produkter').click();
+  await expect(page.locator('table.wide thead')).toContainText('Datagrundlag');
+  await page.getByLabel('Produkt', { exact: true }).selectOption('hoodie');
+  await expect(page.locator('table.wide tbody tr').first()).toContainText('Hoodie');
+  await noHorizontalScroll(page);
+  await page.goto('./#/ordre/1056');
+  await expect(settlement(page).locator('.src').first()).toBeVisible();
+});

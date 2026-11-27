@@ -8,7 +8,9 @@ import { explainLink, explainOrder } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
 import { orderWaterfall } from '../model.ts';
 import { isSimulated } from '../scenario.ts';
-import { link, readScenario, setScenario } from '../state.ts';
+import { sourceKind } from '../advanced.ts';
+import { sourceTag } from './advanced.ts';
+import { link, mode, readScenario, setScenario } from '../state.ts';
 import {
   day, dayYear, empty, marginValue, marked, MISSING_LABEL, missingTags, money, result, simTag, tag, tone, type Context,
 } from '../ui.ts';
@@ -44,7 +46,8 @@ export function orderDetail(number: string, context: Context, current: () => Con
   const costs = original.lines.map((line) => {
     const title = `Kostpris, ${line.title}`;
     if (line.unitCost.ore !== null) {
-      return { lineId: line.id, editor: null, element: h('tbody', {}, row(title, minus(line.unitCost.ore * line.quantity), 'part')) };
+      return { lineId: line.id, editor: null, element: h('tbody', {}, row(title,
+        [minus(line.unitCost.ore * line.quantity), mode.read() === 'avanceret' && sourceTag(sourceKind([line.unitCost]))], 'part')) };
     }
     const editor = editableRow({
       id: `cost-${line.id}`, title, action: 'Tilføj kostpris', label: `Tilføj kostpris, ${line.title}`,
@@ -129,8 +132,10 @@ function statementRows(found: OrderResult) {
   const charge = order.shippingCharge;
   const excluded = events[0]!.lines.filter((l) => l.heldOut > 0).map((l) => l.title).join(' og ');
   const cost = (label: Child, ore: Ore | null) => row(label, ore === null ? missingTag() : minus(ore), 'part');
+  const advanced = mode.read() === 'avanceret';
   const known = (label: Child, value: Known) => row(label,
-    value.ore === null ? missingTag() : isEstimate(value) ? [tag('Skøn'), ' ', minus(value.ore)] : minus(value.ore), 'part');
+    [value.ore === null ? missingTag() : isEstimate(value) ? [tag('Skøn'), ' ', minus(value.ore)] : minus(value.ore),
+      advanced && sourceTag(sourceKind([value]))], 'part');
   const returnFreight = events.reduce((a, e) => a + (e.refund?.returnShipping?.ore ?? 0), 0);
 
   const before = [
