@@ -897,3 +897,18 @@ test('indstillinger: en regel udfylder kun det, data mangler, og kan nulstilles'
   await expect(page.getByText('Dine egne omkostningsregler')).toHaveCount(0);
 });
 
+
+test('hver tabsordre forklarer tabet øverst; ordrer med overskud gør ikke', async ({ page }) => {
+  await page.goto('./#/ordre/1056');
+  const why = page.locator('.why');
+  await expect(why).toHaveText(
+    'Hvorfor tab? Refusionen på 450,00 kr. og returfragt (39,00 kr.) vendte en fortjeneste på 271,41 kr. til tab.');
+  await answerOnFirstScreen(page);
+  await page.goto('./#/ordre/1062');
+  await expect(why).toContainText('Ordren er for lille: fragt, pakning og gebyr (61,90 kr.) æder over halvdelen');
+  // Sætningen følger en simulering og forsvinder, når ordren ikke længere giver tab.
+  await editShipping(page, '0');
+  await expect(why).toHaveCount(0);
+  await page.goto('./#/ordre/1042');
+  await expect(why).toHaveCount(0);
+});

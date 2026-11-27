@@ -71,6 +71,8 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 53. Uden annonceudgift påstås ingen effekt; kun grænsen vises. Er bidraget 0 eller negativt, vises ingen grænse. Er salget 0 eller negativt, vises intet nøgletal. Afrundes til to decimaler.
 54. **Menuen** står nederst under ca. 1.080 px, fordi fem menupunkter ikke kan stå på én linje.
 
+55. **Hvorfor tab:** på en ordre med kendt tab sammenlignes tre poster: det refusionerne trak fra resultatet (inkl. returfragt og tilbageført kostpris), annonceudgiften på ordren og ordrens egne omkostninger (fragt, gebyr, emballage, pluk/pak). Den største nævnes (ved lighed i den rækkefølge). Varens kostpris og rabat er ikke selvstændige årsager. Er de egne omkostninger størst, hedder det "for lille ordre". Ordrer med manglende data får ingen årsag.
+
 ## Ændrede 30-dagestal (punkt 48 og 49)
 
 Kun gebyrsatserne og returfragten flytter tal. Salg uden moms, moms, kundebetaling, varekøb, annoncer, faste udgifter og facitugen er uændrede. Tallene er efterregnet uafhængigt af motoren fra de gamle rådata.

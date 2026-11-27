@@ -238,6 +238,7 @@ main p > a.button.primary { color: var(--on-accent); }
 @media (prefers-reduced-motion: reduce) { .sim { animation: none; } }
 
 /* Ordredetalje */
+.why { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--negative); background: var(--negative-soft); border-radius: 0 var(--radius-button) var(--radius-button) 0; font-size: 15px; line-height: 22px; }
 .summary { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; align-items: center; padding: 8px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
 .columns > div > * + * { margin-top: 24px; }

@@ -2,6 +2,7 @@
 import { formatKr, isEstimate, marginTenths, parseKr, sumTotals, type Known, type OrderResult, type Ore } from '@reel/engine';
 import { shipmentOf } from '../../data/carriers.ts';
 import { methodOf } from '../../data/payments.ts';
+import { whyLoss } from '../analysis.ts';
 import { waterfallChart } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import { orderWaterfall } from '../model.ts';
@@ -100,9 +101,11 @@ function verdict(found: OrderResult): HTMLElement {
     ? ['Uden salget, der mangler data, står ordren i ', result(totals.after, true), `. Beløbet er ud af ${paid}${refunded}`]
     : [`af ${paid}${refunded} · margin `, marginValue(marginTenths(totals.after, totals.net))];
 
+  const why = whyLoss(found);
   return h('div', { class: 'answer', 'data-test': 'order-result' },
     h('p', { class: `headline${tone(totals.after, missing.length > 0)}`, 'data-answer': true },
       marked(headline, isSimulated(order) && missing.length === 0)),
+    why && h('p', { class: 'why', 'data-tour': 'hvorfor' }, h('strong', {}, 'Hvorfor tab? '), why),
     h('p', { class: 'muted' }, detail));
 }
 
