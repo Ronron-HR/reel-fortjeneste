@@ -1,0 +1,20 @@
+# "shopify app config link" udfylder client_id og application_url for din egen app.
+client_id = ""
+name = "Reel fortjeneste"
+
+[access_scopes]
+# Færrest mulige: ordrer, refusioner og gebyrer (read_orders) samt varernes kostpris (read_products).
+scopes = "read_orders,read_products"
+
+[webhooks]
+api_version = "2026-10"
+
+  # Handled by: /app/routes/webhooks.app.uninstalled.tsx
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  # Handled by: /app/routes/webhooks.app.scopes_update.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"

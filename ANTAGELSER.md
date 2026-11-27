@@ -43,3 +43,23 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 31. **Kilder** vises kun som "Mangler" eller "Simuleret" (og "Import" i en rigtig butik). Fodnoten forklarer demodata og beregnede tal.
 32. **Pilen** i "39,00 → 59,00 kr." og pilen i periodeknappen er tegnet med CSS, så de ikke vises som emoji på telefoner.
 33. Bjælkens farver er gråtrin mellem tekst- og fladefarven. Grøn bruges fortsat kun til primær handling og fokus.
+
+## Shopify-appen
+
+Shopify-installation er ikke verificeret. Antagelserne bygger på dokumentationen og efterlignede svar.
+
+A1. Butikkens valuta er DKK. Andre valutaer afvises.
+A2. Appen regner med 25 % moms og viser en besked, hvis Shopifys registrerede moms afviger. Er priserne uden moms, lægges ordrens momslinjer til én gang.
+A3. Ordrens dato er `processedAt` i dansk tid. En refusions dato er `createdAt` i dansk tid.
+A4. Kun betalte ordrer (også delvist eller helt refunderede) beregnes. Ubetalte, delvist betalte og redigerede ordrer afvises med en forklaring.
+A5. Stemmer varer, rabat og fragt ikke med Shopifys ordretotal (fx drikkepenge eller told), vises der ingen tal.
+A6. Ordrer med over 40 varelinjer, 10 eller flere refusioner eller over 15 linjer i en refusion afvises i denne version.
+A7. Betalingsgebyr kendes kun, når alle gennemførte betalinger er Shopify Payments med gebyrdata. Ellers "Mangler". Tilbageførte gebyrer ved refusion tælles ikke med.
+A8. Shopify gemmer kun den aktuelle kostpris. Appen gemmer den, første gang ordrelinjen hentes, og ændrer den ikke siden. For en ældre ordre er det altså prisen ved første hentning.
+A9. Det udbetalte refusionsbeløb afgør refusionen. Kostpris tilbageføres kun, når varen er markeret retur eller annulleret med genopfyldning af lager.
+A10. Fragt, emballage og pluk/pak importeres pr. ordrenummer. Tomme felter er "Mangler".
+A11. Uden importerede annoncedata for dagen vises annoncer som "Mangler", og resultatet efter annoncer beregnes ikke. 0 kr. skal importeres som 0.
+A12. Dagens annoncer fordeles kun på betalte ordrer. Testordrer og rigtige ordrer får hver deres fordeling.
+A13. Appen viser én ordre ad gangen. Periodeoversigt og ufordelte annoncer findes kun i demoen i denne version.
+A14. En ny import erstatter tidligere beløb for samme ordre eller samme dag og kilde. En fil med fejl afvises helt.
+A15. Importerede omkostninger bliver i databasen ved afinstallation; kun sessioner slettes.

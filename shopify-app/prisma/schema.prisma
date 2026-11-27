@@ -1,0 +1,64 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+/// Importeret fra CSV. Beløb i øre ekskl. moms.
+model ShippingCost {
+  shop         String
+  orderName    String
+  shippingOre  Int
+  packagingOre Int?
+  pickPackOre  Int?
+
+  @@id([shop, orderName])
+}
+
+/// Importeret fra CSV. Én post pr. dag og kilde.
+model AdSpend {
+  shop    String
+  date    String
+  channel String
+  ore     Int
+
+  @@id([shop, date, channel])
+}
+
+/// Kostprisen, som den var, første gang ordrelinjen blev hentet.
+model CostSnapshot {
+  shop        String
+  lineItemId  String
+  unitCostOre Int
+
+  @@id([shop, lineItemId])
+}
