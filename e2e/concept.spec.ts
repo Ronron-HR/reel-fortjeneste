@@ -67,12 +67,29 @@ test('spørg dine tal: alle otte spørgsmål giver et svar med links, og intet k
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Annoncer');
 });
 
-test('daglig opsummering: dagen kan skiftes, og intet kan sendes', async ({ page }) => {
-  await page.goto('./#/dagsrapport');
-  await expect(page.locator('[data-test="notification"]')).toContainText('247,64 kr. reel fortjeneste');
-  await expect(page.getByRole('button', { name: 'Send til min telefon' })).toBeDisabled();
-  await page.getByLabel('Vis dagen').selectOption('2026-11-16');
-  await expect(page.locator('.mail h2')).toContainText('16. nov. 2026');
+test('daglig opsummering: dagens tal er de samme som i overblikkets graf, og intet kan sendes', async ({ page }) => {
+  for (const [query, from] of [['', '2026-10-24'], ['?periode=7', '2026-11-16'], ['?periode=facit', '2026-11-02']] as const) {
+    await page.goto(`./#/dagsrapport${query}`);
+    await expect(page.getByRole('button', { name: 'Send til min telefon' })).toBeDisabled();
+    // Sidste dag, en dag med fast udgift og den første dag i perioden.
+    for (const date of [await page.getByLabel('Vis dagen').inputValue(), from]) {
+      await page.goto(`./#/dagsrapport${query}${query ? '&' : '?'}dag=${date}`);
+      const fact = async (name: string) => (await page.locator(`[data-test="day-${name}"]`).innerText()).trim();
+      const report = [await fact('sales'), await fact('expenses'), await fact('profit')];
+      await page.getByRole('link', { name: 'Se perioden i overblikket' }).click();
+      const plot = page.locator('.plot');
+      await expect(plot.locator('canvas[data-drawn="true"]').first()).toBeVisible();
+      await plot.focus();
+      const first = Date.parse(from);
+      // Piletasterne går fra sidste dag tilbage til den valgte.
+      const tooltip = page.locator('.chart').getByRole('status');
+      const last = Date.parse(query === '?periode=facit' ? '2026-11-08' : '2026-11-22');
+      const steps = Math.round((last - Math.max(first, Date.parse(date))) / 86_400_000);
+      for (let i = 0; i < steps; i++) await page.keyboard.press('ArrowLeft');
+      const value = async (label: string) => (await tooltip.locator('div', { hasText: label }).first().locator('span').last().innerText()).trim();
+      expect([await value('Salg uden moms'), await value('Udgifter'), await value('Fortjeneste')], `${query} ${date}`).toEqual(report);
+    }
+  }
   await noHorizontalScroll(page);
 });
 

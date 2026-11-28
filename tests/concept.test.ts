@@ -10,7 +10,7 @@ import {
   campaignRows, channelProfit, cohorts, customerStats, daySummary, merSeries, profitEffects, QUESTIONS, replyTo,
   weeklyBuyers, type Facts,
 } from '../demo/src/concept.ts';
-import { datesIn, kpis, previousRange } from '../demo/src/model.ts';
+import { datesIn, graphSeries, kpis, previousRange } from '../demo/src/model.ts';
 
 const data = withRules(buildFullDataset());
 const computed = computeDataset(data);
@@ -220,13 +220,21 @@ describe('rabat og høj kostpris', () => {
 });
 
 describe('daglig opsummering', () => {
-  it('hver dag passer med periodens tal, også uden salg', () => {
-    for (const date of datesIn(DATA_RANGE)) {
-      const found = report({ from: date, to: date });
-      const day = daySummary(found);
-      expect(day.profit).toBe(kpis(found).profit);
-      expect(`${day.headline} ${day.status} ${day.advice.text}`).not.toMatch(/\.\.|undefined|NaN/);
+  it('hver dag er overblikkets graf for samme periode, også uden salg', () => {
+    for (const range of [DATA_RANGE, LAST_7_DAYS, FACIT_RANGE]) {
+      const series = graphSeries(report, range);
+      for (const entry of series) {
+        const found = daySummary(report({ from: entry.date, to: entry.date }), entry);
+        expect([found.sales, found.expenses, found.excluded, found.profit, found.margin])
+          .toEqual([entry.sales, entry.expenses, entry.excluded, entry.profit, entry.margin]);
+        expect(found.sales - found.expenses - found.excluded).toBe(found.profit);
+        expect(`${found.headline} ${found.status} ${found.advice.text}`).not.toMatch(/\.\.|undefined|NaN/);
+      }
+      // Dagene summerer til periodens tal.
+      expect(sum(series.map((d) => d.profit))).toBe(kpis(report(range)).profit);
+      expect(sum(series.map((d) => d.expenses))).toBe(kpis(report(range)).expenses);
     }
-    expect(daySummary(report({ from: '2026-11-15', to: '2026-11-15' })).headline).toContain('Ingen salg');
+    const empty = graphSeries(report, DATA_RANGE).find((d) => d.date === '2026-11-15')!;
+    expect(daySummary(report({ from: empty.date, to: empty.date }), empty).headline).toContain('Ingen salg');
   });
 });

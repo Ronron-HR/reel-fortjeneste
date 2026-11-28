@@ -83,7 +83,7 @@ function draw() {
   document.body.classList.toggle('advanced-mode', mode.read() === 'avanceret');
   for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset['mode'] === mode.read()));
   // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
-  periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter' || section === 'dagsrapport' || section === 'vision'
+  periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter' || section === 'vision'
     ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/';

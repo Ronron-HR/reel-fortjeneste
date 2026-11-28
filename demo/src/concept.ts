@@ -12,7 +12,7 @@ import { channelRoas } from './advanced.ts';
 import {
   breakEvenOrder, CAUSE_LABEL, lossGroups, monthForecast, otherReasons, typicalCostShare,
 } from './analysis.ts';
-import { change, datesIn, incompleteOrders, kpis, lossOrders } from './model.ts';
+import { change, datesIn, incompleteOrders, kpis, lossOrders, type Day } from './model.ts';
 
 const total = <T>(rows: readonly T[], value: (row: T) => number): number => rows.reduce((a, r) => a + value(r), 0);
 const saleNet = (orders: readonly PeriodOrder[]) => total(orders.filter((o) => o.hasSale), (o) => o.result.events[0]!.totals.net);
@@ -429,14 +429,14 @@ export const replyTo = (id: QuestionId, facts: Facts): Reply => REPLIES[id](fact
 
 // ---------- Daglig opsummering ----------
 
-export function daySummary(report: PeriodReport) {
-  const now = kpis(report);
+/** `report` er dagen alene; `day` er samme dags tal fra overblikkets graf, med de faste udgifter fordelt. */
+export function daySummary(report: PeriodReport, day: Day) {
   const orders = report.orders.filter((o) => o.hasSale).length;
   const losses = [...lossOrders(report)].sort((a, b) => a.totals.after - b.totals.after);
   const unknown = incompleteOrders(report).length;
   const worst = losses[0] ?? null;
-  const headline = orders === 0 ? end(`Ingen salg. Reel fortjeneste ${formatKr(now.profit)}`)
-    : `${formatKr(now.profit)} reel fortjeneste af ${formatKr(now.sales)} salg uden moms`;
+  const headline = orders === 0 ? end(`Ingen salg. Reel fortjeneste ${formatKr(day.profit)}`)
+    : `${formatKr(day.profit)} reel fortjeneste af ${formatKr(day.sales)} salg uden moms`;
   const status = [
     orders > 0 && (losses.length ? `${count(losses.length, 'ordre', 'ordrer')} gav tab.` : 'Ingen af de vurderede ordrer gav tab.'),
     unknown > 0 && `${count(unknown, 'ordre mangler', 'ordrer mangler')} omkostninger.`,
@@ -448,5 +448,5 @@ export function daySummary(report: PeriodReport) {
       : adEfficiency(report).verdict === 'under'
         ? { text: 'Annoncerne kostede mere, end salget gav før annoncer. Tjek dem.', path: '/annoncer' }
         : { text: 'Intet at handle på ud fra dagens tal.', path: null };
-  return { ...now, orders, losses: losses.length, unknown, worst, headline, status, advice };
+  return { ...day, orders, losses: losses.length, unknown, worst, headline, status, advice };
 }
