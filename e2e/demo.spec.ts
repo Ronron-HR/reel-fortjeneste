@@ -1182,31 +1182,69 @@ test('avanceret: valget gemmes, den enkle tilstand er uændret, og nøgletallene
   await expect(page.locator('.advanced')).toHaveCount(0);
 });
 
-test('avanceret: tabeller med filtre, kolonnevalg, sortering, kilder og eksport', async ({ page }) => {
+test('tabeller: filtre, kolonner, sortering, kilder og eksport er altid til rådighed, og kolonnevalget huskes', async ({ page }) => {
   await page.goto('./#/ordrer');
-  await page.getByRole('button', { name: 'Avanceret', exact: true }).click();
-  const rows = page.locator('table.wide tbody tr');
-  await expect(rows).toHaveCount(69);
-  await expect(page.locator('table.wide tbody .src').first()).toBeVisible();
+  const tool = (name: 'filtre' | 'kolonner' | 'eksport') => page.locator(`[data-tool="${name}"]`);
+  const standard = ['Ordre', 'Dato', 'Varer', 'Fragtfirma', 'Kunden betalte', 'Fortjeneste', 'Margin'];
+  await expect(page.locator('table.orders thead th')).toHaveText(standard);
+  await expect(page.locator('main .src')).toHaveCount(0);
+  await expect(page.getByLabel('Resultat')).toHaveCount(0);
+
+  await tool('filtre').click();
   await page.getByLabel('Resultat').selectOption('tab');
+  const rows = page.locator('main table tbody tr');
   await expect(rows).toHaveCount(10);
-  await page.getByText('Vælg kolonner').click();
+  await expect(tool('filtre')).toHaveText('Filtre (1)');
+
+  await tool('kolonner').click();
+  await expect(page.getByLabel('Resultat')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Annoncer' }).check();
+  await page.getByRole('checkbox', { name: 'Emballage' }).check();
+  const head = page.locator('table.wide-ordrer thead');
+  await expect(head).toContainText('Emballage');
+  await expect(page.locator('table.wide-ordrer tbody .src').first()).toBeVisible();
   await page.getByRole('checkbox', { name: 'Emballage' }).uncheck();
-  await expect(page.locator('table.wide thead th', { hasText: 'Emballage' })).toHaveCount(0);
-  await page.locator('table.wide thead button', { hasText: 'Annoncer' }).click();
-  await expect(page.locator('table.wide thead th[aria-sort="descending"]')).toHaveText('Annoncer');
+  await expect(head).not.toContainText('Emballage');
+  await head.getByRole('button', { name: 'Annoncer' }).click();
+  await expect(head.locator('th[aria-sort="descending"]')).toHaveText('Annoncer');
   await expect(rows).toHaveCount(10);
+  await expect(page.getByText('Gemmes kun i denne browser i demoen')).toBeVisible();
+  await noHorizontalScroll(page);
+
+  await tool('eksport').click();
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Ordrer (CSV)' }).click();
-  expect((await file).suggestedFilename()).toContain('ordrer');
-  await noHorizontalScroll(page);
+  expect((await file).suggestedFilename()).toBe('reel-fortjeneste-ordrer-2026-10-24-2026-11-22.csv');
+
+  // Valget gælder efter genindlæsning, og "Nulstil kolonner" giver standarden igen.
+  await page.reload();
+  await expect(page.locator('table.wide-ordrer thead')).toContainText('Annoncer');
+  await tool('kolonner').click();
+  await page.getByRole('button', { name: 'Nulstil kolonner' }).click();
+  await expect(page.locator('table.orders thead th')).toHaveText(standard);
+
   await menu(page, 'Produkter').click();
-  await expect(page.locator('table.wide thead')).toContainText('Datagrundlag');
+  await expect(page.locator('table.products thead th')).toHaveText(
+    ['Produkt', 'Solgt', 'Salg uden moms', 'Fortjeneste efter returer', 'Returandel', 'Margin', 'Pr. stk.']);
+  await tool('kolonner').click();
+  await page.getByRole('checkbox', { name: 'Datagrundlag' }).check();
+  await expect(page.locator('table.wide-produkter thead')).toContainText('Datagrundlag');
+  await tool('filtre').click();
   await page.getByLabel('Produkt', { exact: true }).selectOption('hoodie');
-  await expect(page.locator('table.wide tbody tr').first()).toContainText('Hoodie');
+  await expect(page.locator('table.wide-produkter tbody tr').first()).toContainText('Hoodie');
+  await expect(tool('filtre')).toHaveText('Filtre (1)');
+  await tool('eksport').click();
+  const products = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Produkter (CSV)' }).click();
+  expect((await products).suggestedFilename()).toContain('produkter');
   await noHorizontalScroll(page);
+
   await page.goto('./#/ordre/1056');
+  await expect(settlement(page)).toBeVisible();
+  await expect(settlement(page).locator('.src')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Vis kilde ved hvert tal' }).check();
   await expect(settlement(page).locator('.src').first()).toBeVisible();
+  await expect(page).toHaveURL(/kilder=1/);
 });
 
 test('startsiden viser de tre stærkeste skærmbilleder med ærlig status', async ({ page }) => {

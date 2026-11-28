@@ -6,11 +6,11 @@ import { explained, explainOrderStats } from '../explain.ts';
 import { incompleteOrders, lossOrders } from '../model.ts';
 import { filtersFrom, matches, orderSource, ordersCsv } from '../advanced.ts';
 import { methodOf } from '../../data/payments.ts';
-import { carrierFrom, link, mode } from '../state.ts';
-import { exports, filterBar, sourced, sourceTag, wideTable } from './advanced.ts';
+import { carrierFrom, link } from '../state.ts';
+import { activeFilters, chooseTable, exportTool, filterTool, sourced, sourceTag, toolRow } from './tools.ts';
 import {
   answer, carrierSelect, day, empty, invalidPeriod, keepInAddress, marginValue, marked, missingTags, money, plural, rangeText, result,
-  sortFrom, sortRows, table, tag, type Column, type Context, type Sort,
+  sortFrom, sortRows, tag, type Column, type Context, type Sort,
 } from '../ui.ts';
 
 /** Fragtfirmaet findes ud fra ordrens oprindelige fragtpris, også når den er simuleret. */
@@ -50,12 +50,13 @@ const COLUMNS: Column<PeriodOrder>[] = [
   { key: 'margin', label: 'Margin', value: margin, cell: (o) => marked(marginValue(margin(o)), o.simulated) },
 ];
 
-/** Alle poster for ordren med kilde ud for hvert beløb (avanceret). */
+/** De valgfrie poster viser kilden ud for hvert beløb. */
 const cost = (key: 'shipping' | 'paymentFee' | 'packaging' | 'pickPack', label: string): Column<PeriodOrder> => ({
   key, label, value: (o) => o.totals[key],
   cell: (o) => sourced(o.result.order.costs[key].ore === null ? null : o.totals[key], [o.result.order.costs[key]]),
 });
-const WIDE: Column<PeriodOrder>[] = [
+/** Alle kolonner i den rækkefølge, de vises. COLUMNS er standardvalget. */
+const ALL: Column<PeriodOrder>[] = [
   COLUMNS[0]!, COLUMNS[1]!, COLUMNS[2]!, COLUMNS[3]!,
   { key: 'betaling', label: 'Betaling', value: (o) => methodOf(o.result.order), cell: (o) => methodOf(o.result.order) },
   COLUMNS[4]!,
@@ -80,9 +81,9 @@ export function orders(context: Context): Child {
   let search = query.get('q') ?? '';
   let carrier = carrierFrom(query);
   source = new Map(context.source.orders.map((order) => [order.id, order]));
-  const advanced = mode.read() === 'avanceret';
-  const columns = advanced ? WIDE : COLUMNS;
-  let sort = sortFrom(query, columns, NEWEST);
+  let sort = sortFrom(query, ALL, NEWEST);
+  /** Rækkerne, tabellen og eksporten viser lige nu. */
+  let found: PeriodOrder[] = [];
   const summary = h('div', {});
   const results = h('div', {});
   const toolbar = h('div', { class: 'toolbar' });
@@ -132,7 +133,10 @@ export function orders(context: Context): Child {
       ? report.orders.filter((o) => needle !== '' && String(o.result.order.number).includes(needle))
       : filter === 'tab' ? lossOrders(report) : filter === 'mangler' ? incompleteOrders(report) : report.orders;
     const chosen = filtersFrom(query);
-    const found = advanced ? listed.filter((o) => matches(o, chosen)) : listed;
+    found = listed.filter((o) => matches(o, chosen));
+    const active = activeFilters(query);
+    const button = tools.querySelector('[data-tool="filtre"]');
+    if (button) button.textContent = active ? `Filtre (${active})` : 'Filtre';
 
     summary.replaceChildren(headline(found, searching, report));
     if (found.length === 0) {
@@ -146,24 +150,22 @@ export function orders(context: Context): Child {
           : empty('Ingen ordrer i perioden', 'Vælg en anden periode i toppen.'));
       return;
     }
-    const sorted = (by: Sort) => sortRows(found, columns, by, (x, y) => y.result.order.number - x.result.order.number);
-    const href = (o: PeriodOrder) => link(`/ordre/${o.result.order.number}`, query);
-    results.replaceChildren(...[
-      filter && showAll(),
-      advanced && exports([['Ordrer (CSV)', 'ordrer', () => ordersCsv(sorted(sort))]], range),
-      advanced
-        ? wideTable({
-          name: 'ordrer', columns, rows: sorted, sort: () => sort, href,
-          onSort: (next) => { sort = next; keepSort(); },
-        })
-        : table({ name: 'orders', columns, sort, rows: sorted(sort), href, onSort: (next) => { sort = next; update(); } }),
-    ].filter((node): node is HTMLElement => !!node));
+    chosenColumns.draw();
+    results.replaceChildren(...[filter && showAll(), chosenColumns.element].filter((node): node is HTMLElement => !!node));
   }
 
-  /** I den avancerede tabel tegnes kun tabellen om, så filtre og kolonnevalg bliver stående. */
+  const sorted = () => sortRows(found, ALL, sort, (x, y) => y.result.order.number - x.result.order.number);
+  const chosenColumns = chooseTable<PeriodOrder>({
+    name: 'ordrer', list: 'orders', columns: ALL, standard: COLUMNS.map((c) => c.key),
+    rows: sorted, sort: () => sort, href: (o) => link(`/ordre/${o.result.order.number}`, query),
+    onSort: (next) => { sort = next; keepSort(); },
+  });
+
+  /** Kun tabellen tegnes om, så værktøjerne bliver stående. */
   function keepSort() {
     const isDefault = sort.key === NEWEST.key && sort.descending;
     keepInAddress('/ordrer', query, { sortering: isDefault ? '' : sort.key, retning: isDefault || sort.descending ? '' : 'op' });
+    draw();
   }
 
   const showAll = () => h('p', {}, h('button', {
@@ -203,12 +205,18 @@ export function orders(context: Context): Child {
   }
 
   toolbar.append(input, select, carrierSelect(carrier, (next) => { carrier = next; update(); }));
+  const exportRange = period.range ?? FULL_RANGE;
+  const tools = toolRow('ordrer', [
+    filterTool(context, '/ordrer', () => draw()),
+    chosenColumns.tool,
+    exportTool([['Ordrer (CSV)', 'ordrer', () => ordersCsv(sorted())]], exportRange),
+  ], activeFilters(query) ? 'filtre' : '');
   draw();
   return [
     h('h1', {}, 'Ordrer'),
     summary,
     toolbar,
-    advanced && filterBar(context, '/ordrer', () => draw()),
+    tools,
     results,
     h('p', { class: 'muted' }, 'Fortjeneste er efter annoncer og før faste udgifter. Margin er fortjenesten i forhold til salget uden moms.'),
   ];

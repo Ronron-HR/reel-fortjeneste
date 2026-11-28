@@ -2,12 +2,12 @@ import { formatKr, formatTenths, marginTenths, type PeriodReport, type ProductOr
 import { miniBar } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import { explainLink, explainProduct } from '../explain.ts';
-import { carrierFrom, link, mode } from '../state.ts';
+import { carrierFrom, link } from '../state.ts';
 import { returnInsight, returnsByProduct } from '../analysis.ts';
 import { buildReport } from '@reel/engine';
 import { filtersFrom, matches, productCosts, productSource, productsCsv } from '../advanced.ts';
 import { markSimulated } from '../scenario.ts';
-import { exports, filterBar, sourceTag, wideTable } from './advanced.ts';
+import { activeFilters, chooseTable, exportTool, filterTool, sourceTag, toolRow } from './tools.ts';
 import {
   answer, carrierSelect, day, empty, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText, result, sortFrom,
   sortRows, table, tag, type Column, type Context, type Sort,
@@ -37,16 +37,13 @@ export function products(context: Context): Child {
   const { period, query } = context;
   if (!period.range) return [h('h1', {}, 'Produkter'), invalidPeriod()];
   const carrier = carrierFrom(query);
-  const advanced = mode.read() === 'avanceret';
   const all = context.report(period.range, carrier);
   let report = all;
-  if (advanced) {
-    const chosen = filtersFrom(query);
-    const keep = new Set(all.orders.filter((o) => matches(o, chosen)).map((o) => o.result.order.id));
-    if (keep.size < all.orders.length) {
-      const computed = { orders: context.computed.orders.filter((o) => keep.has(o.order.id)), unallocatedAds: new Map() };
-      report = markSimulated(buildReport(computed, period.range, context.data));
-    }
+  const chosen = filtersFrom(query);
+  const keep = new Set(all.orders.filter((o) => matches(o, chosen)).map((o) => o.result.order.id));
+  if (keep.size < all.orders.length) {
+    const computed = { orders: context.computed.orders.filter((o) => keep.has(o.order.id)), unallocatedAds: new Map() };
+    report = markSimulated(buildReport(computed, period.range, context.data));
   }
   const filter = carrierSelect(carrier, (next) => {
     const target = new URLSearchParams(query);
@@ -58,14 +55,19 @@ export function products(context: Context): Child {
     h('h1', {}, 'Produkter'),
     h('div', { class: 'toolbar' }, filter),
     carrier && h('p', { class: 'muted' }, `Kun ordrer sendt med ${carrier}. Fragtfirmaer er demodata.`),
-    advanced && filterBar(context, '/produkter', () => window.dispatchEvent(new HashChangeEvent('hashchange'))),
     report.products.length === 0
-      ? empty('Ingen salg i perioden', 'Vælg en anden periode, et andet fragtfirma eller andre filtre.')
-      : productList(report, query),
+      ? [
+        toolRow('produkter', [filterTool(context, '/produkter', redraw)], activeFilters(query) ? 'filtre' : ''),
+        empty('Ingen salg i perioden', 'Vælg en anden periode, et andet fragtfirma eller andre filtre.'),
+      ]
+      : productList(context, report),
   ];
 }
 
-function productList(report: PeriodReport, query: URLSearchParams): Child {
+/** Filtrene ændrer tallene øverst, så hele siden tegnes om. */
+const redraw = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+
+function productList(context: Context, report: PeriodReport): Child {
   const rows = report.products;
   const sellsMost = [...rows].sort((a, b) => b.units - a.units)[0]!;
   const topRevenue = [...rows].sort((a, b) => b.net - a.net)[0]!;
@@ -107,10 +109,7 @@ function productList(report: PeriodReport, query: URLSearchParams): Child {
       ` · ${sellsMost.title} solgte ${sellsMost.units} stk. · ${rangeText(report)}`]),
     explainLink(earnsMost.title, () => explainProduct(earnsMost)),
     insight && h('p', { class: 'card advice-card', 'data-test': 'return-insight' }, tag('Forslag', 'tag-advice'), ' ', insight),
-    mode.read() === 'avanceret'
-      ? advancedList(report, query, columns, rows)
-      : sortable('products', '/produkter', query, columns, rows, { key: 'fortjeneste', descending: true },
-        (r) => link(`/produkt/${r.productId}`, query), (a, b) => a.title.localeCompare(b.title, 'da')),
+    choosableList(context, report, columns, rows),
     h('p', { class: 'muted' }, 'Margin er fortjeneste i forhold til salg uden moms. Returandel er den del af de solgte varer, der er kommet retur på lager.',
       report.adsUnallocated > 0
         ? ` Annoncer på dage uden salg (${formatKr(report.adsUnallocated)}) hører ikke til et produkt.`
@@ -118,7 +117,9 @@ function productList(report: PeriodReport, query: URLSearchParams): Child {
   ];
 }
 
-function advancedList(report: PeriodReport, query: URLSearchParams, base: Column<ProductRow>[], rows: ProductRow[]): Child {
+/** Værktøjer og tabel. Standardkolonnerne er `base`; kostposter og datagrundlag vælges til. */
+function choosableList(context: Context, report: PeriodReport, base: Column<ProductRow>[], rows: ProductRow[]): Child {
+  const { query } = context;
   const part = (key: 'cogs' | 'pool' | 'ads' | 'heldOut', label: string): Column<ProductRow> =>
     ({ key, label, value: (r) => productCosts(r, report)[key], cell: (r) => money(productCosts(r, report)[key]) });
   const columns: Column<ProductRow>[] = [
@@ -127,16 +128,22 @@ function advancedList(report: PeriodReport, query: URLSearchParams, base: Column
     { key: 'data', label: 'Datagrundlag', value: productSource, cell: (r) => sourceTag(productSource(r)) },
   ];
   let sort = sortFrom(query, columns, { key: 'fortjeneste', descending: true });
+  const chosen = chooseTable<ProductRow>({
+    name: 'produkter', list: 'products', columns, standard: base.map((c) => c.key),
+    sort: () => sort, href: (r) => link(`/produkt/${r.productId}`, query),
+    rows: (by) => sortRows(rows, columns, by, (a, b) => a.title.localeCompare(b.title, 'da')),
+    onSort: (next) => {
+      sort = next;
+      keepInAddress('/produkter', query, { sortering: next.key, retning: next.descending ? '' : 'op' });
+    },
+  });
   return [
-    exports([['Produkter (CSV)', 'produkter', () => productsCsv(report)]], report),
-    wideTable({
-      name: 'produkter', columns, sort: () => sort, href: (r) => link(`/produkt/${r.productId}`, query),
-      rows: (by) => sortRows(rows, columns, by, (a, b) => a.title.localeCompare(b.title, 'da')),
-      onSort: (next) => {
-        sort = next;
-        keepInAddress('/produkter', query, { sortering: next.key, retning: next.descending ? '' : 'op' });
-      },
-    }),
+    toolRow('produkter', [
+      filterTool(context, '/produkter', redraw),
+      chosen.tool,
+      exportTool([['Produkter (CSV)', 'produkter', () => productsCsv(report)]], report),
+    ], activeFilters(query) ? 'filtre' : ''),
+    chosen.element,
   ];
 }
 

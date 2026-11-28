@@ -154,7 +154,7 @@ test('hver ordre: afregningen og fordelingen på varer summerer', async ({ page 
   expect(allocations).toBeGreaterThan(10);
 });
 
-test('ordrer og produkter: listerne stemmer med overblikket, også de brede tabeller', async ({ page }) => {
+test('ordrer og produkter: listerne stemmer med overblikket', async ({ page }) => {
   for (const query of PERIODS) {
     const s = (await statement(page, query))!;
     await open(page, '/ordrer', query);
@@ -172,7 +172,15 @@ test('ordrer og produkter: listerne stemmer med overblikket, også de brede tabe
       expect(sum(await column(products, 'Fortjeneste efter returer')) - s.adsUnallocated, `produkter ${query}`).toBe(s.result);
       expect(sum(await column(products, 'Salg uden moms')), `produktsalg ${query}`).toBe(s.net);
     }
-    await page.getByRole('button', { name: 'Avanceret', exact: true }).click();
+  }
+});
+
+test('ordrer og produkter med alle kolonner: salg minus posterne giver fortjenesten', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('reel-fortjeneste:vis-ordrer', JSON.stringify(['ordre', 'salg', 'kostpris', 'shipping', 'paymentFee', 'packaging', 'pickPack', 'annoncer', 'udenfor', 'fortjeneste']));
+    localStorage.setItem('reel-fortjeneste:vis-produkter', JSON.stringify(['produkt', 'salg', 'cogs', 'pool', 'ads', 'heldOut', 'fortjeneste']));
+  });
+  for (const query of PERIODS) {
     for (const [path, name, minus] of [
       ['/ordrer', 'wide-ordrer', ['Kostpris', 'Fragt', 'Gebyr', 'Emballage', 'Pluk/pak', 'Annoncer', 'Ikke regnet med']],
       ['/produkter', 'wide-produkter', ['Kostpris', 'Fragt, gebyr, pakning', 'Annoncer', 'Ikke regnet med']],
@@ -185,7 +193,6 @@ test('ordrer og produkter: listerne stemmer med overblikket, også de brede tabe
       const profit = await column(table, path === '/ordrer' ? 'Fortjeneste' : 'Fortjeneste efter returer');
       expect(sales.map((v, i) => v - sum(costs.map((c) => c[i]!))), `${name} ${query}`).toEqual(profit);
     }
-    await page.getByRole('button', { name: 'Enkel', exact: true }).click();
   }
 });
 

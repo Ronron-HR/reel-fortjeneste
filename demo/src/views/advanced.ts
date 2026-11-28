@@ -1,22 +1,14 @@
 /** Avanceret tilstand på skærmen. Den lægges oven i den enkle og ændrer intet i den. */
-import { formatKr, formatTenths, marginTenths, type Known, type Ore, type PeriodReport, type Range } from '@reel/engine';
+import { formatKr, formatTenths, marginTenths, type Ore, type PeriodReport, type Range } from '@reel/engine';
 import { CHANNELS } from '../../data/channels.ts';
-import { METHODS } from '../../data/payments.ts';
 import {
-  channelRoas, compareRange, download, filtersFrom, hasData, metrics, ordersCsv, productsCsv, sourceKind, statementCsv,
-  statementRows, type CompareKind, type SourceKind,
+  channelRoas, compareRange, download, hasData, metrics, ordersCsv, productsCsv, statementCsv, statementRows, type CompareKind,
 } from '../advanced.ts';
 import { h } from '../dom.ts';
+import { sourceTag } from './tools.ts';
 import { explained, explainMetric } from '../explain.ts';
 import { change, kpis } from '../model.ts';
-import { hiddenColumns } from '../state.ts';
-import { dataTable, keepInAddress, money, rangeText, table, type Column, type Context, type Sort } from '../ui.ts';
-
-export const sourceTag = (kind: SourceKind | string) => h('small', { class: `src src-${kind.split(' ')[0]}` }, kind);
-
-/** Et beløb med sin kilde under sig. */
-export const sourced = (ore: Ore | null, values: readonly Known[]) =>
-  [ore === null ? '–' : money(ore), sourceTag(sourceKind(values))];
+import { dataTable, keepInAddress, money, rangeText, type Context } from '../ui.ts';
 
 const ratio = (hundredths: number | null) => (hundredths === null ? '–' : formatKr(hundredths).replace(' kr.', ''));
 const kr = (ore: Ore | null) => (ore === null ? '–' : formatKr(ore));
@@ -126,59 +118,5 @@ function comparison(context: Context, report: PeriodReport): HTMLElement {
         }))));
   };
   draw();
-  return holder;
-}
-
-/** Filtre til ordre- og produkttabellen. Valget ligger i adressen. */
-export function filterBar(context: Context, path: string, changed: () => void): HTMLElement {
-  const { query } = context;
-  const now = filtersFrom(query);
-  const products = [...new Map(context.data.orders.flatMap((o) => o.lines).map((l) => [l.productId, l.title]))].sort((a, b) => a[1].localeCompare(b[1], 'da'));
-  const choose = (param: string, label: string, value: string, options: [string, string][]) => {
-    const select = h('select', { 'aria-label': label, onchange: () => { keepInAddress(path, query, { [param]: select.value }); changed(); } },
-      h('option', { value: '' }, `${label}: alle`), options.map(([v, text]) => h('option', { value: v, selected: v === value }, text)));
-    return select;
-  };
-  return h('div', { class: 'toolbar filters', role: 'group', 'aria-label': 'Filtre' },
-    choose('vare', 'Produkt', now.product, products),
-    choose('betaling', 'Betaling', now.method, METHODS.map((m) => [m, m])),
-    choose('resultat', 'Resultat', now.result, [['tab', 'Tab'], ['overskud', 'Overskud']]),
-    choose('data', 'Data', now.data, [['skoen', 'Har skøn'], ['mangler', 'Mangler data']]));
-}
-
-/** Tabel med kolonnevalg. Første kolonne er altid med; skjulte kolonner gemmes i browseren. */
-export function wideTable<T>(options: {
-  name: 'ordrer' | 'produkter';
-  columns: Column<T>[];
-  rows: (sort: Sort) => T[];
-  sort: () => Sort;
-  href: (row: T) => string;
-  onSort: (sort: Sort) => void;
-}): HTMLElement {
-  const holder = h('div', {});
-  const store = hiddenColumns[options.name];
-  const body = h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': `Tabel med ${options.name}` });
-  const draw = () => {
-    const hidden = store.read();
-    const sort = options.sort();
-    body.replaceChildren(table({
-      name: `wide-${options.name}`, base: 'wide', sort, href: options.href, rows: options.rows(sort),
-      columns: options.columns.filter((c, i) => i === 0 || !hidden.includes(c.key)),
-      onSort: (next) => { options.onSort(next); draw(); },
-    }));
-  };
-  const chooser = h('details', { class: 'chooser' }, h('summary', { class: 'button' }, 'Vælg kolonner'),
-    h('div', { class: 'card' }, options.columns.slice(1).map((column) => {
-      const box = h('input', {
-        type: 'checkbox', checked: !store.read().includes(column.key),
-        onchange: () => {
-          store.write(box.checked ? store.read().filter((k) => k !== column.key) : [...store.read(), column.key]);
-          draw();
-        },
-      });
-      return h('label', { class: 'switch' }, box, h('span', {}, column.label));
-    })));
-  draw();
-  holder.append(chooser, body);
   return holder;
 }

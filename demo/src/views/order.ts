@@ -9,8 +9,8 @@ import { h, type Child } from '../dom.ts';
 import { orderWaterfall } from '../model.ts';
 import { isSimulated } from '../scenario.ts';
 import { sourceKind } from '../advanced.ts';
-import { sourceTag } from './advanced.ts';
-import { link, mode, readScenario, setScenario } from '../state.ts';
+import { sourceTag } from './tools.ts';
+import { link, readScenario, setScenario } from '../state.ts';
 import {
   day, dayYear, empty, marginValue, marked, MISSING_LABEL, missingTags, money, result, simTag, tag, tone, type Context,
 } from '../ui.ts';
@@ -32,6 +32,17 @@ export function orderDetail(number: string, context: Context, current: () => Con
   const details = h('div', {});
   const side = h('div', { class: 'side' });
   const changed = () => { draw(); refreshBanner(); };
+  // Kilden ved hvert tal vises på bestilling; valget ligger i adressen.
+  const sources = context.query.get('kilder') === '1';
+  const sourceSwitch = h('label', { class: 'switch source-switch' }, h('input', {
+    type: 'checkbox', checked: sources,
+    onchange: () => {
+      const next = new URLSearchParams(context.query);
+      if (sources) next.delete('kilder');
+      else next.set('kilder', '1');
+      location.hash = `#/ordre/${order.number}${next.size ? `?${next}` : ''}`;
+    },
+  }), h('span', {}, 'Vis kilde ved hvert tal'));
 
   const shipping = editableRow({
     id: 'shipping', title: 'Butikkens fragtomkostning', action: 'Prøv en anden fragtomkostning',
@@ -47,7 +58,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
     const title = `Kostpris, ${line.title}`;
     if (line.unitCost.ore !== null) {
       return { lineId: line.id, editor: null, element: h('tbody', {}, row(title,
-        [minus(line.unitCost.ore * line.quantity), mode.read() === 'avanceret' && sourceTag(sourceKind([line.unitCost]))], 'part')) };
+        [minus(line.unitCost.ore * line.quantity), sources && sourceTag(sourceKind([line.unitCost]))], 'part')) };
     }
     const editor = editableRow({
       id: `cost-${line.id}`, title, action: 'Tilføj kostpris', label: `Tilføj kostpris, ${line.title}`,
@@ -62,7 +73,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
   const typical = typicalCostShare(context.computed.orders);
   function draw() {
     const next = current().computed.orders.find((o) => o.order.id === order.id)!;
-    const rows = statementRows(next);
+    const rows = statementRows(next, sources);
     summary.replaceChildren(verdict(next, typical),
       waterfallChart(orderWaterfall(next), { label: 'Fra kundens betaling til fortjeneste', mini: true }));
     before.replaceChildren(...rows.before);
@@ -86,6 +97,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
     summary,
     h('div', { class: 'columns' },
       h('div', {},
+        sourceSwitch,
         h('table', { class: 'statement', 'aria-label': 'Afregning' },
           before, costs.map((c) => c.element), returns, shipping.element, after),
         details),
@@ -129,7 +141,7 @@ function minus(ore: Ore): HTMLElement {
 const missingTag = () => tag('Mangler', 'tag-missing');
 
 /** De rækker, der tegnes om. Kostpriser og fragt har deres egne afsnit, så indtastningen bevares. */
-function statementRows(found: OrderResult) {
+function statementRows(found: OrderResult, advanced: boolean) {
   const { order, events } = found;
   const totals = sumTotals(events.map((e) => e.totals));
   const sim = isSimulated(order);
@@ -137,7 +149,6 @@ function statementRows(found: OrderResult) {
   const charge = order.shippingCharge;
   const excluded = events[0]!.lines.filter((l) => l.heldOut > 0).map((l) => l.title).join(' og ');
   const cost = (label: Child, ore: Ore | null) => row(label, ore === null ? missingTag() : minus(ore), 'part');
-  const advanced = mode.read() === 'avanceret';
   const known = (label: Child, value: Known) => row(label,
     [value.ore === null ? missingTag() : isEstimate(value) ? [tag('Skøn'), ' ', minus(value.ore)] : minus(value.ore),
       advanced && sourceTag(sourceKind([value]))], 'part');
