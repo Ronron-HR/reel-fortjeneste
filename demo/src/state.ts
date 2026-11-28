@@ -164,9 +164,12 @@ export const checklist = saved<Checklist>('komigang', { closed: false, rules: fa
 
 export const tick = (change: Partial<Checklist>): void => checklist.write({ ...checklist.read(), ...change });
 
-export type Mode = 'enkel' | 'avanceret';
-export const mode = saved<Mode>('tilstand', 'enkel', (v): v is Mode => v === 'enkel' || v === 'avanceret');
-
 const keys = (v: unknown): v is string[] => Array.isArray(v) && v.every((k) => typeof k === 'string');
+/** De nøgletal, overblikket kan vise; de fire første er udgangspunktet. */
+export const KPI_KEYS = ['profit', 'margin', 'sales', 'expenses', 'mer', 'breakeven', 'cm1', 'cm2', 'cm3', 'aov', 'perorder'] as const;
+export type KpiCard = (typeof KPI_KEYS)[number];
+export const DEFAULT_KPIS: readonly KpiCard[] = KPI_KEYS.slice(0, 4);
+export const kpiChoice = saved<string[]>('noegletal', [...DEFAULT_KPIS], keys);
+
 /** De kolonner, brugeren har valgt pr. tabel. Tom liste = standardkolonnerne. */
 export const columnChoice = { ordrer: saved<string[]>('vis-ordrer', [], keys), produkter: saved<string[]>('vis-produkter', [], keys) };

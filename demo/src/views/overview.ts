@@ -1,22 +1,19 @@
 /** Overblik: hvor meget tjente jeg, hvor stor er profitmarginen, og går det op eller ned. */
-import { adEfficiency, feeComparison, formatKr, formatTenths, isEstimate, type PeriodReport, type Range } from '@reel/engine';
+import { adEfficiency, feeComparison, formatKr, isEstimate, type PeriodReport, type Range } from '@reel/engine';
 import { methodOf } from '../../data/payments.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { breakEvenOrder, monthForecast, monthToDate, warnings } from '../analysis.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
-import { dailyChart, sparkline, waterfallChart, type ChartMode } from '../charts.ts';
-import {
-  explainAds, explained, explainFees, explainForecast, explainKpi, explainLink, explainMinimum, explainQuality, type KpiKey,
-} from '../explain.ts';
+import { dailyChart, waterfallChart, type ChartMode } from '../charts.ts';
+import { explainAds, explained, explainFees, explainForecast, explainLink, explainMinimum, explainQuality } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
-import {
-  change, feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange, type Day,
-} from '../model.ts';
-import { goal, link, mode as viewMode, readRules, warningRules } from '../state.ts';
-import { advancedDetails, advancedMetrics } from './advanced.ts';
+import { feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange } from '../model.ts';
+import { goal, link, readRules, warningRules } from '../state.ts';
+import { comparison, overviewExport, sourcedStatement } from './details.ts';
+import { keyFigures } from './kpis.ts';
 import { checklistCard } from './checklist.ts';
 import {
-  bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, localNote, marginValue, marked, money, plural, rangeText,
+  day, empty, icon, invalidPeriod, keepInAddress, localNote, marginValue, marked, money, plural, rangeText,
   result, simTag, tag, type Context,
 } from '../ui.ts';
 
@@ -51,8 +48,7 @@ function figures(context: Context, range: Range): Child {
   const days = graphSeries(context.report, range);
   const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
   return [
-    cards(context, report, days),
-    viewMode.read() === 'avanceret' && advancedMetrics(report),
+    keyFigures(context, report, days),
     h('div', { class: 'start-row' }, checklistCard(() => document.querySelector<HTMLElement>('main h1')?.focus()), goalCard(context)),
     attention(report, query),
     dailyChart({
@@ -66,55 +62,13 @@ function figures(context: Context, range: Range): Child {
     h('div', { class: 'insight-block' },
       h('p', { class: 'swipe-hint muted', 'aria-hidden': 'true' }, 'Indsigter · skub til siden'),
       h('div', { class: 'insights carousel', role: 'region', 'aria-label': 'Indsigter', tabindex: '0' },
-        minimumCard(report), adsCard(report), feeCard(report), dataCard(report))),
-    viewMode.read() === 'avanceret' && advancedDetails(context, report),
-    fullStatement(report, query.get('regnestykke') === '1'),
+        minimumCard(report), adsCard(report, query), feeCard(report), dataCard(report))),
+    h('section', { class: 'statements', 'aria-label': 'Regnestykke, kilder, sammenligning og eksport' },
+      overviewExport(report),
+      fullStatement(report, query.get('regnestykke') === '1'),
+      sourcedStatement(report, query.get('kilder') === '1'),
+      comparison(context, report)),
   ];
-}
-
-/** Fire nøgletal med ændring mod forrige periode og udviklingen dag for dag. */
-function cards(context: Context, report: PeriodReport, days: Day[]): Child {
-  const now = kpis(report);
-  // Regneeksemplet sammenlignes ikke med noget; det skal kunne efterregnes for sig.
-  const compare = context.period.key !== 'facit';
-  const previous = compare ? previousRange(report, FULL_RANGE.from) : null;
-  const before = previous && kpis(context.report(previous));
-  const sim = report.simulated;
-  const missing = report.coverage.missing;
-
-  const keys: Record<string, KpiKey> = { 'after-fixed': 'profit', margin: 'margin', sales: 'sales', expenses: 'expenses' };
-  const card = (name: string, label: string, value: Child, badge: Child, trend: Child, note?: Child, primary = false, extra?: Child) =>
-    h('div', { class: primary ? 'card kpi primary' : 'card kpi' },
-      h('dt', {}, label),
-      h('dd', { class: 'value', 'data-test': name }, explained(value, label, () => explainKpi(keys[name]!, report))),
-      compare && h('dd', { class: 'change' }, badge),
-      h('dd', { class: 'trend' }, trend),
-      note && h('dd', { class: 'note' }, note),
-      extra);
-
-  return h('section', { 'aria-label': 'Nøgletal' },
-    h('dl', { class: 'cards', 'data-answer': true },
-      card('after-fixed', 'Reel fortjeneste', marked(bigMoney(now.profit, false), sim),
-        changeBadge(before ? change(now.profit, before.profit) : null, { goodWhenUp: true }),
-        sparkline(days.map((d) => d.profit), 'profit'),
-        report.incomplete && (missing > 0 && report.ordersMissingOther === 0
-          ? `Ufuldstændigt: ${plural(missing, 'linje', 'linjer')} uden kostpris`
-          : `Ufuldstændigt: data mangler på ${plural(incompleteOrders(report).length, 'ordre', 'ordrer')}`),
-        true,
-        report.estimatedCosts > 0 && h('dd', { class: 'note', 'data-test': 'estimated' },
-          `Skøn i udgifterne: ${formatKr(report.estimatedCosts)}`)),
-      card('margin', 'Profitmargin', marked(marginValue(now.margin), sim),
-        changeBadge(before && now.margin !== null && before.margin !== null ? now.margin - before.margin : null,
-          { goodWhenUp: true, points: true }),
-        sparkline(days.map((d) => d.margin).filter((m) => m !== null), 'profit', { floor: -500 }),
-        marked(`${formatTenths(report.margin)} før faste udgifter`, sim)),
-      card('sales', 'Salg uden moms', bigMoney(now.sales),
-        changeBadge(before ? change(now.sales, before.sales) : null, { goodWhenUp: true }),
-        sparkline(days.map((d) => d.sales), 'sales'), 'Efter rabat og refusion'),
-      card('expenses', 'Udgifter i alt', marked(bigMoney(now.expenses), sim),
-        changeBadge(before ? change(now.expenses, before.expenses) : null, { goodWhenUp: false }),
-        sparkline(days.map((d) => d.expenses), 'cost'), 'Med annoncer og faste udgifter')),
-    report.orders.length === 0 && h('p', { class: 'muted' }, 'Ingen ordrer i perioden. Udgifterne tæller stadig.'));
 }
 
 /** Momsen står kun her, ikke i vandfaldet. Refusioner nævnes kun, når der er nogen. */
@@ -172,7 +126,7 @@ export function minimumCard(report: PeriodReport): Child {
 }
 
 /** Annoncekortet: MER (salg uden moms pr. annoncekrone) mod den grænse, hvor annoncerne koster mere end bidraget. */
-function adsCard(report: PeriodReport): Child {
+function adsCard(report: PeriodReport, query: URLSearchParams): Child {
   const ads = adEfficiency(report);
   const verdict = {
     over: 'I perioden ligger du over grænsen.',
@@ -187,7 +141,8 @@ function adsCard(report: PeriodReport): Child {
     h('p', { class: 'muted' }, 'Alt salg tæller med. Før faste udgifter.',
       ads.breakEven !== null && report.totals.heldOut > 0 &&
         ` Grænsen er sat højt, fordi ${formatKr(report.totals.heldOut)} salg mangler omkostninger.`),
-    explainLink('annoncer', () => explainAds(report)));
+    explainLink('annoncer', () => explainAds(report)),
+    h('a', { class: 'more-link', href: link('/annoncer', query) }, 'Se annoncerne pr. kanal'));
 }
 
 /** Én sætning om forskellen i gebyr. Vises kun, når perioden har skønnede gebyrer. */

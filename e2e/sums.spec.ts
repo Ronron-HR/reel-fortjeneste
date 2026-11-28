@@ -69,7 +69,9 @@ async function statement(page: Page, query: string) {
   return { net, before, result, profit, heldOut: 0 - heldOut, ads: 0 - ads, adsUnallocated: 0 - value('Annoncer på dage'), paid: value('Kunden betalte') };
 }
 
-test('overblik: nøgletal, regnestykke, datagrundlag og avancerede tal', async ({ page }) => {
+test('overblik: nøgletal, regnestykke, datagrundlag, kilder og valgfrie nøgletal', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('reel-fortjeneste:noegletal',
+    JSON.stringify(['profit', 'margin', 'sales', 'expenses', 'cm2', 'cm3'])));
   for (const query of PERIODS) {
     const s = (await statement(page, query))!;
     const kpi = async (name: string) => ore(await text(page.locator(`[data-test="${name}"]`)));
@@ -83,18 +85,16 @@ test('overblik: nøgletal, regnestykke, datagrundlag og avancerede tal', async (
       expect(sum(parts), `datagrundlag ${query}`).toBe(Number(stated));
     }
 
-    await page.getByRole('button', { name: 'Avanceret', exact: true }).click();
+    await open(page, '/', query, 'kilder=1');
     const sources = await cells(page.locator('table.sources'));
     const amounts = sources.map((row) => ore(row[1]!));
     const sales = sources.findIndex((row) => row[0] === 'Salg uden moms');
     expect(sum(amounts.slice(0, sales)), `kilder moms ${query}`).toBe(amounts[sales]);
     expect(sum(amounts.slice(sales, -1)), `kilder fortjeneste ${query}`).toBe(amounts.at(-1));
     expect(amounts.at(-1)).toBe(s.profit);
-    expect(sum(await column(page.locator('table.channels'), 'Annoncer')), `kanaler ${query}`).toBe(s.ads);
-    const metric = async (key: string) => ore(await text(page.locator(`[data-metric="${key}"] dd`).first()));
+    const metric = async (key: string) => ore(await text(page.locator(`[data-metric="${key}"] dd.value`)));
     expect(await metric('cm2'), query).toBe(s.before);
     expect(await metric('cm3'), query).toBe(s.before - s.ads);
-    await page.getByRole('button', { name: 'Enkel', exact: true }).click();
   }
 });
 

@@ -24,7 +24,7 @@ export const VISION: { title: string; lead: string; items: Item[] }[] = [
       { title: 'Fortjeneste pr. produkt', stage: 'Bygget', text: 'Efter annoncer, med returandel.', path: '/produkter' },
       { title: 'Mål, prognose og advarsler', stage: 'Bygget', text: 'Gemmes kun i denne browser i demoen.', path: '/indstillinger?sektion=maal' },
       { title: 'Ugerapport som forhåndsvisning', stage: 'Bygget', text: 'Siden viser rapporten. Der sendes ingen mail.', path: '/rapporter' },
-      { title: 'Egne omkostningsregler, avanceret visning og CSV', stage: 'Bygget', text: 'Satser for gebyr, fragt og pakning, flere nøgletal og eksport.', path: '/indstillinger?sektion=regler' },
+      { title: 'Egne regler, valgfrie nøgletal og CSV', stage: 'Bygget', text: 'Satser for gebyr, fragt og pakning, nøgletal og kolonner efter eget valg, og eksport.', path: '/indstillinger?sektion=regler' },
     ],
   },
   {

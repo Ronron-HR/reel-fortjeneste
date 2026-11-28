@@ -1,6 +1,7 @@
 /** Rundturens otte trin. Ordren i trin fire findes i data: den med det største kendte tab. */
 import { formatKr, lowestOrders, type PeriodReport } from '@reel/engine';
 import { CAUSE_LABEL, lossGroups, whyLoss } from './analysis.ts';
+import { DEFAULT_KPIS, kpiChoice } from './state.ts';
 import type { TourStep } from './tour.ts';
 
 export function tourSteps(report: PeriodReport): TourStep[] {
@@ -9,10 +10,15 @@ export function tourSteps(report: PeriodReport): TourStep[] {
   const path = `/ordre/${number}`;
   const found = lossGroups(report);
   const largest = found.groups[0]!;
+  // Har brugeren valgt sine egne nøgletal, vises de samlet i stedet for de to første.
+  const own = !kpiChoice.read().join().startsWith(DEFAULT_KPIS.slice(0, 2).join());
   return [
-    {
+    own ? {
+      path: '/', target: '[data-tour="noegletal"]', title: 'Dine nøgletal',
+      text: 'Her står de nøgletal, du har valgt. "Tilpas nøgletal" tilføjer, fjerner og flytter kort.',
+    } : {
       path: '/', target: '.kpi:nth-of-type(-n+2)', title: 'Reel fortjeneste og margin',
-      text: 'De vigtigste nøgletal først: hvad du har tilbage, hvor stor en del af salget det er, og om det går op eller ned.',
+      text: 'De vigtigste nøgletal først: hvad du har tilbage, hvor stor en del af salget det er, og om det går op eller ned. Med "Tilpas nøgletal" vælger du selv.',
     },
     {
       path: '/', target: '[data-tour="fald"]', title: 'Fra salg til fortjeneste',

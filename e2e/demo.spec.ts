@@ -1155,31 +1155,92 @@ test('tallene tæller kun op første gang efter indlæsning', async ({ page }) =
   expect(await afterFixed(page).textContent()).toBe('5.696,41 kr.');
 });
 
-test('avanceret: valget gemmes, den enkle tilstand er uændret, og nøgletallene passer', async ({ page }) => {
+const STANDARD_KPIS = ['Reel fortjeneste', 'Profitmargin', 'Salg uden moms', 'Udgifter i alt'];
+const EXTRA_KPIS = ['Salg pr. annoncekrone (MER)', 'Grænse for annoncer (break-even)', 'Efter varekøb (CM1)',
+  'Efter fragt, gebyrer og pakning (CM2)', 'Efter annoncer (CM3)', 'Gennemsnitlig ordre', 'Fortjeneste pr. ordre'];
+
+test('tilpas nøgletal: tilføj, flyt, fjern og nulstil med tryk og tastatur; valget huskes efter genindlæsning', async ({ page, isMobile }) => {
+  // Et gammelt gemt valg fra de to tidligere tilstande må ikke betyde noget.
+  await page.addInitScript(() => localStorage.setItem('reel-fortjeneste:tilstand', JSON.stringify('avanceret')));
   await page.goto('./#/?periode=facit');
-  await expect(page.locator('.advanced')).toHaveCount(0);
-  await expect(page.locator('main')).not.toContainText(/CM1|ROAS|MER\b/);
-  await page.getByRole('button', { name: 'Avanceret', exact: true }).click();
-  const metric = (key: string) => page.locator(`[data-metric="${key}"] dd`).first();
-  await expect(metric('cm1')).toHaveText('543,00 kr.');
-  await expect(metric('cm3')).toHaveText('199,00 kr.');
-  await expect(metric('mer')).toHaveText('5,20');
+  const labels = page.locator('.kpi dt');
+  await expect(labels).toHaveText(STANDARD_KPIS);
+  await expect(page.getByRole('button', { name: /^(Enkel|Avanceret)$/ })).toHaveCount(0);
+  expect(await page.locator('main').innerText()).not.toMatch(/CM1|ROAS|MER\b/);
+  const customise = page.getByRole('button', { name: 'Tilpas nøgletal' });
+  const panel = page.getByRole('region', { name: 'Tilpas nøgletal' });
+  const button = (name: string) => panel.getByRole('button', { name, exact: true });
+  const press = async (name: string) => (isMobile ? button(name).tap() : button(name).click());
+
+  await expect(panel).toHaveCount(0);
+  await customise.click();
+  await expect(panel.locator('.local-note')).toHaveText('Gemmes kun i denne browser i demoen');
+  for (const name of EXTRA_KPIS) await press(`Tilføj ${name}`);
+  await expect(labels).toHaveText([...STANDARD_KPIS, ...EXTRA_KPIS]);
+  const value = (key: string) => page.locator(`[data-metric="${key}"] dd.value`);
+  for (const [key, shown] of [['mer', '5,20'], ['breakeven', '2,23'], ['cm1', '543,00 kr.'], ['cm2', '349,00 kr.'],
+    ['cm3', '199,00 kr.'], ['aov', '260,00 kr.'], ['perorder', '66,33 kr.'], ['after-fixed', '']] as const) {
+    if (shown) await expect(value(key)).toHaveText(shown);
+  }
   await expect(afterFixed(page)).toHaveText('119,00 kr.');
-  await expect(page.locator('table.channels')).toContainText('1,87');
+  // Hvert kort har "Forklar tallet".
+  await expect(page.locator('.kpi .how button', { hasText: 'Forklar tallet' })).toHaveCount(11);
+  await page.locator('[data-metric="cm2"] .how button').click();
+  await expect(page.getByRole('dialog')).toContainText('dækningsbidrag 2');
+  await page.keyboard.press('Escape');
+  await noHorizontalScroll(page);
+
+  // Tastatur: fokus bliver på knappen, så man kan fortsætte.
+  await button('Flyt Salg uden moms op').focus();
+  await page.keyboard.press('Enter');
+  await expect(labels.nth(1)).toHaveText('Salg uden moms');
+  await expect(button('Flyt Salg uden moms op')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(labels.first()).toHaveText('Salg uden moms');
+  await expect(button('Flyt Salg uden moms ned')).toBeFocused();
+  // Tryk: flyt ned og fjern.
+  await press('Flyt Salg uden moms ned');
+  await press('Fjern Udgifter i alt');
+  const chosen = ['Reel fortjeneste', 'Salg uden moms', 'Profitmargin', ...EXTRA_KPIS];
+  await expect(labels).toHaveText(chosen);
+  await expect(button('Tilføj Udgifter i alt')).toBeVisible();
+
+  await page.reload();
+  await expect(labels).toHaveText(chosen);
+  await expect(panel).toHaveCount(0);
+
+  await customise.click();
+  await press('Nulstil');
+  await expect(labels).toHaveText(STANDARD_KPIS);
+  await page.reload();
+  await expect(labels).toHaveText(STANDARD_KPIS);
+
+  // Uden kort er der en forklaring og en vej tilbage.
+  await customise.click();
+  for (const name of STANDARD_KPIS) await press(`Fjern ${name}`);
+  await expect(page.getByText('Ingen nøgletal valgt')).toBeVisible();
+  await page.locator('.key-figures .state').getByRole('button', { name: 'Nulstil' }).click();
+  await expect(labels).toHaveText(STANDARD_KPIS);
+});
+
+test('sammenligning, kilder, annoncer pr. kanal og eksport af regnestykket kan nås fra overblikket', async ({ page }) => {
+  await page.goto('./#/?periode=facit');
+  await details(page, 'Sammenlign perioder').click();
   const compare = page.locator('[data-test="compare"]');
   await compare.getByLabel('Sammenlign med').selectOption('sidsteaar');
   await expect(compare.locator('tbody tr').first()).toContainText('Ingen data');
-  await page.getByRole('button', { name: 'Forklar CM2' }).click();
-  await expect(page.getByRole('dialog')).toContainText('dækningsbidrag 2');
-  await page.keyboard.press('Escape');
+  await compare.getByLabel('Sammenlign med').selectOption('valg');
+  await expect(compare.getByLabel('Fra')).toBeVisible();
+  await expect(compare.locator('tbody tr').first()).not.toContainText('Ingen data');
+  await details(page, 'Regnestykket med kilder').click();
+  await expect(page.locator('table.sources tbody .src').first()).toBeVisible();
+  await page.locator('[data-tool="eksport"]').click();
   const file = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Regnestykket (CSV)' }).click();
   expect((await file).suggestedFilename()).toBe('reel-fortjeneste-regnestykke-2026-11-02-2026-11-08.csv');
   await noHorizontalScroll(page);
-  await page.reload();
-  await expect(page.locator('.advanced')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Enkel', exact: true }).click();
-  await expect(page.locator('.advanced')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Se annoncerne pr. kanal' }).click();
+  await expect(page.locator('[data-channel="Meta"]')).toContainText('1,87');
 });
 
 test('tabeller: filtre, kolonner, sortering, kilder og eksport er altid til rådighed, og kolonnevalget huskes', async ({ page }) => {
@@ -1262,7 +1323,7 @@ test('startsiden viser de tre stærkeste skærmbilleder med ærlig status', asyn
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tab-analyse');
 });
 
-test('den enkle tilstand viser ingen fagudtryk uden forklaring', async ({ page }) => {
+test('uden tilvalg vises ingen fagudtryk uden forklaring', async ({ page }) => {
   const jargon = /\b(MER|ROAS|CM[123]|AOV|COGS|break-even)\b/i;
   for (const hash of ['', '#/', '#/?periode=facit', '#/ordrer', '#/ordre/1056', '#/produkter', '#/produkt/hoodie', '#/tab', '#/rapporter', '#/indstillinger', '#/forbindelser']) {
     await page.goto(`./${hash}`);

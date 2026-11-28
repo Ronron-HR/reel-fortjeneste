@@ -8,7 +8,7 @@ import { byCarrier } from './model.ts';
 import { countUp } from './count.ts';
 import { conceptTabs, drawMenus, sectionOf } from './nav.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
-import { clearScenarios, mode, periodFrom, readRules, readScenario, saveRules, tick, type Mode } from './state.ts';
+import { clearScenarios, periodFrom, readRules, readScenario, saveRules, tick } from './state.ts';
 import { openSearch } from './search.ts';
 import { endTour, startTour } from './tour.ts';
 import { tourSteps } from './tourSteps.ts';
@@ -29,7 +29,6 @@ import { start } from './views/start.ts';
 import { vision } from './views/vision.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
-const modeButtons = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
 const periodSlot = document.querySelector<HTMLElement>('#period')!;
 const banner = document.querySelector<HTMLElement>('#simulation')!;
 
@@ -80,8 +79,6 @@ function draw() {
   if (section === 'tab') tick({ tab: true });
   if (section === 'indstillinger' && query.get('sektion') === 'regler') tick({ rules: true });
   drawMenus(sectionOf(section), query, find);
-  document.body.classList.toggle('advanced-mode', mode.read() === 'avanceret');
-  for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset['mode'] === mode.read()));
   // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
   periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter' || section === 'vision'
     ? [] : [periodPicker(path, context.period, query)]));
@@ -196,13 +193,6 @@ document.addEventListener('keydown', (event) => {
 
 // Vandfaldet skifter retning mellem mobil og bred skærm.
 window.matchMedia('(max-width: 640px)').addEventListener('change', () => render());
-
-for (const button of modeButtons) {
-  button.addEventListener('click', () => {
-    mode.write(button.dataset['mode'] as Mode);
-    render();
-  });
-}
 
 let lastPath = '';
 window.addEventListener('hashchange', () => {

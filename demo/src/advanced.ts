@@ -1,4 +1,4 @@
-/** Avanceret tilstand: ekstra nøgletal, sammenligning, filtre og eksport. Rene funktioner. */
+/** Ekstra nøgletal, sammenligning, filtre og eksport. Rene funktioner. */
 import {
   adEfficiency, COST_KEYS, isEstimate, isIsoDate, type Dataset, type Known, type Ore, type PeriodOrder, type PeriodReport,
   type ProductRow, type Range,

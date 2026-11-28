@@ -3,13 +3,14 @@ import { DATA_RANGE } from '../data/periods.ts';
 import { breakEvenOrder, monthForecast, monthToDate } from './analysis.ts';
 import { h } from './dom.ts';
 import {
-  explainAds, explainFees, explainForecast, explainKpi, explainMinimum, explainQuality, showExplanation, type Explanation,
+  explainAds, explainFees, explainForecast, explainKpi, explainMetric, explainMinimum, explainQuality, showExplanation, type Explanation,
 } from './explain.ts';
 import { icon, type IconName } from './icons.ts';
 import { feesByMethod } from './model.ts';
 import { CONCEPT, MAIN, MORE, VISION } from './nav.ts';
 import { goal } from './state.ts';
 import { day, type Context } from './ui.ts';
+import { KPI_NAMES } from './views/kpis.ts';
 
 export interface Hit {
   group: 'Sider' | 'Koncept' | 'Nøgletal' | 'Produkter' | 'Ordrer';
@@ -42,6 +43,11 @@ export function searchIndex(context: Context): Hit[] {
     figure('Hvad annoncerne giver', 'mer roas annoncekrone', () => explainAds(report)),
     figure('Gebyr pr. betalingsmetode', 'mobilepay kort klarna', () => explainFees(feesByMethod(report))),
     figure('Datagrundlag', 'skøn mangler faktisk', () => explainQuality(report)),
+    ...(['mer', 'breakeven', 'cm1', 'cm2', 'cm3', 'aov', 'perorder'] as const).map((key) => {
+      const { label, term } = KPI_NAMES[key];
+      return figure(term ? `${label} (${term})` : label, '', () => explainMetric(key, report));
+    }),
+    { group: 'Nøgletal', label: 'Tilpas nøgletal', words: 'vælg kort overblik tilføj fjern flyt', icon: 'settings', run: go('/?tilpas=1') } satisfies Hit,
     figure('Månedsmål og prognose', 'mål november', () => explainForecast(monthForecast(context.report(monthToDate(DATA_RANGE.to))), goal.read())),
     ...report.products.map((p): Hit => ({ group: 'Produkter', label: p.title, icon: 'products', run: go(`/produkt/${p.productId}`) })),
     ...[...context.computed.orders].reverse().map((o): Hit => ({

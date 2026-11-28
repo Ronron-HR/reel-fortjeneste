@@ -122,7 +122,8 @@ table, .facts { box-shadow: var(--shadow); }
 .headline { font-size: 30px; line-height: 40px; font-weight: 600; letter-spacing: -0.02em; }
 
 /* Nøgletal */
-.cards { display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; gap: 16px; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.cards.standard { grid-template-columns: 1.35fr 1fr 1fr 1fr; }
 .kpi { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; row-gap: 6px; min-width: 0; }
 .kpi.primary { border-top: 3px solid var(--accent); padding-top: 14px; box-shadow: 0 4px 12px rgb(16 24 40 / 8%); }
 .kpi dt { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
@@ -133,6 +134,22 @@ table, .facts { box-shadow: var(--shadow); }
 .kpi .value .tag, .stat .tag { font-size: 11px; letter-spacing: 0; vertical-align: middle; }
 .kpi .note { font-size: 12px; color: var(--text-secondary); line-height: 16px; }
 .kpi .trend { align-self: end; min-height: 40px; }
+.kpi dt small { display: inline; font-size: 11px; }
+/* Linket under tallet siger "Forklar tallet"; ikonet ved tallet er derfor ikke nødvendigt. */
+.kpi .value .explain .icon { display: none; }
+.kpi .how { align-self: end; }
+.kpi .how .explain-link { min-height: 24px; font-size: 12px; }
+.key-figures > * + * { margin-top: 8px; }
+.key-figures > .hidden-text { margin: 0; }
+.customiser { display: grid; gap: 12px; }
+.customiser h2 { margin: 0 0 4px; }
+.customiser-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
+.customiser ol, .customiser ul { list-style: none; padding: 0; }
+.customiser li { display: flex; align-items: center; gap: 8px; min-height: 52px; border-top: 1px solid var(--line); }
+.kpi-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; }
+.kpi-name small { display: inline; font-size: 12px; }
+.icon-button:disabled { opacity: 0.35; cursor: not-allowed; }
+.statements > * + * { margin-top: 12px; }
 .canvas { position: relative; min-width: 0; }
 /* Et lærred har 300 px som udgangspunkt og må ikke skubbe siden bredere, før diagrammet er tegnet. */
 .canvas canvas { max-width: 100%; }
@@ -462,12 +479,7 @@ tr.editable td { vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) { .bone { animation: none; } }
 .state h1 { margin: 0; }
 
-/* Avanceret tilstand */
-.bar-sub .mode button { min-height: 28px; font-size: 12px; padding: 0 10px; }
-.on-start .mode { display: none; }
-.advanced > * + * { margin-top: 16px; }
-.advanced h2 { margin: 0; }
-.advanced h3 { margin: 0 0 8px; font-size: 14px; }
+/* Brede tabeller og eksport */
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .metrics .stat { justify-content: flex-start; gap: 4px; }
 .metrics .stat dd { font-size: 22px; line-height: 30px; }
@@ -655,7 +667,8 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
   .insights { grid-template-columns: minmax(0, 1fr); }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .channel-cards, .two, .day-grid, .roadmap { grid-template-columns: minmax(0, 1fr); }
-  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards, .cards.standard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .customiser-lists { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Menuen står nederst, når fem punkter og værktøjerne ikke kan stå på én linje. */
@@ -749,11 +762,13 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
   table.cardable.sources td::before { content: none; }
   .tour-card { left: 8px; right: 8px; width: auto; bottom: calc(var(--bottom-menu) + env(safe-area-inset-bottom) + 8px); padding: 12px; font-size: 14px; }
   .cards { gap: 8px; }
-  .kpi { padding: 12px; }
-  .kpi.primary { padding-top: 10px; }
+  .kpi { padding: 8px 12px; row-gap: 2px; }
+  .kpi .how .explain-link { min-height: 24px; }
+  .kpi .note { font-size: 11px; line-height: 14px; }
+  .kpi.primary { padding-top: 6px; }
   .kpi .value, .kpi.primary .value { font-size: 24px; line-height: 30px; }
-  .canvas.spark { height: 32px; }
-  .kpi .trend { min-height: 32px; }
+  .canvas.spark { height: 24px; }
+  .kpi .trend { min-height: 24px; }
   .canvas.daily { height: 240px; }
   .canvas.daily-margin { height: 160px; }
   .canvas.daily-sales { height: 104px; }
