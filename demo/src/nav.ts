@@ -25,6 +25,7 @@ export const CONCEPT: Page[] = [
   { path: '/annoncer', label: 'Annoncer', icon: 'campaigns' },
   { path: '/kunder', label: 'Kunder', icon: 'customers' },
   { path: '/spoerg', label: 'Spørg dine tal', icon: 'ask' },
+  { path: '/dagsrapport', label: 'Daglig opsummering', icon: 'phone' },
 ];
 const BOTTOM = 4;
 

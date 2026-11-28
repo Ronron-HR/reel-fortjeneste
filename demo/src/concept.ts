@@ -440,12 +440,12 @@ export function daySummary(report: PeriodReport) {
     orders > 0 && (losses.length ? `${count(losses.length, 'ordre', 'ordrer')} gav tab.` : 'Ingen af de vurderede ordrer gav tab.'),
     unknown > 0 && `${count(unknown, 'ordre mangler', 'ordrer mangler')} omkostninger.`,
   ].filter(Boolean).join(' ');
-  const advice: { text: string; path: string } = worst
+  const advice: { text: string; path: string | null } = worst
     ? { text: end(`Start med ordre #${worst.result.order.number}, dagens største tab på ${formatKr(0 - worst.totals.after)}`), path: `/ordre/${worst.result.order.number}` }
     : unknown > 0
       ? { text: 'Tilføj de manglende omkostninger, så dagens tal bliver komplette.', path: '/ordrer?vis=mangler' }
       : adEfficiency(report).verdict === 'under'
         ? { text: 'Annoncerne kostede mere, end salget gav før annoncer. Tjek dem.', path: '/annoncer' }
-        : { text: 'Intet at handle på ud fra dagens tal.', path: '/' };
+        : { text: 'Intet at handle på ud fra dagens tal.', path: null };
   return { ...now, orders, losses: losses.length, unknown, worst, headline, status, advice };
 }

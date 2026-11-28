@@ -597,6 +597,19 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
 .chip:hover { background: var(--accent-soft); }
 .ask-box input:disabled { color: var(--text-secondary); background: var(--bg); box-shadow: none; width: 100%; text-overflow: ellipsis; }
 
+/* Daglig opsummering */
+.day-pick { max-width: 280px; }
+.day-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
+.day-grid .mail { max-width: none; }
+.phone { width: 100%; max-width: 320px; margin-inline: auto; padding: 10px; background: var(--text); border-radius: 36px; box-shadow: var(--popover-shadow); }
+.screen { min-height: 520px; padding: 32px 12px; background: var(--sales-bar); border-radius: 28px; }
+.phone-date { text-align: center; font-size: 17px; font-weight: 600; margin-bottom: 24px; }
+.phone-date::first-letter { text-transform: uppercase; }
+.notification { display: grid; gap: 6px; padding: 12px 14px; background: var(--surface); border-radius: 16px; box-shadow: var(--popover-shadow); font-size: 14px; line-height: 20px; }
+.notification .app { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+.notification .app span:last-child { margin-left: auto; }
+.app-icon { width: 16px; height: 16px; border-radius: 4px; background: var(--accent); }
+
 @media (max-width: 1000px) {
   .concept-links { display: none; }
   .concept-menu { display: block; }
@@ -609,7 +622,7 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
   .groups { grid-template-columns: minmax(0, 1fr); }
   .insights { grid-template-columns: minmax(0, 1fr); }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .channel-cards, .two { grid-template-columns: minmax(0, 1fr); }
+  .channel-cards, .two, .day-grid { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -655,6 +668,8 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
   .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filters select { min-width: 0; }
   .bar-sub { gap: 8px; padding-inline: 8px; }
+  .screen { min-height: 0; padding-block: 24px; }
+  .day-pick { max-width: none; }
 
   /* Brede tabeller bliver til ét kort pr. række: navnet øverst og hvert tal med sin overskrift. */
   table.cardable, table.cardable tbody, table.wide, table.wide tbody { display: block; width: 100%; }

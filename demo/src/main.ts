@@ -17,6 +17,7 @@ import { ads } from './views/ads.ts';
 import { ask } from './views/ask.ts';
 import { connections } from './views/connections.ts';
 import { customers } from './views/customers.ts';
+import { daily } from './views/daily.ts';
 import { losses } from './views/losses.ts';
 import { reports } from './views/reports.ts';
 import { orderDetail } from './views/order.ts';
@@ -80,8 +81,8 @@ function draw() {
   drawMenus(sectionOf(section), query, find);
   document.body.classList.toggle('advanced-mode', mode.read() === 'avanceret');
   for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset['mode'] === mode.read()));
-  // Perioden styrer tal; startside, forbindelser og indstillinger har ingen.
-  periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter'
+  // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
+  periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter' || section === 'dagsrapport'
     ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/';
@@ -99,6 +100,7 @@ function draw() {
   else if (section === 'annoncer' && !id) content = ads(context);
   else if (section === 'kunder' && !id) content = customers(context);
   else if (section === 'spoerg' && !id) content = ask(context);
+  else if (section === 'dagsrapport' && !id) content = daily(context, render);
   else if (section === 'ordre') content = orderDetail(id, context, () => contextFor(query), drawBanner);
   else if (section === 'produkter' && !id) content = products(context);
   else if (section === 'produkt') content = productDetail(decodeURIComponentSafe(id), context);
