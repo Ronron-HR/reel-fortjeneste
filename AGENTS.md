@@ -9,13 +9,8 @@ PRINCIPPER
 - Ærlighed: alt der ikke virker, mærkes "Koncept", "Eksempel", "Skøn" eller "Planlagt".
 - Fjern AI-præg: ingen tomme ord, ingen generisk skabelon-design, ingen overdrevne påstande.
 
-FÆRDIGHEDER
-- Arena: Ved navn, logo, tekster og designvalg laves 3 varianter, som vurderes mod kravene, og den bedste vælges med begrundelse.
-- Roller: Gennemgå store ændringer som webshopejer, designer, udvikler og investor.
-
 SIKKERHED OG OVERDRAGELSE
 - Push og opdatér HANDOVER.md efter hvert punkt. Secret-scan før push.
-- Strategi, navne og brand kun i det interne repo.
 
 KOMMUNIKATION
 - Skriv først når noget er færdigt og udgivet, eller ved blokering. Kort, på dansk, med svagheder til sidst.
