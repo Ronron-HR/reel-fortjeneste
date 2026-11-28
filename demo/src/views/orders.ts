@@ -62,10 +62,12 @@ const WIDE: Column<PeriodOrder>[] = [
   { key: 'salg', label: 'Salg uden moms', value: (o) => o.totals.net, cell: (o) => money(o.totals.net) },
   {
     key: 'kostpris', label: 'Kostpris', value: (o) => o.totals.cogs,
-    cell: (o) => sourced(o.result.linesWithoutCost.length ? null : o.totals.cogs, o.result.order.lines.map((l) => l.unitCost)),
+    // Den kendte del vises og mærkes "mangler", så rækken kan efterregnes.
+    cell: (o) => sourced(o.totals.cogs, o.result.order.lines.map((l) => l.unitCost)),
   },
   cost('shipping', 'Fragt'), cost('paymentFee', 'Gebyr'), cost('packaging', 'Emballage'), cost('pickPack', 'Pluk/pak'),
   { key: 'annoncer', label: 'Annoncer', value: (o) => o.totals.ads, cell: (o) => money(o.totals.ads) },
+  { key: 'udenfor', label: 'Ikke regnet med', value: (o) => o.totals.heldOut, cell: (o) => money(o.totals.heldOut) },
   COLUMNS[5]!, COLUMNS[6]!,
   { key: 'data', label: 'Datagrundlag', value: orderSource, cell: (o) => sourceTag(orderSource(o)) },
 ];

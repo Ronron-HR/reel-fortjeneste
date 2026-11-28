@@ -28,12 +28,13 @@ function channels(context: Context, report: PeriodReport): Child[] {
   const all = adEfficiency(report);
   const stat = (label: string, value: string, note: string) => h('div', { class: 'card stat' },
     h('dt', {}, label), h('dd', {}, h('span', { class: 'amount' }, value)), h('dd', { class: 'note' }, note));
-  const channelCard = (name: string, row: Pick<AdRow, 'spend' | 'sales' | 'profit' | 'roas'>, note: string) =>
+  const channelCard = (name: string, row: AdRow, note: string) =>
     h('section', { class: 'card channel-card', 'data-channel': name },
       h('h2', {}, name),
       h('p', { class: 'muted' }, 'Fortjeneste efter annoncer'),
       h('p', { class: 'figure' }, result(row.profit)),
       h('dl', {},
+        pair('Før annoncer', money(row.contribution)),
         pair('Annoncer', money(row.spend)),
         pair('Salg uden moms', money(row.sales)),
         pair('Salg pr. annoncekrone (ROAS)', ratio(row.roas))),
@@ -102,10 +103,10 @@ function campaigns(context: Context, report: PeriodReport): Child {
     h('p', {}, `Bedst: ${name(best)} med ${formatKr(best.profit)} efter annoncer.${rows.length > 1 ? ` Dårligst: ${name(worst)} med ${formatKr(worst.profit)}` : ''}`),
     worst.profit < 0 && h('p', { class: 'advice', 'data-test': 'campaign-advice' }, tag('Forslag', 'tag-advice'), ' ',
       `Se på ${name(worst)} først: dens ordrer gav ikke nok til at betale annoncerne i perioden.`),
-    dataTable('campaign-table', ['Kampagne', 'Annoncer', 'Salg uden moms', 'ROAS', 'Efter annoncer'],
+    dataTable('campaign-table', ['Kampagne', 'Salg uden moms', 'ROAS', 'Før annoncer', 'Annoncer', 'Efter annoncer'],
       rows.map((r, i) => ({
         head: [name(r), mark(i)],
-        cells: [money(r.spend), money(r.sales), ratio(r.roas), result(r.profit)],
+        cells: [money(r.sales), ratio(r.roas), money(r.contribution), money(r.spend), result(r.profit)],
       }))),
     h('p', { class: 'muted' }, 'ROAS er salg uden moms pr. annoncekrone på kampagnen. Kampagnerne og deres andel af kanalens udgift er opdigtede; de summerer til kanalens beløb.'));
 }

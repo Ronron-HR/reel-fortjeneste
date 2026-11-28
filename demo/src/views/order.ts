@@ -157,6 +157,8 @@ function statementRows(found: OrderResult) {
     row(totals.refundGross > 0 ? 'Kunden betalte efter refusion' : 'Kunden betalte', money(totals.paidGross - totals.refundGross), 'sum'),
     group('Moms'),
     row('Moms (25 %)', minus(totals.vat), 'part'),
+    // Uden linjen går regnestykket ikke op for øjet, når et salg holdes ude.
+    ...(totals.heldOut > 0 ? [row(`Ikke regnet med, ${excluded}`, minus(totals.heldOut), 'part')] : []),
     totals.heldOut > 0
       ? row(['Salg uden moms, der regnes med',
         h('small', {}, `${formatKr(totals.heldOut)} fra ${excluded} er ikke med, fordi data mangler`)],

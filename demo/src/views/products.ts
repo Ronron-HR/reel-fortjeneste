@@ -119,10 +119,11 @@ function productList(report: PeriodReport, query: URLSearchParams): Child {
 }
 
 function advancedList(report: PeriodReport, query: URLSearchParams, base: Column<ProductRow>[], rows: ProductRow[]): Child {
-  const part = (key: 'cogs' | 'pool' | 'ads', label: string): Column<ProductRow> =>
+  const part = (key: 'cogs' | 'pool' | 'ads' | 'heldOut', label: string): Column<ProductRow> =>
     ({ key, label, value: (r) => productCosts(r, report)[key], cell: (r) => money(productCosts(r, report)[key]) });
   const columns: Column<ProductRow>[] = [
-    base[0]!, base[1]!, base[2]!, part('cogs', 'Kostpris'), part('pool', 'Fragt, gebyr, pakning'), part('ads', 'Annoncer'), ...base.slice(3),
+    base[0]!, base[1]!, base[2]!, part('cogs', 'Kostpris'), part('pool', 'Fragt, gebyr, pakning'), part('ads', 'Annoncer'),
+    part('heldOut', 'Ikke regnet med'), ...base.slice(3),
     { key: 'data', label: 'Datagrundlag', value: productSource, cell: (r) => sourceTag(productSource(r)) },
   ];
   let sort = sortFrom(query, columns, { key: 'fortjeneste', descending: true });
