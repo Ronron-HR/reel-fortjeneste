@@ -79,11 +79,13 @@ function onTouch(host: HTMLElement, tapped: (x: number, y: number) => void): () 
   return () => touch;
 }
 
-/** Lille udviklingskurve uden akser. null giver et hul. */
+/** Lille udviklingskurve uden akser. null giver et hul: en dag uden tal tegnes ikke som 0. */
 export function sparkline(
   values: (number | null)[], color: 'profit' | 'sales' | 'cost', options: { floor?: number } = {},
 ): HTMLElement | null {
-  if (values.length < 2 || values.every((v) => v === null)) return null;
+  if (values.length < 2) return null;
+  // Uden et eneste tal står feltet tomt, så kortet har samme højde som de andre.
+  if (values.every((v) => v === null)) return h('div', { class: 'canvas spark', 'data-gaps': String(values.length) });
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   mount(canvas, () => ({
     type: 'line',
@@ -91,18 +93,23 @@ export function sparkline(
       labels: values.map((_, i) => i),
       datasets: [{
         data: values.map((v) => (v === null || options.floor === undefined ? v : Math.max(v, options.floor))),
-        spanGaps: true,
+        spanGaps: false,
         borderColor: color === 'profit' ? aroundZero : token(color === 'sales' ? '--sales' : '--cost-fees'),
         backgroundColor: token(color === 'profit' ? '--positive-soft' : color === 'sales' ? '--sales-soft' : '--cost-soft'),
-        borderWidth: 1.5, pointRadius: 0, fill: 'origin', tension: 0.25,
+        borderWidth: 1.5, fill: 'origin', tension: 0.25,
+        // En enkelt dag mellem to huller ville ellers være usynlig.
+        pointRadius: values.map((v, i) => (v !== null && (values[i - 1] ?? null) === null && (values[i + 1] ?? null) === null ? 1.5 : 0)),
+        pointBackgroundColor: token(color === 'sales' ? '--sales' : color === 'cost' ? '--cost-fees' : '--positive'),
       }],
     },
     options: {
-      responsive: true, maintainAspectRatio: false, events: [], layout: { padding: 1 },
+      responsive: true, maintainAspectRatio: false, events: [], layout: { padding: 2 },
       scales: { x: { display: false }, y: { display: false } },
     },
   }));
-  return holder('spark', canvas);
+  const box = holder('spark', canvas);
+  box.dataset['gaps'] = String(values.filter((v) => v === null).length);
+  return box;
 }
 
 const kroner = (value: string | number) => formatKr(Math.round(Number(value))).replace(',00 kr.', '');

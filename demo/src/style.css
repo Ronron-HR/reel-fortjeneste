@@ -122,7 +122,7 @@ table, .facts { box-shadow: var(--shadow); }
 .headline { font-size: 30px; line-height: 40px; font-weight: 600; letter-spacing: -0.02em; }
 
 /* Nøgletal */
-.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; }
 .cards.standard { grid-template-columns: 1.35fr 1fr 1fr 1fr; }
 .kpi { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; row-gap: 6px; min-width: 0; }
 .kpi.primary { border-top: 3px solid var(--accent); padding-top: 14px; box-shadow: 0 4px 12px rgb(16 24 40 / 8%); }
@@ -141,14 +141,62 @@ table, .facts { box-shadow: var(--shadow); }
 .kpi .how .explain-link { min-height: 24px; font-size: 12px; }
 .key-figures > * + * { margin-top: 8px; }
 .key-figures > .hidden-text { margin: 0; }
-.customiser { display: grid; gap: 12px; }
-.customiser h2 { margin: 0 0 4px; }
-.customiser-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 32px; }
-.customiser ol, .customiser ul { list-style: none; padding: 0; }
-.customiser li { display: flex; align-items: center; gap: 8px; min-height: 52px; border-top: 1px solid var(--line); }
-.kpi-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; }
-.kpi-name small { display: inline; font-size: 12px; }
-.icon-button:disabled { opacity: 0.35; cursor: not-allowed; }
+.customise { gap: 8px; }
+.edit-help { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Redigering af nøgletal */
+.cards.editing > .kpi { position: relative; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; border-style: dashed; border-color: var(--sales-bar); }
+.cards.editing > .kpi.primary { border-top-style: solid; border-top-color: var(--accent); }
+.cards.editing > .kpi dt { padding-right: 64px; }
+.cards.editing > .kpi > dd:not(.kpi-controls) { pointer-events: none; }
+.cards.editing .how .explain-link { color: var(--text-secondary); }
+.cards.editing .value .explain { cursor: inherit; }
+.kpi-controls { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; }
+.kpi-grip, .kpi-remove { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-button); cursor: pointer; }
+.kpi-grip { cursor: grab; }
+.kpi-moves { position: absolute; top: 32px; right: 0; display: flex; gap: 4px; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.kpi-controls:has(:focus-visible) .kpi-moves { width: auto; height: auto; overflow: visible; clip-path: none; z-index: 3; }
+.add-card { display: flex; min-height: 160px; }
+.add-card dd { display: flex; flex: 1; }
+.add-card button { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px; font-size: 14px; font-weight: 500; color: var(--accent); background: transparent; border: 2px dashed var(--accent); border-radius: var(--radius); cursor: pointer; }
+.add-card button:hover { background: var(--accent-soft); }
+.add-card .icon { width: 24px; height: 24px; }
+
+.toast:empty { display: none; }
+.toast { position: fixed; z-index: 30; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); }
+.toast p { padding: 10px 16px; font-size: 14px; font-weight: 500; color: var(--on-accent); background: var(--text); border-radius: var(--radius); box-shadow: var(--popover-shadow); }
+.toast .link { color: var(--on-accent); text-decoration: underline; font-weight: 600; min-height: 24px; }
+
+/* Panelet "Tilføj nøgletal": fra højre på brede skærme, fra bunden på smalle. */
+.kpi-panel { position: fixed; inset: 0 0 0 auto; width: min(420px, 100vw); height: 100dvh; max-height: 100dvh; max-width: 100vw; margin: 0; padding: 0; color: var(--text); background: var(--surface); border: 0; border-left: 1px solid var(--line); box-shadow: var(--popover-shadow); overflow: auto; }
+.kpi-panel::backdrop { background: var(--scrim); }
+.panel-head { position: sticky; top: 0; z-index: 1; display: grid; gap: 12px; padding: 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.panel-head h2 { margin: 0; }
+.panel-head input { width: 100%; }
+.panel-body { padding: 16px; }
+.panel-body > * + * { margin-top: 16px; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.presets button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.panel-body h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+.panel-body ul { list-style: none; padding: 0; }
+.panel-body li { border-top: 1px solid var(--line); }
+.panel-body li label { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 0; font-weight: 400; cursor: pointer; }
+.metric-text strong { display: block; font-size: 14px; font-weight: 600; }
+.metric-text strong small { display: inline; font-size: 12px; }
+.metric-text > small { font-size: 12px; line-height: 16px; }
+.metric-value { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.toggle-switch { appearance: none; position: relative; width: 40px; height: 24px; min-height: 0; margin: 0; padding: 0; background: var(--text-secondary); border: 0; border-radius: 999px; cursor: pointer; transition: background 120ms; }
+.toggle-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: var(--surface); border-radius: 999px; transition: transform 120ms; }
+.toggle-switch:checked { background: var(--accent); }
+.toggle-switch:checked::before { transform: translateX(16px); }
+@media (prefers-reduced-motion: reduce) { .toggle-switch, .toggle-switch::before { transition: none; } }
+@media (max-width: 640px) {
+  .kpi-panel { inset: auto 0 0 0; width: 100vw; height: auto; max-height: 85dvh; border: 0; border-radius: 16px 16px 0 0; }
+}
+@media (max-width: 1140px) {
+  .toast { bottom: calc(var(--bottom-menu) + env(safe-area-inset-bottom) + 12px); }
+}
+.kpi-panel .toast { bottom: 16px; }
 .statements > * + * { margin-top: 12px; }
 .canvas { position: relative; min-width: 0; }
 /* Et lærred har 300 px som udgangspunkt og må ikke skubbe siden bredere, før diagrammet er tegnet. */
@@ -771,7 +819,7 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
   th, td { padding: 8px; }
   tr.part th { padding-left: 16px; }
   .toolbar input, .toolbar select { flex: 1 1 100%; max-width: none; }
-  .heading .actions { grid-column: 1 / -1; grid-row: auto; order: 3; margin-top: 12px; }
+  .heading .actions { grid-column: 1 / -1; grid-row: auto; order: 3; margin-top: 12px; flex-wrap: wrap; }
   .heading .actions > * { flex: 1; }
   .heading p { grid-column: 1 / -1; order: 2; }
   .separator { display: none; }

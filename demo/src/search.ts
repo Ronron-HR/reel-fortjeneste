@@ -10,7 +10,7 @@ import { feesByMethod } from './model.ts';
 import { CONCEPT, MAIN, MORE } from './nav.ts';
 import { goal } from './state.ts';
 import { day, type Context } from './ui.ts';
-import { KPI_NAMES } from './views/kpis.ts';
+import { KPI_NAMES } from './views/kpiCatalog.ts';
 
 export interface Hit {
   group: 'Sider' | 'Koncept' | 'Nøgletal' | 'Produkter' | 'Ordrer';

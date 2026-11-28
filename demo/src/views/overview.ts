@@ -19,15 +19,17 @@ import {
 
 export function overview(context: Context, startTour: () => void): Child {
   const { period, query } = context;
+  const shown = period.range ? figures(context, period.range) : null;
   return [
     h('div', { class: 'heading' },
       h('h1', {}, 'Overblik'),
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'button', onclick: startTour }, 'Vis rundtur'),
+        shown?.customise,
         period.key !== 'facit' && h('a', { class: 'button', href: link('/', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel')),
       period.range && h('p', { class: 'muted' }, rangeText(period.range), period.key !== 'facit' && [
         h('span', { class: 'separator' }, ' · '), h('span', { class: 'compare' }, previousText(period.range))])),
-    period.range ? figures(context, period.range) : invalidPeriod(),
+    shown ? shown.content : invalidPeriod(),
     period.key === 'facit' && h('p', { class: 'muted' }, 'Regneeksemplet er tre ordrer. ',
       h('a', { href: link('/ordre/1042', query) }, 'Prøv en anden fragtomkostning på #1042'), '.'),
   ];
@@ -39,16 +41,17 @@ function previousText(range: Range): string {
   return previous ? `ændring mod ${rangeText(previous)}` : 'historikken rækker ikke til en forrige periode';
 }
 
-function figures(context: Context, range: Range): Child {
+function figures(context: Context, range: Range): { content: Child; customise?: HTMLElement } {
   const { query } = context;
   const report = context.report(range);
   if (report.orders.length === 0 && report.adsTotal === 0 && report.fixed === 0) {
-    return empty('Ingen ordrer i perioden', 'Vælg en periode mellem 24. sep. og 22. nov. 2026.');
+    return { content: empty('Ingen ordrer i perioden', 'Vælg en periode mellem 24. sep. og 22. nov. 2026.') };
   }
   const days = graphSeries(context.report, range);
   const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
-  return [
-    keyFigures(context, report, days),
+  const numbers = keyFigures(context, report, days);
+  const content = [
+    numbers.element,
     h('div', { class: 'start-row' }, checklistCard(() => document.querySelector<HTMLElement>('main h1')?.focus()), goalCard(context)),
     attention(report, query),
     dailyChart({
@@ -69,6 +72,7 @@ function figures(context: Context, range: Range): Child {
       sourcedStatement(report, query.get('kilder') === '1'),
       comparison(context, report)),
   ];
+  return { content, customise: numbers.button };
 }
 
 /** Momsen står kun her, ikke i vandfaldet. Refusioner nævnes kun, når der er nogen. */

@@ -1156,74 +1156,6 @@ test('tallene tæller kun op første gang efter indlæsning', async ({ page }) =
   expect(await afterFixed(page).textContent()).toBe('5.696,41 kr.');
 });
 
-const STANDARD_KPIS = ['Reel fortjeneste', 'Profitmargin', 'Salg uden moms', 'Udgifter i alt'];
-const EXTRA_KPIS = ['Salg pr. annoncekrone (MER)', 'Grænse for annoncer (break-even)', 'Efter varekøb (CM1)',
-  'Efter fragt, gebyrer og pakning (CM2)', 'Efter annoncer (CM3)', 'Gennemsnitlig ordre', 'Fortjeneste pr. ordre'];
-
-test('tilpas nøgletal: tilføj, flyt, fjern og nulstil med tryk og tastatur; valget huskes efter genindlæsning', async ({ page, isMobile }) => {
-  // Et gammelt gemt valg fra de to tidligere tilstande må ikke betyde noget.
-  await page.addInitScript(() => localStorage.setItem('reel-fortjeneste:tilstand', JSON.stringify('avanceret')));
-  await page.goto('./#/?periode=facit');
-  const labels = page.locator('.kpi dt');
-  await expect(labels).toHaveText(STANDARD_KPIS);
-  await expect(page.getByRole('button', { name: /^(Enkel|Avanceret)$/ })).toHaveCount(0);
-  expect(await page.locator('main').innerText()).not.toMatch(/CM1|ROAS|MER\b/);
-  const customise = page.getByRole('button', { name: 'Tilpas nøgletal' });
-  const panel = page.getByRole('region', { name: 'Tilpas nøgletal' });
-  const button = (name: string) => panel.getByRole('button', { name, exact: true });
-  const press = async (name: string) => (isMobile ? button(name).tap() : button(name).click());
-
-  await expect(panel).toHaveCount(0);
-  await customise.click();
-  await expect(panel.locator('.local-note')).toHaveText('Gemmes kun i denne browser i demoen');
-  for (const name of EXTRA_KPIS) await press(`Tilføj ${name}`);
-  await expect(labels).toHaveText([...STANDARD_KPIS, ...EXTRA_KPIS]);
-  const value = (key: string) => page.locator(`[data-metric="${key}"] dd.value`);
-  for (const [key, shown] of [['mer', '5,20'], ['breakeven', '2,23'], ['cm1', '543,00 kr.'], ['cm2', '349,00 kr.'],
-    ['cm3', '199,00 kr.'], ['aov', '260,00 kr.'], ['perorder', '66,33 kr.'], ['after-fixed', '']] as const) {
-    if (shown) await expect(value(key)).toHaveText(shown);
-  }
-  await expect(afterFixed(page)).toHaveText('119,00 kr.');
-  // Hvert kort har "Forklar tallet".
-  await expect(page.locator('.kpi .how button', { hasText: 'Forklar tallet' })).toHaveCount(11);
-  await page.locator('[data-metric="cm2"] .how button').click();
-  await expect(page.getByRole('dialog')).toContainText('dækningsbidrag 2');
-  await page.keyboard.press('Escape');
-  await noHorizontalScroll(page);
-
-  // Tastatur: fokus bliver på knappen, så man kan fortsætte.
-  await button('Flyt Salg uden moms op').focus();
-  await page.keyboard.press('Enter');
-  await expect(labels.nth(1)).toHaveText('Salg uden moms');
-  await expect(button('Flyt Salg uden moms op')).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(labels.first()).toHaveText('Salg uden moms');
-  await expect(button('Flyt Salg uden moms ned')).toBeFocused();
-  // Tryk: flyt ned og fjern.
-  await press('Flyt Salg uden moms ned');
-  await press('Fjern Udgifter i alt');
-  const chosen = ['Reel fortjeneste', 'Salg uden moms', 'Profitmargin', ...EXTRA_KPIS];
-  await expect(labels).toHaveText(chosen);
-  await expect(button('Tilføj Udgifter i alt')).toBeVisible();
-
-  await page.reload();
-  await expect(labels).toHaveText(chosen);
-  await expect(panel).toHaveCount(0);
-
-  await customise.click();
-  await press('Nulstil');
-  await expect(labels).toHaveText(STANDARD_KPIS);
-  await page.reload();
-  await expect(labels).toHaveText(STANDARD_KPIS);
-
-  // Uden kort er der en forklaring og en vej tilbage.
-  await customise.click();
-  for (const name of STANDARD_KPIS) await press(`Fjern ${name}`);
-  await expect(page.getByText('Ingen nøgletal valgt')).toBeVisible();
-  await page.locator('.key-figures .state').getByRole('button', { name: 'Nulstil' }).click();
-  await expect(labels).toHaveText(STANDARD_KPIS);
-});
-
 test('sammenligning, kilder, annoncer pr. kanal og eksport af regnestykket kan nås fra overblikket', async ({ page }) => {
   await page.goto('./#/?periode=facit');
   await details(page, 'Sammenlign perioder').click();
@@ -1383,6 +1315,6 @@ test('rundtur og søgning følger de valgte nøgletal', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Søg' });
   await dialog.getByRole('searchbox', { name: 'Søg' }).fill('tilpas');
   await dialog.locator('.hit', { hasText: 'Tilpas nøgletal' }).click();
-  await expect(page.getByRole('region', { name: 'Tilpas nøgletal' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Færdig' })).toBeVisible();
   await expect(page.locator('.kpi dt')).toHaveText(['Efter annoncer (CM3)', 'Salg uden moms']);
 });

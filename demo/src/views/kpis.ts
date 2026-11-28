@@ -1,8 +1,13 @@
 /**
- * Overblikkets nøgletal. Fire vises som udgangspunkt; brugeren kan tilføje, fjerne og flytte kort.
- * Alle beløb kommer fra motorens rapport, og hvert kort har "Forklar tallet".
+ * Overblikkets nøgletal. Fire vises som udgangspunkt. I redigering kan kort trækkes, flyttes med
+ * tastaturet, fjernes og tilføjes. Alle beløb kommer fra motorens rapport.
  */
-import { formatKr, formatTenths, marginTenths, type Ore, type PeriodReport } from '@reel/engine';
+import {
+  Accessibility, DragDropManager, Feedback, KeyboardSensor, PointerActivationConstraints, PointerSensor,
+  type DragEndEvent, type DragOverEvent, type DragStartEvent,
+} from '@dnd-kit/dom';
+import { isSortable, Sortable } from '@dnd-kit/dom/sortable';
+import { formatKr, formatTenths, marginTenths, type PeriodReport } from '@reel/engine';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { metrics } from '../advanced.ts';
 import { sparkline } from '../charts.ts';
@@ -11,124 +16,253 @@ import { explained, explainKpi, explainLink, explainMetric, type Explanation } f
 import { change, incompleteOrders, kpis, previousRange, type Day } from '../model.ts';
 import { DEFAULT_KPIS, KPI_KEYS, kpiChoice, type KpiCard } from '../state.ts';
 import { bigMoney, changeBadge, icon, localNote, marginValue, marked, plural, type Context } from '../ui.ts';
+import { fullName, isRatio, KPI_NAMES, kpiValue, ratioText } from './kpiCatalog.ts';
+import { openKpiPanel } from './kpiPanel.ts';
 
-interface Definition {
-  /** Almindeligt navn og evt. fagudtrykket, der vises småt. */
-  label: string;
-  term?: string;
-}
-
-export const KPI_NAMES: Record<KpiCard, Definition> = {
-  profit: { label: 'Reel fortjeneste' },
-  margin: { label: 'Profitmargin' },
-  sales: { label: 'Salg uden moms' },
-  expenses: { label: 'Udgifter i alt' },
-  mer: { label: 'Salg pr. annoncekrone', term: 'MER' },
-  breakeven: { label: 'Grænse for annoncer', term: 'break-even' },
-  cm1: { label: 'Efter varekøb', term: 'CM1' },
-  cm2: { label: 'Efter fragt, gebyrer og pakning', term: 'CM2' },
-  cm3: { label: 'Efter annoncer', term: 'CM3' },
-  aov: { label: 'Gennemsnitlig ordre' },
-  perorder: { label: 'Fortjeneste pr. ordre' },
-};
-
-const fullName = (key: KpiCard) => {
-  const { label, term } = KPI_NAMES[key];
-  return term ? `${label} (${term})` : label;
-};
+/** Så længe står "Fortryd" der. */
+export const UNDO_MS = 5000;
+/** Så længe skal fingeren hvile, før et kort tages. Kortere bevægelser ruller siden. */
+export const LONG_PRESS_MS = 300;
 
 /** Gemte valg uden gentagelser og ukendte navne. */
 const selected = (): KpiCard[] => [...new Set(kpiChoice.read())].filter((k): k is KpiCard => (KPI_KEYS as readonly string[]).includes(k));
 
-const ratio = (hundredths: number | null) => (hundredths === null ? '–' : formatKr(hundredths).replace(' kr.', ''));
+/** Kun ét trækværktøj ad gangen; det gamle ryddes, når nøgletallene tegnes om. */
+let dragging: DragDropManager | null = null;
 
-/** Fjerner, tilføjer og flytter kort. Tegner kun nøgletallene om, så resten af siden står stille. */
-export function keyFigures(context: Context, report: PeriodReport, days: Day[]): HTMLElement {
+function stopDragging(): void {
+  dragging?.destroy();
+  dragging = null;
+}
+
+function dragManager(): DragDropManager {
+  stopDragging();
+  const name = (id: unknown) => fullName(String(id) as KpiCard);
+  const place = (id: unknown) => `plads ${selected().indexOf(String(id) as KpiCard) + 1} af ${selected().length}`;
+  dragging = new DragDropManager({
+    sensors: [
+      PointerSensor.configure({
+        activationConstraints: (event) => (event.pointerType === 'touch'
+          ? [new PointerActivationConstraints.Delay({ value: LONG_PRESS_MS, tolerance: 8 })]
+          : [new PointerActivationConstraints.Distance({ value: 6 })]),
+        // Hele kortet kan trækkes med mus og finger; knapperne på det kan ikke.
+        activatorElements: (source) => [source.element, source.handle],
+        preventActivation: (event) => !!(event.target as Element).closest('.kpi-remove, .kpi-moves'),
+      }),
+      KeyboardSensor,
+    ],
+    plugins: (defaults) => [
+      ...defaults.filter((p) => p !== Accessibility && p !== Feedback),
+      Feedback.configure({ dropAnimation: null }),
+      Accessibility.configure({
+        screenReaderInstructions: { draggable: 'Tryk mellemrum for at tage kortet. Flyt det med piletasterne, slip med mellemrum, eller fortryd med Escape.' },
+        announcements: {
+          dragstart: ({ operation }: DragStartEvent) => `${name(operation.source?.id)} er taget fra ${place(operation.source?.id)}.`,
+          // Den nye plads læses op fra siden selv, når kortene har flyttet sig.
+          dragover: (_: DragOverEvent) => undefined,
+          dragend: ({ operation, canceled }: DragEndEvent) => (canceled
+            ? `Flytningen er annulleret. ${name(operation.source?.id)} står, hvor det stod.`
+            : `${name(operation.source?.id)} er sluppet.`),
+        },
+      }),
+    ],
+  });
+  return dragging;
+}
+
+export interface KeyFigures {
+  element: HTMLElement;
+  /** "Tilpas nøgletal" / "Færdig". Står oppe ved sidens overskrift. */
+  button: HTMLButtonElement;
+}
+
+export function keyFigures(context: Context, report: PeriodReport, days: Day[]): KeyFigures {
   // Regneeksemplet sammenlignes ikke med noget; det skal kunne efterregnes for sig.
   const compare = context.period.key !== 'facit';
   const range = compare ? previousRange(report, FULL_RANGE.from) : null;
   const previous = range && context.report(range);
+  // Dagstallene til de valgfrie kurver regnes først, når et kort skal bruge dem.
+  let daily: PeriodReport[] | null = null;
+  const series = (key: KpiCard) => {
+    daily ??= days.map((d) => context.report({ from: d.date, to: d.date }));
+    return daily.map((r) => kpiValue(key, r));
+  };
 
   const cards = h('div', {});
-  const panel = h('div', { id: 'kpi-panel' });
   const status = h('p', { class: 'hidden-text', 'aria-live': 'polite' });
+  const help = h('div', { class: 'edit-help' },
+    h('p', { class: 'muted' }, 'Træk et kort for at flytte det. På mobil: hold fingeren på kortet et øjeblik først.'), localNote());
+  const toast = h('div', { class: 'toast', 'aria-live': 'polite' });
   let editing = context.query.get('tilpas') === '1';
-  const toggle = h('button', {
-    type: 'button', class: 'button small customise', 'aria-controls': 'kpi-panel',
-    onclick: () => { editing = !editing; draw(); },
-  }, icon('settings'), 'Tilpas nøgletal');
+  let panel: { refresh: () => void } | null = null;
+  let timer = 0;
+  let sortables: Sortable[] = [];
 
-  function write(keys: KpiCard[], said: string, focus: string[]) {
+  const button = h('button', { type: 'button', onclick: () => { editing = !editing; draw(); } });
+
+  const focus = (...targets: string[]) => {
+    for (const target of targets) {
+      const found = cards.querySelector<HTMLButtonElement>(`[data-do="${target}"]:not(:disabled)`);
+      if (found) return found.focus();
+    }
+  };
+
+  function write(keys: KpiCard[], said: string) {
     kpiChoice.write(keys);
     draw();
+    panel?.refresh();
     status.textContent = said;
-    // Fokus bliver ved det, man var i gang med, så tastaturet kan fortsætte.
-    for (const target of focus) {
-      const button = panel.querySelector<HTMLButtonElement>(`[data-do="${target}"]:not(:disabled)`);
-      if (button) return button.focus();
-    }
+  }
+
+  function hideUndo() {
+    clearTimeout(timer);
+    toast.replaceChildren();
+  }
+
+  /** "Kort fjernet · Fortryd". Tiden går ikke, mens knappen har tastaturets fokus. */
+  function offerUndo(key: KpiCard, index: number) {
+    hideUndo();
+    const wait = () => { timer = window.setTimeout(hideUndo, UNDO_MS); };
+    const undo = h('button', {
+      type: 'button', class: 'link',
+      onfocus: () => { if (undo.matches(':focus-visible')) clearTimeout(timer); },
+      onblur: () => { if (undo.isConnected) { clearTimeout(timer); wait(); } },
+      onclick: () => {
+        hideUndo();
+        const keys = selected().filter((k) => k !== key);
+        keys.splice(Math.min(index, keys.length), 0, key);
+        write(keys, `${fullName(key)} er tilbage`);
+        if (!panel) focus(`remove:${key}`);
+      },
+    }, 'Fortryd');
+    toast.replaceChildren(h('p', {}, h('span', {}, 'Kort fjernet'), ' · ', undo));
+    wait();
+    return undo;
+  }
+
+  function remove(key: KpiCard, fromKeyboard = false) {
+    const keys = selected();
+    const index = keys.indexOf(key);
+    write(keys.filter((k) => k !== key), `${fullName(key)} er fjernet`);
+    const undo = offerUndo(key, index);
+    // Med tastaturet går man direkte til "Fortryd"; ellers bliver fokus, hvor det var.
+    if (fromKeyboard) undo.focus();
+  }
+
+  function move(key: KpiCard, step: -1 | 1) {
+    const keys = selected();
+    const index = keys.indexOf(key);
+    [keys[index], keys[index + step]] = [keys[index + step]!, keys[index]!];
+    write(keys, `${fullName(key)} er nu nummer ${index + step + 1} af ${keys.length}`);
+    focus(...(step < 0 ? [`up:${key}`, `down:${key}`] : [`down:${key}`, `up:${key}`]));
+  }
+
+  function addPanel() {
+    hideUndo();
+    panel = openKpiPanel({
+      report, selected, toast,
+      toggle: (key, on) => {
+        if (!on) return void remove(key);
+        write([...selected(), key], `${fullName(key)} er tilføjet`);
+      },
+      preset: (keys, name) => {
+        hideUndo();
+        write([...keys], `Forslaget "${name}" er valgt`);
+      },
+      closed: () => {
+        panel = null;
+        element.append(toast);
+        focus('add');
+      },
+    });
+  }
+
+  function controls(key: KpiCard, index: number, count: number) {
+    const control = (action: string, label: string, content: Child, onclick: (event: Event) => void, kind: string, disabled = false) =>
+      h('button', { type: 'button', class: kind, 'data-do': `${action}:${key}`, 'aria-label': label, disabled, onclick }, content);
+    const grip = h('button', {
+      type: 'button', class: 'kpi-grip', 'data-do': `grip:${key}`, 'aria-label': `Træk ${fullName(key)}`, 'aria-roledescription': 'flytbart kort',
+    }, icon('grip'));
+    return {
+      grip,
+      element: h('dd', { class: 'kpi-controls' }, grip,
+        // Pilene er til tastaturet: de ses først, når kortets knapper får fokus.
+        h('span', { class: 'kpi-moves' },
+          control('up', `Flyt ${fullName(key)} op`, icon('up'), () => move(key, -1), 'icon-button', index === 0),
+          control('down', `Flyt ${fullName(key)} ned`, icon('down'), () => move(key, 1), 'icon-button', index === count - 1)),
+        control('remove', `Fjern ${fullName(key)}`, icon('close'),
+          (event) => remove(key, (event as MouseEvent).detail === 0), 'kpi-remove')),
+    };
   }
 
   function draw() {
+    for (const sortable of sortables) sortable.destroy();
+    sortables = [];
+    stopDragging();
     const keys = selected();
-    cards.replaceChildren(keys.length === 0
-      ? h('div', { class: 'state', 'data-answer': true },
+    button.className = editing ? 'button primary customise' : 'button customise';
+    button.replaceChildren(icon(editing ? 'check' : 'settings'), editing ? 'Færdig' : 'Tilpas nøgletal');
+    help.hidden = !editing;
+
+    if (keys.length === 0 && !editing) {
+      cards.replaceChildren(h('div', { class: 'state', 'data-answer': true },
         h('p', {}, h('strong', {}, 'Ingen nøgletal valgt')),
         h('p', {}, 'Tryk på "Tilpas nøgletal" for at tilføje kort, eller nulstil til de fire.'),
-        h('button', { type: 'button', class: 'button', onclick: () => write([...DEFAULT_KPIS], 'Nøgletallene er nulstillet', []) }, 'Nulstil'))
-      : h('dl', { class: keys.join() === DEFAULT_KPIS.join() ? 'cards standard' : 'cards', 'data-answer': true },
-        keys.map((key) => card(key, report, previous, compare, days))));
-    toggle.setAttribute('aria-expanded', String(editing));
-    panel.hidden = !editing;
-    panel.replaceChildren(...(editing ? [customiser(keys)] : []));
+        h('button', { type: 'button', class: 'button', onclick: () => write([...DEFAULT_KPIS], 'Nøgletallene er nulstillet') }, 'Nulstil')));
+      return;
+    }
+    const manager = editing ? dragManager() : null;
+    const built = keys.map((key, i) => {
+      const own = editing ? controls(key, i, keys.length) : null;
+      const element = card(key, report, previous, compare, days, series, own?.element);
+      if (own && manager) {
+        sortables.push(new Sortable({ id: key, index: i, element, handle: own.grip }, manager));
+        // Tallene kan ikke åbnes, mens man redigerer, så et træk ikke åbner et panel.
+        for (const inner of element.querySelectorAll<HTMLButtonElement>('.value button, .how button')) inner.disabled = true;
+      }
+      return element;
+    });
+    manager?.monitor.addEventListener('dragover', ({ operation }) => {
+      const { source } = operation;
+      if (!source || !isSortable(source)) return;
+      setTimeout(() => { status.textContent = `${fullName(String(source.id) as KpiCard)} er på plads ${source.index + 1} af ${keys.length}`; });
+    });
+    manager?.monitor.addEventListener('dragend', ({ operation, canceled }) => {
+      const { source } = operation;
+      if (!source || !isSortable(source)) return;
+      const [from, to] = [source.initialIndex, source.index];
+      const byKeyboard = operation.activatorEvent instanceof KeyboardEvent;
+      const key = String(source.id) as KpiCard;
+      // Efter biblioteket selv er færdig med at rydde op.
+      setTimeout(() => {
+        if (!canceled && from !== to) {
+          const next = selected().filter((k) => k !== key);
+          next.splice(to, 0, key);
+          write(next, `${fullName(key)} er nu nummer ${to + 1} af ${next.length}`);
+        } else draw();
+        if (byKeyboard) focus(`grip:${key}`);
+      });
+    });
+    cards.replaceChildren(h('dl', {
+      class: ['cards', !editing && keys.join() === DEFAULT_KPIS.join() ? 'standard' : '', editing ? 'editing' : ''].join(' ').trim(),
+      'data-answer': true,
+    }, built,
+    editing && h('div', { class: 'add-card' }, h('dt', { class: 'hidden-text' }, 'Nyt kort'),
+      h('dd', {}, h('button', { type: 'button', 'data-do': 'add', onclick: addPanel }, icon('plus'), h('span', {}, 'Tilføj nøgletal'))))));
   }
 
-  function customiser(keys: KpiCard[]): HTMLElement {
-    const button = (action: string, label: string, content: Child, onclick: () => void, disabled = false) =>
-      h('button', { type: 'button', class: content === label ? 'button small' : 'icon-button', 'data-do': action, 'aria-label': label, disabled, onclick }, content);
-    const move = (index: number, step: -1 | 1) => {
-      const next = [...keys];
-      [next[index], next[index + step]] = [next[index + step]!, next[index]!];
-      const key = keys[index]!;
-      const way = step < 0 ? 'up' : 'down';
-      write(next, `${fullName(key)} er nu nummer ${index + step + 1} af ${keys.length}`,
-        [`${way}:${key}`, `${step < 0 ? 'down' : 'up'}:${key}`]);
-    };
-    const name = (key: KpiCard) => h('span', { class: 'kpi-name' }, KPI_NAMES[key].label,
-      KPI_NAMES[key].term && [' ', h('small', {}, `(${KPI_NAMES[key].term})`)]);
-    const rest = KPI_KEYS.filter((k) => !keys.includes(k));
-    return h('section', { class: 'card customiser', 'aria-label': 'Tilpas nøgletal' },
-      h('div', { class: 'customiser-lists' },
-        h('div', {},
-          h('h2', {}, 'Vises nu'),
-          keys.length === 0 ? h('p', { class: 'muted' }, 'Ingen.') : h('ol', { class: 'chosen' }, keys.map((key, i) => h('li', { 'data-key': key },
-            name(key),
-            button(`up:${key}`, `Flyt ${fullName(key)} op`, icon('up'), () => move(i, -1), i === 0),
-            button(`down:${key}`, `Flyt ${fullName(key)} ned`, icon('down'), () => move(i, 1), i === keys.length - 1),
-            button(`remove:${key}`, `Fjern ${fullName(key)}`, icon('close'), () => write(keys.filter((k) => k !== key),
-              `${fullName(key)} er fjernet`, [`remove:${keys[i + 1] ?? keys[i - 1]}`, `add:${key}`])))))),
-        h('div', {},
-          h('h2', {}, 'Kan tilføjes'),
-          rest.length === 0 ? h('p', { class: 'muted' }, 'Alle nøgletal vises.') : h('ul', { class: 'available' }, rest.map((key) => h('li', { 'data-key': key },
-            name(key),
-            h('button', {
-              type: 'button', class: 'button small', 'data-do': `add:${key}`, 'aria-label': `Tilføj ${fullName(key)}`,
-              onclick: () => write([...keys, key], `${fullName(key)} er tilføjet`, [`remove:${key}`]),
-            }, 'Tilføj')))))),
-      h('div', { class: 'column-foot' },
-        button('reset', 'Nulstil', 'Nulstil', () => write([...DEFAULT_KPIS], 'Nøgletallene er nulstillet', ['reset'])),
-        h('button', { type: 'button', class: 'button small primary', onclick: () => { editing = false; draw(); toggle.focus(); } }, 'Færdig'),
-        localNote()));
-  }
-
-  draw();
-  return h('section', { 'aria-label': 'Nøgletal', class: 'key-figures', 'data-tour': 'noegletal' },
+  const element = h('section', { 'aria-label': 'Nøgletal', class: 'key-figures', 'data-tour': 'noegletal' },
     cards,
     report.orders.length === 0 && h('p', { class: 'muted' }, 'Ingen ordrer i perioden. Udgifterne tæller stadig.'),
-    h('div', { class: 'customise-row' }, toggle), panel, status);
+    help, status, toast);
+  draw();
+  return { element, button };
 }
 
-function card(key: KpiCard, report: PeriodReport, previous: PeriodReport | null, compare: boolean, days: Day[]): HTMLElement {
+function card(
+  key: KpiCard, report: PeriodReport, previous: PeriodReport | null, compare: boolean, days: Day[],
+  series: (key: KpiCard) => (number | null)[], controls?: HTMLElement,
+): HTMLElement {
   const now = kpis(report);
   const before = previous && kpis(previous);
   const sim = report.simulated;
@@ -136,18 +270,19 @@ function card(key: KpiCard, report: PeriodReport, previous: PeriodReport | null,
   const build = (name: string, value: Child, badge: Child, explain: () => Explanation, extra: Child[], primary = false) =>
     h('div', { class: primary ? 'card kpi primary' : 'card kpi', 'data-metric': key },
       h('dt', {}, label, term && [' ', h('small', {}, `(${term})`)]),
+      controls,
       h('dd', { class: 'value', 'data-test': name }, explained(value, label, explain)),
       compare && h('dd', { class: 'change' }, badge),
       extra,
       h('dd', { class: 'how' }, explainLink(`${label}, regnestykket`, explain)));
   const trend = (values: Child) => h('dd', { class: 'trend' }, values);
   const note = (text: Child, name?: string) => h('dd', { class: 'note', 'data-test': name }, text);
-  const money = (current: Ore, old: Ore | undefined, goodWhenUp = true) =>
-    changeBadge(old === undefined ? null : change(current, old), { goodWhenUp });
+  const badge = (current: number | null, old: number | null | undefined, goodWhenUp = true) =>
+    changeBadge(current === null || old === null || old === undefined ? null : change(current, old), { goodWhenUp });
 
   if (key === 'profit') {
     const missing = report.coverage.missing;
-    return build('after-fixed', marked(bigMoney(now.profit, false), sim), money(now.profit, before?.profit),
+    return build('after-fixed', marked(bigMoney(now.profit, false), sim), badge(now.profit, before?.profit),
       () => explainKpi('profit', report), [
         trend(sparkline(days.map((d) => d.profit), 'profit')),
         report.incomplete && note(missing > 0 && report.ordersMissingOther === 0
@@ -160,38 +295,37 @@ function card(key: KpiCard, report: PeriodReport, previous: PeriodReport | null,
     return build('margin', marked(marginValue(now.margin), sim),
       changeBadge(before && now.margin !== null && before.margin !== null ? now.margin - before.margin : null, { goodWhenUp: true, points: true }),
       () => explainKpi('margin', report), [
-        trend(sparkline(days.map((d) => d.margin).filter((m) => m !== null), 'profit', { floor: -500 })),
+        trend(sparkline(days.map((d) => d.margin), 'profit', { floor: -500 })),
         note(marked(`${formatTenths(report.margin)} før faste udgifter`, sim)),
       ]);
   }
   if (key === 'sales') {
-    return build('sales', bigMoney(now.sales), money(now.sales, before?.sales), () => explainKpi('sales', report),
+    return build('sales', bigMoney(now.sales), badge(now.sales, before?.sales), () => explainKpi('sales', report),
       [trend(sparkline(days.map((d) => d.sales), 'sales')), note('Efter rabat og refusion')]);
   }
   if (key === 'expenses') {
-    return build('expenses', marked(bigMoney(now.expenses), sim), money(now.expenses, before?.expenses, false),
+    return build('expenses', marked(bigMoney(now.expenses), sim), badge(now.expenses, before?.expenses, false),
       () => explainKpi('expenses', report),
       [trend(sparkline(days.map((d) => d.expenses), 'cost')), note('Med annoncer og faste udgifter')]);
   }
 
+  const value = kpiValue(key, report);
+  const old = previous ? kpiValue(key, previous) : null;
   const m = metrics(report);
-  const old = previous && metrics(previous);
-  const found = {
-    mer: { value: m.ads.mer, old: old?.ads.mer, note: 'Salg uden moms pr. krone i annoncer' },
-    breakeven: { value: m.ads.breakEven, old: old?.ads.breakEven, note: 'Under dette taber annoncerne penge' },
-    cm1: { value: m.cm1, old: old?.cm1, note: share(m.cm1, report) },
-    cm2: { value: m.cm2, old: old?.cm2, note: share(m.cm2, report) },
-    cm3: { value: m.cm3, old: old?.cm3, note: `Før faste udgifter · ${share(m.cm3, report)}` },
-    aov: { value: m.orderValue, old: old?.orderValue, note: `Uden moms · ${m.orderValueGross === null ? '–' : formatKr(m.orderValueGross)} med moms` },
-    perorder: { value: m.profitPerOrder, old: old?.profitPerOrder, note: `Efter annoncer, før faste · ${m.orders} ordrer` },
+  const text = {
+    mer: 'Salg uden moms pr. krone i annoncer',
+    breakeven: 'Under dette taber annoncerne penge',
+    cm1: share(m.cm1, report),
+    cm2: share(m.cm2, report),
+    cm3: `Før faste udgifter · ${share(m.cm3, report)}`,
+    aov: `Uden moms · ${m.orderValueGross === null ? '–' : formatKr(m.orderValueGross)} med moms`,
+    perorder: `Efter annoncer, før faste · ${m.orders} ordrer`,
   }[key];
-  const isRatio = key === 'mer' || key === 'breakeven';
-  const value = found.value === null ? h('span', { class: 'big' }, '–')
-    : isRatio ? h('span', { class: 'big amount' }, ratio(found.value)) : bigMoney(found.value);
-  return build(key, marked(value, sim),
-    changeBadge(found.value === null || found.old === null || found.old === undefined ? null : change(found.value, found.old),
-      { goodWhenUp: key !== 'breakeven' }),
-    () => explainMetric(key, report), [note(found.note)]);
+  const shown = value === null ? h('span', { class: 'big' }, '–')
+    : isRatio(key) ? h('span', { class: 'big amount' }, ratioText(value)) : bigMoney(value);
+  const color = key === 'aov' || key === 'mer' ? 'sales' : key === 'breakeven' ? 'cost' : 'profit';
+  return build(key, marked(shown, sim), badge(value, old, key !== 'breakeven'), () => explainMetric(key, report),
+    [trend(sparkline(series(key), color)), note(text)]);
 }
 
-const share = (ore: Ore, report: PeriodReport) => `${formatTenths(marginTenths(ore, report.totals.net))} af salget`;
+const share = (ore: number, report: PeriodReport) => `${formatTenths(marginTenths(ore, report.totals.net))} af salget`;
