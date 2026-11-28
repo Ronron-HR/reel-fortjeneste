@@ -1,6 +1,6 @@
 /** Konceptsiderne skal stemme med motorens totaler, og svarene skal være sande, også når spørgsmålet ikke er det. */
 import { describe, expect, it } from 'vitest';
-import { buildReport, computeDataset, formatKr, type Range } from '@reel/engine';
+import { buildReport, computeDataset, formatKr, withShippingScenario, type Range } from '@reel/engine';
 import { assignCustomers, tiktokExample } from '../demo/data/concept.ts';
 import { buildFullDataset } from '../demo/data/history.ts';
 import { DATA_RANGE, FACIT_RANGE, FULL_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
@@ -79,6 +79,64 @@ describe('kunder', () => {
     const total = sum(computed.orders.flatMap((o) => o.events).map((e) => e.totals.after));
     // Gennemsnittet er afrundet til hele øre pr. kunde.
     expect(Math.abs(sum(found.map((c) => c.values.at(-1)! * c.customers)) - total)).toBeLessThan(sum(found.map((c) => c.customers)));
+  });
+});
+
+/** Det viste beløb i hele øre, læst fra teksten, som brugeren ser den. */
+const ore = (shown: string) => Math.round(Number(shown.replace('−', '-').replace(/[^0-9,-]/g, '').replace(',', '.')) * 100);
+
+describe('spørg dine tal: broer og regnestykker summerer præcist til slutbeløbet', () => {
+  // Demoens data og de samme data med fragten på #1042 sat til 59 kr.
+  const scenarios = [data, withShippingScenario(data, { 'ordre-1042': 5900 })].map((own) => {
+    const worked = computeDataset(own);
+    const of = (range: Range) => buildReport(worked, range, own);
+    return (range: Range): Facts => {
+      const previous = previousRange(range, FULL_RANGE.from);
+      return { report: of(range), previous: previous && of(previous), month: of(monthToDate(DATA_RANGE.to)), goal: 800000, computed: worked };
+    };
+  });
+  const each = (check: (f: Facts) => void) => scenarios.forEach((of) => RANGES.forEach((range) => check(of(range))));
+
+  it('"Hvorfor faldt fortjenesten?": alle syv poster, før + virkninger = efter', () => {
+    each((f) => {
+      if (!f.previous) return;
+      const values = replyTo('fald', f).rows.map(([, value]) => ore(value));
+      expect(values).toHaveLength(9);
+      expect(sum(values.slice(0, -1))).toBe(values.at(-1));
+      expect(values[0]).toBe(kpis(f.previous).profit);
+      expect(values.at(-1)).toBe(kpis(f.report).profit);
+    });
+  });
+
+  it('30 dage: faste udgifter står med 0 kr., fordi de er 320 kr. i begge perioder', () => {
+    const f = scenarios[0]!(DATA_RANGE);
+    expect([f.report.fixed, f.previous!.fixed]).toEqual([32000, 32000]);
+    expect(replyTo('fald', f).rows).toContainEqual(['Virkning: faste udgifter', '0,00 kr.']);
+  });
+
+  it('"Hvor går pengene hen?": salg − poster = reel fortjeneste', () => {
+    each((f) => {
+      const values = replyTo('penge', f).rows.map(([, value]) => ore(value));
+      expect(sum(values.slice(0, -1))).toBe(values.at(-1));
+      expect(values.at(-1)).toBe(kpis(f.report).profit);
+    });
+  });
+
+  it('"Hvorfor gav nogle ordrer tab?": årsagerne summerer til det samlede tab', () => {
+    each((f) => {
+      const reply = replyTo('tab', f);
+      const stated = /på ([\d.]+,\d\d) kr\. i alt/.exec(reply.text);
+      const groups = reply.rows.filter(([label]) => label.startsWith('Største årsag'));
+      expect(0 - sum(groups.map(([, value]) => ore(value)))).toBe(stated ? ore(stated[1]!) : 0);
+    });
+  });
+
+  it('målet: prognosen er fortjenesten ganget op til hele måneden', () => {
+    each((f) => {
+      const [[label, profit], , [, forecast]] = replyTo('maal', f).rows as [[string, string], [string, string], [string, string]];
+      const [, days, month] = /(\d+) af (\d+) dage/.exec(label)!;
+      expect(ore(forecast)).toBe(Math.round((ore(profit) * Number(month)) / Number(days)));
+    });
   });
 });
 

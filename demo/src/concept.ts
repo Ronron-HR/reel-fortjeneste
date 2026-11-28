@@ -244,8 +244,9 @@ function whyChanged({ report, previous }: Facts): Reply {
   }
   const before = kpis(previous).profit;
   const difference = now - before;
-  const effects = profitEffects(report, previous).filter((e) => e.effect !== 0);
-  const sorted = [...effects].sort((a, b) => a.effect - b.effect);
+  // Alle poster står i broen, også dem der ikke har flyttet sig, så den kan efterregnes uden huller.
+  const effects = profitEffects(report, previous);
+  const sorted = effects.filter((e) => e.effect !== 0).sort((a, b) => a.effect - b.effect);
   const down = sorted[0] && sorted[0].effect < 0 ? sorted[0] : null;
   const up = sorted.at(-1) && sorted.at(-1)!.effect > 0 ? sorted.at(-1)! : null;
   const relative = change(now, before);
