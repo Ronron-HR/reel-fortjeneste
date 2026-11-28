@@ -212,9 +212,11 @@ test('færdige forslag sætter et helt sæt, og valget huskes', async ({ page })
 });
 
 test('fortryd: "Kort fjernet" står i 5 sekunder og sætter kortet tilbage på sin plads', async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date('2026-11-28T10:00:00Z') });
   await page.goto('./#/');
   await edit(page);
+  // Uret står stille, så kun testen flytter tiden; netforsinkelse tæller ikke med i de 5 sekunder.
+  await page.clock.pauseAt(new Date('2026-11-28T11:00:00Z'));
   await button(page, 'Fjern Profitmargin').click();
   await expect(toast(page)).toHaveText('Kort fjernet · Fortryd');
   await expect(labels(page)).toHaveCount(3);
