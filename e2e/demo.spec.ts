@@ -1042,12 +1042,13 @@ test('produkter viser returandel og fortjeneste efter returer', async ({ page })
   await noHorizontalScroll(page);
 });
 
-test('navigation: fem sider og "Koncept" øverst, eller fire, "Koncept" og "Mere"; resten ligger i en menu', async ({ page, isMobile }) => {
+test('navigation: fem sider og "Koncept" øverst, eller fire og "Mere"; resten ligger i en menu', async ({ page, isMobile }) => {
   await page.goto('./#/');
   if (isMobile) {
-    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Ordrer', 'Produkter', 'Tab-analyse', /^Koncept\s*Demodata$/]);
+    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Ordrer', 'Produkter', 'Tab-analyse']);
+    await expect(page.locator('.menu-bottom summary')).toHaveText('Mere');
     await page.locator('.menu-bottom summary').click();
-    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Rapporter', 'Indstillinger', 'Forbindelser']);
+    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Rapporter', /^Koncept\s*Demodata$/, 'Vision', 'Forbindelser', 'Indstillinger']);
     await noHorizontalScroll(page);
     await page.locator('.menu-bottom .menu a', { hasText: 'Rapporter' }).click();
   } else {
@@ -1334,4 +1335,54 @@ test('uden tilvalg vises ingen fagudtryk uden forklaring', async ({ page }) => {
   // "Bidrag" står kun med forklaring ved siden af.
   await page.goto('./#/?regnestykke=1');
   await expect(page.getByRole('row', { name: /Bidrag før annoncer/ })).toContainText('Tilbage efter vare, fragt, gebyr og pakning');
+});
+
+test('bundmenuen har højst fem punkter, og ingen menutekst brydes ved 320 px', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'bundmenuen findes kun på smalle skærme');
+  await page.setViewportSize({ width: 320, height: 700 });
+  const oneLine = async (selector: string) => {
+    for (const text of await page.locator(selector).all()) {
+      const fits = await text.evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const cell = node.closest('a, summary')!.getBoundingClientRect();
+        const box = node.getBoundingClientRect();
+        return range.getClientRects().length === 1 && box.left >= cell.left - 0.5 && box.right <= cell.right + 0.5;
+      });
+      expect(fits, `${await text.textContent()} brydes eller stikker ud`).toBe(true);
+    }
+  };
+  // Beløbene på overblikket står også på én linje, og toppen fylder én række.
+  await page.goto('./#/');
+  for (const amount of await page.locator('.kpi .value .amount').all()) {
+    expect((await amount.boundingBox())!.height, await amount.textContent() ?? '').toBeLessThan(45);
+  }
+  const tops = await page.locator('.brand, .store summary, #tools button, #period summary').locator('visible=true')
+    .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top + n.getBoundingClientRect().height / 2));
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(8);
+  for (const hash of ['#/', '#/produkter', '#/annoncer', '#/vision']) {
+    await page.goto(`./${hash}`);
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('.menu-bottom > *')).toHaveCount(5);
+    await oneLine('.menu-bottom > a > span, .menu-bottom summary > span');
+    if (hash === '#/annoncer' || hash === '#/vision') await oneLine('.concept-tabs a > span');
+    await page.locator('.menu-bottom summary').click();
+    await oneLine('.menu-bottom .menu a > span');
+    await noHorizontalScroll(page);
+  }
+});
+
+test('rundtur og søgning følger de valgte nøgletal', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('reel-fortjeneste:noegletal', JSON.stringify(['cm3', 'sales'])));
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Vis rundtur' }).click();
+  await expect(page.getByRole('dialog').getByRole('heading')).toHaveText('Dine nøgletal');
+  await expect(page.locator('.tour-spot')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Søg', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Søg' });
+  await dialog.getByRole('searchbox', { name: 'Søg' }).fill('tilpas');
+  await dialog.locator('.hit', { hasText: 'Tilpas nøgletal' }).click();
+  await expect(page.getByRole('region', { name: 'Tilpas nøgletal' })).toBeVisible();
+  await expect(page.locator('.kpi dt')).toHaveText(['Efter annoncer (CM3)', 'Salg uden moms']);
 });

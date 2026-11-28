@@ -1,4 +1,4 @@
-/** Menuerne: fem sider og fanen "Koncept" øverst, tandhjul til det øvrige. På smalle skærme nederst med "Mere". */
+/** Menuerne: fem sider og fanen "Koncept" øverst, tandhjul til det øvrige. På smalle skærme fire sider og "Mere" nederst. */
 import { h, type Child } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import { link } from './state.ts';
@@ -26,8 +26,8 @@ export const CONCEPT: Page[] = [
   { path: '/kunder', label: 'Kunder', icon: 'customers' },
   { path: '/spoerg', label: 'Spørg dine tal', icon: 'ask' },
   { path: '/dagsrapport', label: 'Daglig opsummering', icon: 'phone' },
+  { path: '/vision', label: 'Vision', icon: 'vision' },
 ];
-export const VISION: Page = { path: '/vision', label: 'Vision', icon: 'vision' };
 const BOTTOM = 4;
 
 /** Den side i menuen, adressen hører til. */
@@ -47,22 +47,32 @@ export const conceptTabs = (current: string, query: URLSearchParams): HTMLElemen
     : null;
 
 export function drawMenus(current: string, query: URLSearchParams, find: () => void): void {
-  const dropdown = (kind: string, summary: Child, label: string, pages: Page[]) =>
+  const badge = () => h('span', { class: 'tab-badge' }, 'Demodata');
+  const dropdown = (kind: string, summary: Child, label: string, isCurrent: boolean, items: HTMLElement[]) =>
     h('details', { class: `dropdown ${kind}` },
-      h('summary', { 'aria-label': label, class: pages.some((p) => p.path === current) ? 'current' : '' }, summary),
-      h('div', { class: 'menu' }, h('ul', {}, pages.map((p) => h('li', {}, entry(p, current, query, true))))));
-  const concept = (withIcon: boolean) =>
-    h('a', { class: 'concept-tab', href: link(CONCEPT[0]!.path, query), 'aria-current': inConcept(current) ? 'page' : undefined },
-      withIcon && icon('concept'), h('span', {}, 'Koncept'), ' ', h('span', { class: 'tab-badge' }, 'Demodata'));
+      h('summary', { 'aria-label': label, class: isCurrent ? 'current' : '' }, summary),
+      h('div', { class: 'menu' }, h('ul', {}, items.map((item) => h('li', {}, item)))));
+  const concept = h('a', { class: 'concept-tab', href: link(CONCEPT[0]!.path, query), 'aria-current': inConcept(current) ? 'page' : undefined },
+    h('span', {}, 'Koncept'), ' ', badge());
 
-  document.querySelector('.menu-top')!.replaceChildren(...MAIN.map((p) => entry(p, current, query)), concept(false));
+  document.querySelector('.menu-top')!.replaceChildren(...MAIN.map((p) => entry(p, current, query)), concept);
   document.querySelector('#tools')!.replaceChildren(
     h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Søg', title: 'Søg (Ctrl+K eller ⌘K)', 'aria-keyshortcuts': 'Control+K Meta+K', onclick: find }, icon('search')),
-    dropdown('gear', icon('settings'), 'Indstillinger og forbindelser', MORE));
-  document.querySelector('#vision-nav')!.replaceChildren(entry(VISION, current, query));
-  const rest = [...MAIN.slice(BOTTOM), ...MORE];
+    dropdown('gear', icon('settings'), 'Indstillinger og forbindelser', MORE.some((p) => p.path === current),
+      MORE.map((p) => entry(p, current, query, true))));
+
+  // På mobil ligger alt ud over de fire vigtigste sider under "Mere".
+  const vision = CONCEPT.find((p) => p.path === '/vision')!;
+  const [settings, connections] = MORE as [Page, Page];
+  const inRest = (path: string) => [...MAIN.slice(BOTTOM), ...MORE, ...CONCEPT].some((p) => p.path === path);
+  const conceptEntry = h('a', {
+    class: 'concept-entry', href: link(CONCEPT[0]!.path, query),
+    'aria-current': inConcept(current) && current !== vision.path ? 'page' : undefined,
+  }, icon('concept'), h('span', {}, 'Koncept'), ' ', badge());
   document.querySelector('.menu-bottom')!.replaceChildren(
     ...MAIN.slice(0, BOTTOM).map((p) => entry(p, current, query, true)),
-    concept(true),
-    dropdown('rest', [icon('more'), h('span', {}, 'Mere')], 'Mere', rest));
+    dropdown('rest', [icon('more'), h('span', {}, 'Mere')], 'Mere', inRest(current), [
+      ...MAIN.slice(BOTTOM).map((p) => entry(p, current, query, true)), conceptEntry,
+      ...[vision, connections, settings].map((p) => entry(p, current, query, true)),
+    ]));
 }

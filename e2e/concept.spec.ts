@@ -18,14 +18,14 @@ const CONCEPT = [['annoncer', 'Annoncer'], ['kunder', 'Kunder'], ['spoerg', 'Sp�
 const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
   () => document.documentElement.scrollWidth - document.documentElement.clientWidth), page.url()).toBeLessThanOrEqual(0);
 
-test('hver konceptside er mærket øverst, nås fra fanen "Koncept" og læses i alle perioder uden vandret scroll', async ({ page, isMobile }) => {
+test('hver konceptside er mærket øverst, nås fra "Koncept" og læses i alle perioder uden vandret scroll', async ({ page, isMobile }) => {
   await page.goto('./#/');
-  const tab = page.locator(isMobile ? '.menu-bottom .concept-tab' : '.menu-top .concept-tab');
-  await expect(tab).toBeVisible();
+  const tab = page.locator(isMobile ? '.menu-bottom .concept-entry' : '.menu-top .concept-tab');
   await expect(tab.locator('.tab-badge')).toHaveText('Demodata');
   for (const [path, title] of CONCEPT) {
-    // Fanen fører til den første konceptside; de andre ligger som underfaner.
+    // Fanen (på mobil under "Mere") fører til den første konceptside; de andre ligger som underfaner.
     await page.goto('./#/');
+    if (isMobile) await page.locator('.menu-bottom summary').click();
     await tab.click();
     await page.getByRole('navigation', { name: 'Konceptsider' }).getByRole('link', { name: title, exact: true }).click();
     await expect(tab).toHaveAttribute('aria-current', 'page');

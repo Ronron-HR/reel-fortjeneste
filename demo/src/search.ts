@@ -7,7 +7,7 @@ import {
 } from './explain.ts';
 import { icon, type IconName } from './icons.ts';
 import { feesByMethod } from './model.ts';
-import { CONCEPT, MAIN, MORE, VISION } from './nav.ts';
+import { CONCEPT, MAIN, MORE } from './nav.ts';
 import { goal } from './state.ts';
 import { day, type Context } from './ui.ts';
 import { KPI_NAMES } from './views/kpis.ts';
@@ -32,8 +32,8 @@ export function searchIndex(context: Context): Hit[] {
   const minimum = breakEvenOrder(report);
   return [
     ...[...MAIN, ...MORE].map((p): Hit => ({ group: 'Sider', label: p.label, icon: p.icon, run: go(p.path) })),
-    ...[...CONCEPT, VISION].map((p): Hit => ({
-      group: 'Koncept', label: p.label, detail: p === VISION ? 'Hvad der virker, og hvad der er planlagt' : 'Koncept', icon: p.icon, run: go(p.path),
+    ...CONCEPT.map((p): Hit => ({
+      group: 'Koncept', label: p.label, detail: p.path === '/vision' ? 'Hvad der virker, og hvad der er planlagt' : 'Koncept', icon: p.icon, run: go(p.path),
     })),
     figure('Reel fortjeneste', 'overskud tilbage', () => explainKpi('profit', report)),
     figure('Profitmargin', 'dækning procent', () => explainKpi('margin', report)),
