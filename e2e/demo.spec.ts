@@ -1042,16 +1042,16 @@ test('produkter viser returandel og fortjeneste efter returer', async ({ page })
   await noHorizontalScroll(page);
 });
 
-test('navigation: fem sider øverst eller fire og "Mere"; resten ligger i en menu', async ({ page, isMobile }) => {
+test('navigation: fem sider og "Koncept" øverst, eller fire, "Koncept" og "Mere"; resten ligger i en menu', async ({ page, isMobile }) => {
   await page.goto('./#/');
   if (isMobile) {
-    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Ordrer', 'Produkter', 'Tab-analyse']);
+    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Ordrer', 'Produkter', 'Tab-analyse', /^Koncept\s*Demodata$/]);
     await page.locator('.menu-bottom summary').click();
     await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Rapporter', 'Indstillinger', 'Forbindelser']);
     await noHorizontalScroll(page);
     await page.locator('.menu-bottom .menu a', { hasText: 'Rapporter' }).click();
   } else {
-    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Ordrer', 'Produkter', 'Tab-analyse', 'Rapporter']);
+    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Ordrer', 'Produkter', 'Tab-analyse', 'Rapporter', /^Koncept\s*Demodata$/]);
     await page.locator('.gear summary').click();
     await expect(page.locator('.gear .menu a')).toHaveText(['Indstillinger', 'Forbindelser']);
     await page.keyboard.press('Escape');

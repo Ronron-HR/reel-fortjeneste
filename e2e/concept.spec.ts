@@ -18,11 +18,17 @@ const CONCEPT = [['annoncer', 'Annoncer'], ['kunder', 'Kunder'], ['spoerg', 'Sp�
 const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
   () => document.documentElement.scrollWidth - document.documentElement.clientWidth), page.url()).toBeLessThanOrEqual(0);
 
-test('hver konceptside er mærket øverst, kan nås fra menuen og læses i alle perioder uden vandret scroll', async ({ page, isMobile }) => {
+test('hver konceptside er mærket øverst, nås fra fanen "Koncept" og læses i alle perioder uden vandret scroll', async ({ page, isMobile }) => {
   await page.goto('./#/');
+  const tab = page.locator(isMobile ? '.menu-bottom .concept-tab' : '.menu-top .concept-tab');
+  await expect(tab).toBeVisible();
+  await expect(tab.locator('.tab-badge')).toHaveText('Demodata');
   for (const [path, title] of CONCEPT) {
-    if (isMobile) await page.locator('.concept-menu summary').click();
-    await page.locator('#concepts').getByRole('link', { name: title, exact: true }).locator('visible=true').click();
+    // Fanen fører til den første konceptside; de andre ligger som underfaner.
+    await page.goto('./#/');
+    await tab.click();
+    await page.getByRole('navigation', { name: 'Konceptsider' }).getByRole('link', { name: title, exact: true }).click();
+    await expect(tab).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect(page.locator('.concept-banner')).toContainText('Koncept · demodata');
     for (const query of ['', '?periode=facit', '?periode=egen&fra=2025-01-01&til=2025-01-02', '?periode=egen&fra=2026-11-15&til=2026-11-15']) {

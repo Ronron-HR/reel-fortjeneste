@@ -6,7 +6,7 @@ import { DATA_RANGE } from '../data/periods.ts';
 import { DEMO_RULES, withRules } from '../data/rules.ts';
 import { byCarrier } from './model.ts';
 import { countUp } from './count.ts';
-import { drawMenus, sectionOf } from './nav.ts';
+import { conceptTabs, drawMenus, sectionOf } from './nav.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
 import { clearScenarios, mode, periodFrom, readRules, readScenario, saveRules, tick, type Mode } from './state.ts';
 import { openSearch } from './search.ts';
@@ -108,7 +108,7 @@ function draw() {
   else if (section === 'produkt') content = productDetail(decodeURIComponentSafe(id), context);
   else content = empty('Siden findes ikke', 'Linket peger på noget, demoen ikke har.', h('a', { href: '#/' }, 'Gå til overblikket'));
 
-  view.replaceChildren(h('div', {}, content));
+  view.replaceChildren(h('div', {}, conceptTabs(sectionOf(section), query), content));
   drawBanner();
   countUp(view);
   // Direkte links til et afsnit, fx #/indstillinger?sektion=maal.
