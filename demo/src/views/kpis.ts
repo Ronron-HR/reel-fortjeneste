@@ -15,7 +15,7 @@ import { h, type Child } from '../dom.ts';
 import { explained, explainKpi, explainLink, explainMetric, type Explanation } from '../explain.ts';
 import { change, incompleteOrders, kpis, previousRange, type Day } from '../model.ts';
 import { DEFAULT_KPIS, KPI_KEYS, kpiChoice, type KpiCard } from '../state.ts';
-import { bigMoney, changeBadge, icon, localNote, marginValue, marked, plural, type Context } from '../ui.ts';
+import { bigMoney, changeBadge, icon, keepInAddress, localNote, marginValue, marked, plural, type Context } from '../ui.ts';
 import { fullName, isRatio, KPI_NAMES, kpiValue, ratioText } from './kpiCatalog.ts';
 import { openKpiPanel } from './kpiPanel.ts';
 
@@ -76,7 +76,12 @@ export interface KeyFigures {
   button: HTMLButtonElement;
 }
 
+/** Adressen, redigeringen blev åbnet på. Så overlever den, at siden tegnes om, fx når skærmen vendes. */
+let editingAt: string | null = null;
+
 export function keyFigures(context: Context, report: PeriodReport, days: Day[]): KeyFigures {
+  // Et åbent panel hører til den gamle tegning og lukkes.
+  document.querySelector<HTMLDialogElement>('dialog.kpi-panel')?.close();
   // Regneeksemplet sammenlignes ikke med noget; det skal kunne efterregnes for sig.
   const compare = context.period.key !== 'facit';
   const range = compare ? previousRange(report, FULL_RANGE.from) : null;
@@ -93,12 +98,21 @@ export function keyFigures(context: Context, report: PeriodReport, days: Day[]):
   const help = h('div', { class: 'edit-help' },
     h('p', { class: 'muted' }, 'Træk et kort for at flytte det. På mobil: hold fingeren på kortet et øjeblik først.'), localNote());
   const toast = h('div', { class: 'toast', 'aria-live': 'polite' });
-  let editing = context.query.get('tilpas') === '1';
+  let editing = context.query.get('tilpas') === '1' || editingAt === location.hash;
   let panel: { refresh: () => void } | null = null;
   let timer = 0;
   let sortables: Sortable[] = [];
 
-  const button = h('button', { type: 'button', onclick: () => { editing = !editing; draw(); } });
+  const button = h('button', {
+    type: 'button',
+    onclick: () => {
+      editing = !editing;
+      // "Færdig" fjerner også ønsket om redigering fra adressen.
+      if (!editing && context.query.has('tilpas')) keepInAddress('/', context.query, { tilpas: '' });
+      editingAt = editing ? location.hash : null;
+      draw();
+    },
+  });
 
   const focus = (...targets: string[]) => {
     for (const target of targets) {

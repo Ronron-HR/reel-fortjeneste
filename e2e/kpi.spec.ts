@@ -289,3 +289,19 @@ test('gemte valg fra den forrige version virker stadig', async ({ page }) => {
   await page.locator('.key-figures .state').getByRole('button', { name: 'Nulstil' }).click();
   await expect(labels(page)).toHaveText(STANDARD);
 });
+
+test('redigeringen overlever, at skærmen skifter bredde, og "Færdig" lukker den også efter genindlæsning', async ({ page }) => {
+  await page.goto('./#/?tilpas=1');
+  await expect(button(page, 'Færdig')).toBeVisible();
+  await button(page, 'Tilføj nøgletal').click();
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width > 640 ? 500 : 800, height: size.height });
+  await expect(panel(page)).toHaveCount(0);
+  await expect(page.locator('.kpi-grip')).toHaveCount(4);
+  await done(page);
+  await expect(page).not.toHaveURL(/tilpas/);
+  await page.reload();
+  await expect(button(page, 'Tilpas nøgletal')).toBeVisible();
+  await expect(page.locator('.kpi-grip')).toHaveCount(0);
+});
+
