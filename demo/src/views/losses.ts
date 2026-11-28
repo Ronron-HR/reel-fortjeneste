@@ -1,8 +1,9 @@
 /** "Tab-analyse": hvorfor ordrer gav tab, samlet pr. årsag, med et konkret forslag til hver. */
 import { formatKr, type PeriodOrder, type PeriodReport } from '@reel/engine';
-import { CAUSE_LABEL, lossGroups, suggestion, type LossGroup } from '../analysis.ts';
+import { CAUSE_LABEL, lossGroups, otherReasons, suggestion, typicalCostShare, type LossGroup } from '../analysis.ts';
 import { h, type Child } from '../dom.ts';
 import { explained, explainLosses } from '../explain.ts';
+import { lossOrders } from '../model.ts';
 import { link } from '../state.ts';
 import { answer, day, empty, invalidPeriod, money, plural, rangeText, result, tag, type Context } from '../ui.ts';
 import { minimumCard } from './overview.ts';
@@ -27,10 +28,28 @@ export function losses(context: Context): Child {
     h('div', { class: 'groups' },
       found.groups.map((group, i) => card(group, report, query, i === 0)),
       found.unknown.length > 0 && unknownCard(found.unknown, report, query)),
+    contributing(context, report),
     h('div', { class: 'insights' }, minimumCard(report)),
     found.count > 0 && h('p', {}, h('a', { href: `#/ordrer?${new URLSearchParams({ ...Object.fromEntries(query), vis: 'tab', sortering: 'fortjeneste', retning: 'op' })}` },
       'Se alle tabsordrer i listen')),
   ];
+}
+
+/** Rabat og høj kostpris på tabsordrerne. En ordre kan stå begge steder; grupperne ovenfor ændres ikke. */
+function contributing(context: Context, report: PeriodReport): Child {
+  const typical = typicalCostShare(context.computed.orders);
+  const found = lossOrders(report).map((order) => ({ order, causes: otherReasons(order.result, typical).map((r) => r.cause) }));
+  const kinds = ([['rabat', 'Rabat', 'Rabatten var mindst halvt så stor som tabet.'],
+    ['kostpris', 'Høj kostpris', 'Varekøbet fyldte klart mere af prisen end normalt.']] as const)
+    .map(([cause, label, text]) => ({ cause, label, text, orders: found.filter((f) => f.causes.includes(cause)).map((f) => f.order) }))
+    .filter((k) => k.orders.length > 0);
+  if (kinds.length === 0) return null;
+  return h('section', { class: 'also', 'data-test': 'contributing' },
+    h('h2', {}, 'Spiller også ind'),
+    h('div', { class: 'groups' }, kinds.map((k) => h('div', { class: 'card group-card', 'data-also': k.cause },
+      h('div', { class: 'group-head' }, h('h3', {}, k.label), h('p', { class: 'muted' }, plural(k.orders.length, 'ordre', 'ordrer'))),
+      h('p', { class: 'advice' }, k.text, ' Åbn ordren for tallene.'),
+      orderList(k.orders, context.query, true)))));
 }
 
 function orderList(orders: PeriodOrder[], query: URLSearchParams, loss: boolean): HTMLElement {

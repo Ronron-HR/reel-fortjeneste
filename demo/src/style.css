@@ -597,6 +597,16 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
 .chip:hover { background: var(--accent-soft); }
 .ask-box input:disabled { color: var(--text-secondary); background: var(--bg); box-shadow: none; width: 100%; text-overflow: ellipsis; }
 
+/* Rabat og kostpris ved siden af den største årsag */
+.why-more { margin: 0 0 8px; font-size: 14px; line-height: 20px; }
+.why-more ul { padding-left: 18px; margin-top: 2px; color: var(--text-secondary); }
+.also > * + * { margin-top: 12px; }
+.also .group-card { padding: 16px; }
+.also h2 { margin: 0; font-size: 17px; }
+.also h3 { margin: 0; font-size: 15px; }
+.swipe-hint { display: none; }
+.insight-block > .insights { margin: 0; }
+
 /* Daglig opsummering */
 .day-pick { max-width: 280px; }
 .day-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
@@ -645,9 +655,10 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
 
 @media (max-width: 640px) {
   .bar-top { gap: 4px 8px; flex-wrap: wrap; min-height: 52px; padding-bottom: 4px; }
-  .brand { font-size: 15px; }
+  .brand { font-size: 14px; }
+  .bar-top { column-gap: 6px; padding-inline: 12px; }
   .store { margin-left: 0; }
-  .dropdown summary { padding: 0 8px; gap: 6px; }
+  .dropdown summary { padding: 0 8px; gap: 6px; font-size: 13px; }
 
   main { padding-top: 16px; }
   .skip-start { font-size: 13px; order: 3; }
@@ -668,6 +679,11 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
   .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filters select { min-width: 0; }
   .bar-sub { gap: 8px; padding-inline: 8px; }
+  /* Indsigtskortene ligger side om side, så overblikket ikke bliver en lang søjle. */
+  .swipe-hint { display: block; margin-bottom: 8px; }
+  .insight-block > .insights.carousel { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -16px; padding: 2px 16px 8px; scroll-padding-inline: 16px; }
+  .carousel > * { flex: 0 0 85%; min-width: 0; scroll-snap-align: start; }
+  .carousel > :only-child { flex-basis: 100%; }
   .screen { min-height: 0; padding-block: 24px; }
   .day-pick { max-width: none; }
 
@@ -692,6 +708,17 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
   table.wide thead th { display: block; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
   table.wide th[aria-sort] { border-color: var(--accent); background: var(--accent-soft); }
   table.wide thead button { width: auto; padding: 4px 10px; min-height: 28px; font-size: 12px; }
+  /* Tætte kort, så mange tal ikke giver en meget lang side. */
+  table.wide tbody tr, table.cardable.comparison tbody tr, table.cardable.channels tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; }
+  table.wide td { font-size: 13px; }
+  table.cardable.comparison tbody tr, table.cardable.sources tbody tr { padding: 8px 12px; margin-bottom: 6px; }
+  table.cardable.comparison tbody th, table.cardable.sources tbody th { font-size: 14px; padding-bottom: 0; }
+  table.cardable.comparison td { padding-top: 2px; }
+  table.cardable.sources tbody tr { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+  table.cardable.sources tbody th { grid-column: 1; }
+  table.cardable.sources td { grid-column: 1 / -1; padding-top: 0; }
+  table.cardable.sources td:nth-of-type(1) { grid-column: 2; grid-row: 1; }
+  table.cardable.sources td::before { content: none; }
   .tour-card { left: 8px; right: 8px; width: auto; bottom: calc(var(--bottom-menu) + env(safe-area-inset-bottom) + 8px); padding: 12px; font-size: 14px; }
   .cards { gap: 8px; }
   .kpi { padding: 12px; }

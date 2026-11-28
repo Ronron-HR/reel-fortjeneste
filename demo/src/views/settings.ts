@@ -9,7 +9,7 @@ import { explainLink, explainQuality } from '../explain.ts';
 import { adEfficiency, formatKr, formatTenths, parseKr } from '@reel/engine';
 import { WARNING_KEYS, type WarningKey, type WarningRules } from '../analysis.ts';
 import { goal, readRules, saveRules, tick, warningRules } from '../state.ts';
-import { answer, plural, rangeText, tag, type Context } from '../ui.ts';
+import { answer, localNote, plural, rangeText, tag, type Context } from '../ui.ts';
 
 /** Antal ordrer i demodata, hvor en regel i gruppen har noget at udfylde. */
 function usage(context: Context, group: RuleField['group']): string {
@@ -120,7 +120,8 @@ function goalSection(changed: () => void): HTMLElement {
   const error = h('p', { id: 'goal-error', class: 'form-errors', role: 'alert' });
   return h('section', { class: 'card setting', id: 'maal' },
     h('h2', {}, 'Månedsmål'),
-    h('p', { class: 'muted' }, 'Hvad vil du gerne have tilbage pr. måned, når alle udgifter er betalt? Overblikket viser, hvor langt du er. Gemmes kun i denne browser.'),
+    h('p', { class: 'muted' }, 'Hvad vil du gerne have tilbage pr. måned, når alle udgifter er betalt? Overblikket viser, hvor langt du er.'),
+    localNote(),
     h('form', {
       class: 'inline-form', novalidate: true,
       onsubmit: (event: Event) => {
@@ -196,6 +197,7 @@ function warningSection(context: Context, changed: () => void): HTMLElement {
   status.textContent = on ? `${on} af 4 advarsler er slået til.` : 'Ingen advarsler er slået til.';
   return h('section', { class: 'card setting', id: 'advarsler' },
     h('h2', {}, 'Advarsler'),
-    h('p', { class: 'muted' }, 'Udløste advarsler vises på overblikket under "Kræver din opmærksomhed" for den valgte periode. Der sendes ingen mail. Gemmes kun i denne browser.'),
+    h('p', { class: 'muted' }, 'Udløste advarsler vises på overblikket under "Kræver din opmærksomhed" for den valgte periode. Der sendes ingen mail.'),
+    localNote(),
     form);
 }

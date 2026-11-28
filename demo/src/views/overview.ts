@@ -16,7 +16,7 @@ import { goal, link, mode as viewMode, readRules, warningRules } from '../state.
 import { advancedDetails, advancedMetrics } from './advanced.ts';
 import { checklistCard } from './checklist.ts';
 import {
-  bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText,
+  bigMoney, changeBadge, day, empty, icon, invalidPeriod, keepInAddress, localNote, marginValue, marked, money, plural, rangeText,
   result, simTag, tag, type Context,
 } from '../ui.ts';
 
@@ -63,7 +63,10 @@ function figures(context: Context, range: Range): Child {
       h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
       waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
       vatNote(report)),
-    h('div', { class: 'insights' }, minimumCard(report), adsCard(report), feeCard(report), dataCard(report)),
+    h('div', { class: 'insight-block' },
+      h('p', { class: 'swipe-hint muted', 'aria-hidden': 'true' }, 'Indsigter · skub til siden'),
+      h('div', { class: 'insights carousel', role: 'region', 'aria-label': 'Indsigter', tabindex: '0' },
+        minimumCard(report), adsCard(report), feeCard(report), dataCard(report))),
     viewMode.read() === 'avanceret' && advancedDetails(context, report),
     fullStatement(report, query.get('regnestykke') === '1'),
   ];
@@ -153,7 +156,8 @@ function goalCard(context: Context): HTMLElement {
     h('p', { 'data-test': 'forecast' }, tag('Skøn'), ` Med samme tempo ender ${found.month} på ca. ${formatKr(found.forecast)}`,
       target > 0 ? `, ${formatKr(Math.abs(gap))} ${gap < 0 ? 'under' : 'over'} målet.` : ''),
     h('p', { class: 'muted' }, `Data til og med ${day(report.to)} `,
-      explainLink(`prognose for ${found.month}`, () => explainForecast(found, target))));
+      explainLink(`prognose for ${found.month}`, () => explainForecast(found, target))),
+    localNote());
 }
 
 /** Den mindste gennemsnitlige ordre, der dækker vare, ordreomkostninger og annoncer. Skjult uden nok data. */

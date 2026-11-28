@@ -2,6 +2,7 @@
 import { h, type Child } from '../dom.ts';
 import { icon } from '../icons.ts';
 import { checklist, goal, tick, warningRules } from '../state.ts';
+import { localNote } from '../ui.ts';
 
 export function checklistCard(closed: () => void): Child {
   const state = checklist.read();
@@ -23,6 +24,7 @@ export function checklistCard(closed: () => void): Child {
     done === steps.length && h('p', {}, 'Du er klar. Luk listen, når du vil.'),
     h('ol', {}, steps.map(([label, href, ok]) => h('li', { class: ok ? 'done' : '' },
       h('a', { href }, h('span', { class: 'box', 'aria-hidden': 'true' }, ok && icon('check')), h('span', {}, label),
-        h('span', { class: 'hidden-text' }, ok ? ' (færdig)' : ' (mangler)'))))));
+        h('span', { class: 'hidden-text' }, ok ? ' (færdig)' : ' (mangler)'))))),
+    localNote());
   return card;
 }

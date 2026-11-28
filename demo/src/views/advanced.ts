@@ -10,7 +10,7 @@ import { h } from '../dom.ts';
 import { explained, explainMetric } from '../explain.ts';
 import { change, kpis } from '../model.ts';
 import { hiddenColumns } from '../state.ts';
-import { keepInAddress, money, rangeText, table, type Column, type Context, type Sort } from '../ui.ts';
+import { dataTable, keepInAddress, money, rangeText, table, type Column, type Context, type Sort } from '../ui.ts';
 
 export const sourceTag = (kind: SourceKind | string) => h('small', { class: `src src-${kind.split(' ')[0]}` }, kind);
 
@@ -52,10 +52,8 @@ export function advancedDetails(context: Context, report: PeriodReport): HTMLEle
     comparison(context, report),
     h('div', { class: 'card' },
       h('h3', {}, 'Regnestykket med kilder'),
-      scroller('Regnestykket med kilder', h('table', { class: 'sources' },
-        h('thead', {}, h('tr', {}, ['Post', 'Beløb', 'Kilde'].map((text) => h('th', { scope: 'col' }, text)))),
-        h('tbody', {}, statementRows(report).map(([label, ore, source]) =>
-          h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, money(ore)), h('td', {}, sourceTag(source)))))))),
+      scroller('Regnestykket med kilder', dataTable('sources', ['Post', 'Beløb', 'Kilde'],
+        statementRows(report).map(([label, ore, source]) => ({ head: label, cells: [money(ore), sourceTag(source)] }))))),
     exports([
       ['Ordrer (CSV)', 'ordrer', () => ordersCsv(report.orders)],
       ['Produkter (CSV)', 'produkter', () => productsCsv(report)],
@@ -76,9 +74,8 @@ function channels(context: Context, report: PeriodReport): HTMLElement {
   const rows = channelRoas(report, context.data);
   return h('div', { class: 'card' },
     h('h3', {}, 'ROAS pr. annoncekanal ', h('span', { class: 'tag tag-demo' }, 'Demodata')),
-    scroller('ROAS pr. annoncekanal', h('table', { class: 'channels' },
-      h('thead', {}, h('tr', {}, ['Kanal', 'Annoncer', 'Tilskrevet salg uden moms', 'ROAS'].map((t) => h('th', { scope: 'col' }, t)))),
-      h('tbody', {}, rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, r.channel), h('td', {}, money(r.spend)), h('td', {}, money(r.sales)), h('td', {}, ratio(r.roas))))))),
+    scroller('ROAS pr. annoncekanal', dataTable('channels', ['Kanal', 'Annoncer', 'Tilskrevet salg uden moms', 'ROAS'],
+      rows.map((r) => ({ head: r.channel, cells: [money(r.spend), money(r.sales), ratio(r.roas)] })))),
     h('p', { class: 'muted' }, `ROAS = tilskrevet salg delt med annonceudgiften. Hvilke ordrer der hører til ${CHANNELS.join(' og ')}, er opdigtet. Resten tilskrives ingen kanal.`));
 }
 
@@ -116,15 +113,17 @@ function comparison(context: Context, report: PeriodReport): HTMLElement {
       h('div', { class: 'toolbar' }, select, kind === 'valg' && [date('sfra', 'Fra', custom.from), date('stil', 'Til', custom.to)]),
       h('p', { class: 'muted' }, other === null ? 'Ugyldig periode.' : `${rangeText(report)} mod ${rangeText(other)}.`,
         other !== null && !covered && ' Demoen har kun data fra 24. sep. til 22. nov. 2026.'),
-      scroller('Sammenligning', h('table', { class: 'comparison' },
-        h('thead', {}, h('tr', {}, ['Tal', 'Valgt', 'Sammenlignet', 'Ændring'].map((t) => h('th', { scope: 'col' }, t)))),
-        h('tbody', {}, rows.map(([label, value, show, relative]) => {
+      scroller('Sammenligning', dataTable('comparison', ['Tal', 'Valgt', 'Sammenlignet', 'Ændring'],
+        rows.map(([label, value, show, relative]) => {
           const now = value(report);
           const then = before ? value(before) : null;
           const difference = now === null || then === null ? null : relative ? change(now, then) : now - then;
-          return h('tr', {}, h('th', { scope: 'row' }, label), h('td', {}, show(now)), h('td', {}, before ? show(then) : 'Ingen data'),
-            h('td', {}, difference === null ? '–' : `${difference > 0 ? '+' : ''}${formatTenths(difference).replace(' %', relative ? ' %' : ' pp')}`));
-        })))));
+          return {
+            head: label,
+            cells: [show(now), before ? show(then) : 'Ingen data',
+              difference === null ? '–' : `${difference > 0 ? '+' : ''}${formatTenths(difference).replace(' %', relative ? ' %' : ' pp')}`],
+          };
+        }))));
   };
   draw();
   return holder;

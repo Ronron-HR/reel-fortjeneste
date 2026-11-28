@@ -2,7 +2,7 @@
 import { formatKr, isEstimate, marginTenths, parseKr, sumTotals, type Known, type OrderResult, type Ore } from '@reel/engine';
 import { shipmentOf } from '../../data/carriers.ts';
 import { methodOf } from '../../data/payments.ts';
-import { whyLoss } from '../analysis.ts';
+import { otherReasons, typicalCostShare, whyLoss } from '../analysis.ts';
 import { waterfallChart } from '../charts.ts';
 import { explainLink, explainOrder } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
@@ -59,10 +59,11 @@ export function orderDetail(number: string, context: Context, current: () => Con
     return { lineId: line.id, editor, element: editor.element };
   });
 
+  const typical = typicalCostShare(context.computed.orders);
   function draw() {
     const next = current().computed.orders.find((o) => o.order.id === order.id)!;
     const rows = statementRows(next);
-    summary.replaceChildren(verdict(next),
+    summary.replaceChildren(verdict(next, typical),
       waterfallChart(orderWaterfall(next), { label: 'Fra kundens betaling til fortjeneste', mini: true }));
     before.replaceChildren(...rows.before);
     for (const cost of costs) cost.editor?.update(next.order.lines.find((l) => l.id === cost.lineId)!.unitCost.ore);
@@ -93,7 +94,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
 }
 
 /** Svaret øverst. Er noget ukendt, påstås der hverken gevinst eller tab. */
-function verdict(found: OrderResult): HTMLElement {
+function verdict(found: OrderResult, typical: number): HTMLElement {
   const { order, events, missing } = found;
   const totals = sumTotals(events.map((e) => e.totals));
   const paid = `${formatKr(totals.paidGross)} kunden betalte`;
@@ -106,10 +107,14 @@ function verdict(found: OrderResult): HTMLElement {
     : [`af ${paid}${refunded} · margin `, marginValue(marginTenths(totals.after, totals.net))];
 
   const why = whyLoss(found);
+  const also = otherReasons(found, typical);
   return h('div', { class: 'answer', 'data-test': 'order-result' },
     h('p', { class: `headline${tone(totals.after, missing.length > 0)}`, 'data-answer': true },
       marked(headline, isSimulated(order) && missing.length === 0)),
     why && h('p', { class: 'why', 'data-tour': 'hvorfor' }, h('strong', {}, 'Hvorfor tab? '), why),
+    also.length > 0 && h('div', { class: 'why-more', 'data-test': 'also' },
+      h('p', {}, h('strong', {}, 'Det spiller også ind')),
+      h('ul', {}, also.map((reason) => h('li', {}, reason.text)))),
     h('p', { class: 'muted' }, detail),
     explainLink(`ordre ${order.number}`, () => explainOrder(found)));
 }
