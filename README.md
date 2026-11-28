@@ -10,6 +10,7 @@ Se, hvad en webshop reelt tjener på hver ordre og hvert produkt: moms, kostpris
 2. Gå til **Ordrer**, og tryk på **#1042**.
 3. Klik på **−39,00 kr.** ved butikkens fragtomkostning, og skriv **59**. Fortjenesten går fra 129,00 til 109,00 kr. **Nulstil** går tilbage.
 4. Under **Indstillinger** kan de opdigtede omkostningsregler ændres. De udfylder kun det, data mangler, og mærkes "Skøn".
+5. Siderne under **Koncept** (Annoncer, Kunder, Spørg dine tal, Daglig opsummering) viser retningen på demodata; **Vision** siger, hvad der virker i dag, og hvad der er planlagt.
 
 ## Indhold
 

@@ -8,6 +8,9 @@ import { previousRange } from '../model.ts';
 import { goal, link } from '../state.ts';
 import { conceptBanner, icon, invalidPeriod, keepInAddress, rangeText, type Context } from '../ui.ts';
 
+/** Tal og enhed holdes sammen, så "73,84 kr." ikke brydes på smalle skærme. */
+const together = (value: string) => value.replace(/(\d) (?=kr\.|ordre|pr\.|%)/g, '$1\u00a0');
+
 export function ask(context: Context): Child {
   const title = h('h1', {}, 'Spørg dine tal');
   const banner = conceptBanner('Faste spørgsmål, besvaret af demoens regnemotor. Der er ingen AI bag, og man kan ikke skrive frit endnu.',
@@ -36,14 +39,14 @@ export function ask(context: Context): Child {
       h('li', { class: 'reply', 'data-question': id },
         h('p', { class: 'reply-text' }, h('span', { class: 'hidden-text' }, 'Svar: '), reply.text),
         reply.rows.length > 0 && h('dl', { class: 'pairs' },
-          reply.rows.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, value)))),
+          reply.rows.map(([label, value]) => h('div', {}, h('dt', {}, label), h('dd', {}, together(value))))),
         reply.note && h('p', { class: 'muted' }, reply.note),
         h('p', { class: 'reply-links' }, reply.links.map(([label, path]) => h('a', { class: 'button', href: href(path) }, label, icon('next'))))),
     ];
   }
 
   const first = QUESTIONS.find((q) => q.id === query.get('spg'))?.id ?? 'fald';
-  const thread = h('ol', { class: 'thread', role: 'log', 'aria-label': 'Samtale' }, exchange(first));
+  const thread = h('ol', { class: 'thread' }, exchange(first));
   const choose = (id: QuestionId) => {
     keepInAddress('/spoerg', query, { spg: id });
     const added = exchange(id);
@@ -55,10 +58,10 @@ export function ask(context: Context): Child {
     title, banner,
     h('p', { class: 'muted' }, `Svarene gælder ${rangeText(range)}. Skift periode i toppen.`),
     h('section', { class: 'card chat', 'aria-label': 'Chat', 'data-tour': 'spoerg' },
-      thread,
+      h('div', { role: 'log', 'aria-label': 'Samtale' }, thread),
       h('div', { class: 'ask-box' },
         h('div', { class: 'questions', role: 'group', 'aria-label': 'Vælg et spørgsmål' },
           QUESTIONS.map((q) => h('button', { type: 'button', class: 'chip', onclick: () => choose(q.id) }, q.text))),
-        h('input', { type: 'text', disabled: true, 'aria-label': 'Skriv selv (kommer senere)', placeholder: 'Skriv selv: planlagt. Vælg et spørgsmål ovenfor.' }))),
+        h('input', { type: 'text', disabled: true, 'aria-label': 'Skriv selv (kommer senere)', placeholder: 'Skriv selv: planlagt' }))),
   ];
 }

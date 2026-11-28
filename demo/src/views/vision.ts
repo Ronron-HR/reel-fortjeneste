@@ -56,7 +56,7 @@ export function vision(startTour: () => void): Child {
   return [
     h('h1', {}, 'Vision'),
     h('div', { class: 'answer' },
-      h('p', { class: 'headline', 'data-answer': true }, 'Én analyseplatform for skandinaviske webshops, med reel fortjeneste i midten'),
+      h('p', { class: 'headline', 'data-answer': true }, 'Målet: én analyseplatform for skandinaviske webshops med reel fortjeneste i midten'),
       h('p', { class: 'muted' }, 'Her står, hvad der virker nu, og hvad der ikke gør endnu.')),
     h('div', { class: 'roadmap', 'data-tour': 'vision' }, VISION.map((column) =>
       h('section', { 'aria-label': column.title },

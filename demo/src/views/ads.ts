@@ -53,7 +53,7 @@ function channels(context: Context, report: PeriodReport): Child[] {
     h('div', { class: 'channel-cards' },
       found.rows.map((r) => channelCard(r.channel, r, plural(r.orders, 'tilskrevet ordre', 'tilskrevne ordrer'))),
       channelCard('TikTok', { ...sample, roas: Math.round((sample.sales * 100) / sample.spend) },
-        'Ikke koblet på. Egne eksempeltal, som ikke tæller med i butikkens tal.', true)),
+        'Ikke koblet på. Egne eksempeltal for 30 dage, som ikke følger perioden og ikke tæller med i butikkens tal.', true)),
     h('dl', { class: 'metrics' },
       stat('Annonceudgift', formatKr(report.adsTotal), 'Alle kanaler i perioden'),
       stat('Salg pr. annoncekrone (MER)', ratio(all.mer), 'Alt salg uden moms delt med alle annoncekroner'),
@@ -101,6 +101,8 @@ function campaigns(context: Context, report: PeriodReport): Child {
   return h('section', { class: 'card block', 'data-test': 'campaigns' },
     h('h2', {}, 'Bedste og dårligste kampagner'),
     h('p', {}, `Bedst: ${name(best)} med ${formatKr(best.profit)} efter annoncer.${rows.length > 1 ? ` Dårligst: ${name(worst)} med ${formatKr(worst.profit)}` : ''}`),
+    worst.profit < 0 && h('p', { class: 'advice', 'data-test': 'campaign-advice' }, tag('Forslag', 'tag-advice'), ' ',
+      `Se på ${name(worst)} først: dens ordrer gav ikke nok til at betale annoncerne i perioden.`),
     dataTable('campaign-table', ['Kampagne', 'Annoncer', 'Salg uden moms', 'ROAS', 'Efter annoncer'],
       rows.map((r, i) => ({
         head: [name(r), mark(i)],

@@ -45,7 +45,7 @@ export function start(context: Context, startTour: () => void): Child {
     h('div', { class: 'start-actions' },
       h('a', { class: 'button primary large', href: '#/' }, 'Se demoen'),
       h('button', { type: 'button', class: 'button large', onclick: startTour }, 'Vis rundtur')),
-    h('h2', {}, 'Det kan appen'),
+    h('h2', {}, 'Det viser demoen'),
     h('ul', { class: 'features' }, FEATURES.map(([image, title, text, href, status, kind]) => h('li', { class: 'card' },
       h('a', { href },
         h('img', { src: `${import.meta.env.BASE_URL}thumbs/${image}.jpg`, width: '760', height: '475', loading: 'lazy', alt: `Skærmbillede fra demoen: ${title}` }),

@@ -51,7 +51,7 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 36. Startsiden vises kun, når adressen er uden "#". Alle direkte links (fx `#/ordre/1042`) går uden om den. Dens tal regnes af motoren for de seneste 30 dage.
 37. "Kunderne betalte" på startsiden er inkl. moms og før refusion; det står under tallene.
 38. Startsidens tre grunde er kun ting, der findes i dag. MobilePay, Klarna, Shipmondo, e-conomic og drift i EU står under "På vej" og er ikke opfyldt: intet af det er koblet på, demoen ligger på GitHub Pages, og appen er ikke sat i drift.
-39. Rundturen vises altid på de seneste 30 dage. Trin 4 og 5 bruger ordren med det største kendte tab. Går man selv et andet sted hen, lukkes den.
+39. Rundturen har otte trin og vises altid på de seneste 30 dage. Trin 4 bruger ordren med det største kendte tab. Går man selv et andet sted hen, lukkes den.
 40. "Forbindelser": Shopify står som "Bygget · afventer test", indtil installation, ordreindlæsning, refusion og afinstallation er prøvet i en butik; så bliver den "Aktiv". Meta og Google er "Demodata". Resten er "Planlagt".
 41. **Fragtfirmaer** (GLS, PostNord, DAO) er demodata afledt af ordren: pakke S = én vare, M = flere. Priserne er opdigtede (GLS 39/45, PostNord 45/45, DAO 39/39 kr. ekskl. moms), og hver ordre får et firma, hvis pris svarer til den fragtomkostning, ordren allerede havde. Ingen beløb er ændret.
 42. Filtreres der på fragtfirma, beholder hver ordre sin andel af annoncerne. Annoncer på dage uden salg hører ikke til et firma.

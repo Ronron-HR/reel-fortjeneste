@@ -1,0 +1,109 @@
+/** Konceptsiderne, visionen og de rettede svagheder på det byggede eller udgivede produkt. */
+import { expect, test as base, type Page } from '@playwright/test';
+
+// Enhver konsolfejl, sidefejl eller fejlet forespørgsel fælder testen.
+const test = base.extend<{ problems: string[] }>({
+  problems: [async ({ page }, use) => {
+    const problems: string[] = [];
+    page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+    page.on('pageerror', (error) => problems.push(error.message));
+    page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+    await use(problems);
+    expect(problems).toEqual([]);
+  }, { auto: true }],
+});
+
+const CONCEPT = [['annoncer', 'Annoncer'], ['kunder', 'Kunder'], ['spoerg', 'Spørg dine tal'], ['dagsrapport', 'Daglig opsummering']] as const;
+
+const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
+  () => document.documentElement.scrollWidth - document.documentElement.clientWidth), page.url()).toBeLessThanOrEqual(0);
+
+test('hver konceptside er mærket øverst, kan nås fra menuen og læses i alle perioder uden vandret scroll', async ({ page, isMobile }) => {
+  await page.goto('./#/');
+  for (const [path, title] of CONCEPT) {
+    if (isMobile) await page.locator('.concept-menu summary').click();
+    await page.locator('#concepts').getByRole('link', { name: title, exact: true }).locator('visible=true').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page.locator('.concept-banner')).toContainText('Koncept · demodata');
+    for (const query of ['', '?periode=facit', '?periode=egen&fra=2025-01-01&til=2025-01-02', '?periode=egen&fra=2026-11-15&til=2026-11-15']) {
+      await page.goto(`./#/${path}${query}`);
+      await expect(page.locator('.concept-banner')).toContainText('Koncept · demodata');
+      for (const summary of await page.locator('main summary').all()) await summary.click();
+      await noHorizontalScroll(page);
+      await expect(page.locator('main')).not.toContainText(/NaN|undefined|Siden kunne ikke vises/);
+    }
+  }
+});
+
+test('annoncer og kunder stemmer med overblikkets "Tilbage efter annoncer"', async ({ page }) => {
+  await page.goto('./#/?regnestykke=1');
+  await expect(page.locator('[data-test="result"]')).toHaveText('6.016,41 kr.');
+  await page.goto('./#/annoncer');
+  await expect(page.locator('[data-test="after-ads"]')).toHaveText('6.016,41 kr.');
+  await expect(page.locator('table.channel-profit tr.sum')).toContainText('−3.414,00 kr.');
+  await expect(page.locator('[data-channel="TikTok"]')).toContainText('tæller med i butikkens tal');
+  await page.goto('./#/kunder');
+  await expect(page.locator('[data-test="customers-total"]')).toHaveText('6.016,41 kr.');
+});
+
+test('spørg dine tal: alle otte spørgsmål giver et svar med links, og intet kan skrives frit', async ({ page }) => {
+  await page.goto('./#/spoerg');
+  await expect(page.locator('.concept-banner')).toContainText('Eksempel: AI-assistent planlagt');
+  await expect(page.locator('.reply')).toContainText('Fortjenesten faldt 677,51 kr. (10,6 %)');
+  await expect(page.locator('.ask-box input')).toBeDisabled();
+  const chips = page.locator('.chip');
+  await expect(chips).toHaveCount(8);
+  for (let i = 0; i < 8; i++) {
+    await chips.nth(i).click();
+    await expect(page.locator('.reply')).toHaveCount(i + 2);
+    await expect(page.locator('.reply').last().getByRole('link').first()).toBeVisible();
+  }
+  await noHorizontalScroll(page);
+  // 7 dage til og med 8. nov. har en anden retning end 30 dage; svaret følger tallene.
+  await page.goto('./#/spoerg?periode=egen&fra=2026-09-24&til=2026-09-30');
+  await expect(page.locator('.reply')).toContainText('kan ikke afgøres');
+  await page.goto('./#/spoerg?spg=stop');
+  await page.locator('.reply').getByRole('link', { name: 'Se annoncerne' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Annoncer');
+});
+
+test('daglig opsummering: dagen kan skiftes, og intet kan sendes', async ({ page }) => {
+  await page.goto('./#/dagsrapport');
+  await expect(page.locator('[data-test="notification"]')).toContainText('247,64 kr. reel fortjeneste');
+  await expect(page.getByRole('button', { name: 'Send til min telefon' })).toBeDisabled();
+  await page.getByLabel('Vis dagen').selectOption('2026-11-16');
+  await expect(page.locator('.mail h2')).toContainText('16. nov. 2026');
+  await noHorizontalScroll(page);
+});
+
+test('visionen mærker alt, og "I dag" rummer kun det byggede', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('link', { name: /Se visionen/ }).click();
+  const column = (name: string) => page.getByRole('region', { name });
+  await expect(column('I dag').locator('li .tag')).toHaveText(Array<string>(7).fill('Bygget'));
+  await expect(column('I dag')).not.toContainText(/Shopify|Koncept/);
+  await expect(column('Næste 3 måneder')).toContainText('aldrig kørt i en butik');
+  for (const item of await page.locator('.roadmap li').all()) await expect(item.locator('.tag')).toHaveText(/^(Bygget|Planlagt|Koncept)$/);
+  await noHorizontalScroll(page);
+});
+
+test('rabat og kostpris nævnes ved siden af den største årsag', async ({ page }) => {
+  await page.goto('./#/ordre/1046');
+  await expect(page.locator('[data-test="also"]')).toContainText('Rabat:');
+  await page.goto('./#/ordre/1062');
+  await expect(page.locator('[data-test="also"]')).toContainText('Høj kostpris:');
+  await page.goto('./#/ordre/1056');
+  await expect(page.locator('[data-test="also"]')).toHaveCount(0);
+  await page.goto('./#/tab');
+  await expect(page.locator('[data-also]')).toHaveCount(2);
+});
+
+test('lokal lagring er tydelig; indsigtskortene står side om side på mobil', async ({ page, isMobile }) => {
+  await page.goto('./#/');
+  await expect(page.locator('.goal .local-note')).toHaveText('Gemmes kun i denne browser i demoen');
+  await expect(page.locator('.checklist .local-note')).toBeVisible();
+  const tops = await page.locator('.insights > *').evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(isMobile ? 1 : 2);
+  await page.goto('./#/indstillinger');
+  await expect(page.locator('#maal .local-note, #advarsler .local-note')).toHaveCount(2);
+});

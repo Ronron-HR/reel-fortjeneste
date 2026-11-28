@@ -559,6 +559,7 @@ table.sources td:last-child { text-align: left; white-space: normal; }
 .channel-card dt, .pairs dt { color: var(--text-secondary); }
 .channel-card dd, .pairs dd { text-align: right; font-variant-numeric: tabular-nums; }
 .pairs { font-size: 14px; }
+.advice > .tag-advice { margin-left: 0; }
 .block > * + * { margin-top: 12px; }
 .block h2 { margin: 0; }
 .canvas.ratio, .canvas.stacked { height: 260px; }
