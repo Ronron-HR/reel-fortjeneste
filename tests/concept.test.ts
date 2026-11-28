@@ -1,7 +1,7 @@
 /** Konceptsiderne skal stemme med motorens totaler, og svarene skal være sande, også når spørgsmålet ikke er det. */
 import { describe, expect, it } from 'vitest';
 import { buildReport, computeDataset, formatKr, withShippingScenario, type Range } from '@reel/engine';
-import { assignCustomers, tiktokExample } from '../demo/data/concept.ts';
+import { assignCustomers } from '../demo/data/concept.ts';
 import { buildFullDataset } from '../demo/data/history.ts';
 import { DATA_RANGE, FACIT_RANGE, FULL_RANGE, LAST_7_DAYS } from '../demo/data/periods.ts';
 import { withRules } from '../demo/data/rules.ts';
@@ -40,10 +40,9 @@ describe('annoncer', () => {
     }
   });
 
-  it('30 dage ændrer ingen totaler, og TikTok-eksemplet er fast og uden for tallene', () => {
+  it('30 dage ændrer ingen totaler, og kun kanaler med data har tal', () => {
     const found = channelProfit(report(DATA_RANGE), data);
     expect(found.rows.map((r) => [r.channel, r.spend])).toEqual([['Meta', 284500], ['Google', 56900]]);
-    expect(tiktokExample()).toEqual(tiktokExample());
   });
 
   it('salg pr. annoncekrone vises kun med syv dages data', () => {

@@ -550,7 +550,7 @@ table.sources td:last-child { text-align: left; white-space: normal; }
 .channel-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .channel-card { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
 .channel-card > * + * { margin-top: 0; }
-.channel-card.example { border-style: dashed; border-color: var(--sales-bar); }
+.channel-card.unconnected { border-style: dashed; border-color: var(--sales-bar); justify-content: center; align-items: center; text-align: center; }
 .channel-card h2 { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .channel-card h2 .tag { margin: 0; }
 .channel-card .figure { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em; }

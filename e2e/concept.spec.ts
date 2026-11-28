@@ -41,7 +41,8 @@ test('annoncer og kunder stemmer med overblikkets "Tilbage efter annoncer"', asy
   await page.goto('./#/annoncer');
   await expect(page.locator('[data-test="after-ads"]')).toHaveText('6.016,41 kr.');
   await expect(page.locator('table.channel-profit tr.sum')).toContainText('−3.414,00 kr.');
-  await expect(page.locator('[data-channel="TikTok"]')).toContainText('tæller med i butikkens tal');
+  // TikTok er ikke koblet på: kortet har ingen tal.
+  await expect(page.locator('[data-channel="TikTok"]')).toHaveText('TikTokIkke koblet på · planlagt');
   await page.goto('./#/kunder');
   await expect(page.locator('[data-test="customers-total"]')).toHaveText('6.016,41 kr.');
 });

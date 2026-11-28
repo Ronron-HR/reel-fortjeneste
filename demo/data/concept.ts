@@ -44,12 +44,3 @@ export const CAMPAIGNS: Campaign[] = [
   { id: 'google-overdele', channel: 'Google', name: 'Søgning: overdele', products: ['hoodie', 'sweatshirt'], weight: 35 },
   { id: 'google-basis', channel: 'Google', name: 'Shopping: basisvarer', products: [], weight: 65 },
 ];
-
-/** Eksempeltal for en kanal, der ikke findes i butikkens tal. De tælles aldrig med. */
-export function tiktokExample() {
-  const next = random(CUSTOMER_SEED + 1);
-  const spend = (600 + next(300)) * 100;
-  const sales = spend * 2 + next(400) * 100;
-  const contribution = Math.round(sales * 0.45);
-  return { spend, sales, contribution, profit: contribution - spend };
-}

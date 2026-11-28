@@ -1,6 +1,5 @@
 /** Koncept "Annoncer": fortjeneste efter annoncer pr. kanal og kampagne, og salg pr. annoncekrone over tid. */
 import { adEfficiency, formatKr, type PeriodReport, type Range } from '@reel/engine';
-import { tiktokExample } from '../../data/concept.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { ratioChart } from '../charts.ts';
 import { campaignRows, channelProfit, merSeries, MER_WINDOW, type AdRow } from '../concept.ts';
@@ -29,17 +28,16 @@ function channels(context: Context, report: PeriodReport): Child[] {
   const all = adEfficiency(report);
   const stat = (label: string, value: string, note: string) => h('div', { class: 'card stat' },
     h('dt', {}, label), h('dd', {}, h('span', { class: 'amount' }, value)), h('dd', { class: 'note' }, note));
-  const channelCard = (name: string, row: Pick<AdRow, 'spend' | 'sales' | 'profit' | 'roas'>, note: string, example = false) =>
-    h('section', { class: example ? 'card channel-card example' : 'card channel-card', 'data-channel': name },
-      h('h2', {}, name, example && tag('Eget eksempel', 'tag-concept')),
+  const channelCard = (name: string, row: Pick<AdRow, 'spend' | 'sales' | 'profit' | 'roas'>, note: string) =>
+    h('section', { class: 'card channel-card', 'data-channel': name },
+      h('h2', {}, name),
       h('p', { class: 'muted' }, 'Fortjeneste efter annoncer'),
-      h('p', { class: 'figure' }, result(row.profit, example)),
+      h('p', { class: 'figure' }, result(row.profit)),
       h('dl', {},
         pair('Annoncer', money(row.spend)),
         pair('Salg uden moms', money(row.sales)),
         pair('Salg pr. annoncekrone (ROAS)', ratio(row.roas))),
       h('p', { class: 'muted' }, note));
-  const sample = tiktokExample();
   const rows = [
     ...found.rows.map((r) => ({ name: r.channel, row: r as AdRow, kind: '' })),
     { name: 'Uden annoncekanal', row: found.none, kind: '' },
@@ -52,8 +50,9 @@ function channels(context: Context, report: PeriodReport): Child[] {
       `${rangeText(report)}. Før faste udgifter.`)),
     h('div', { class: 'channel-cards' },
       found.rows.map((r) => channelCard(r.channel, r, plural(r.orders, 'tilskrevet ordre', 'tilskrevne ordrer'))),
-      channelCard('TikTok', { ...sample, roas: Math.round((sample.sales * 100) / sample.spend) },
-        'Ikke koblet på. Egne eksempeltal for 30 dage, som ikke følger perioden og ikke tæller med i butikkens tal.', true)),
+      h('section', { class: 'card channel-card unconnected', 'data-channel': 'TikTok' },
+        h('h2', {}, 'TikTok'),
+        h('p', {}, tag('Ikke koblet på · planlagt', 'tag-planned')))),
     h('dl', { class: 'metrics' },
       stat('Annonceudgift', formatKr(report.adsTotal), 'Alle kanaler i perioden'),
       stat('Salg pr. annoncekrone (MER)', ratio(all.mer), 'Alt salg uden moms delt med alle annoncekroner'),
