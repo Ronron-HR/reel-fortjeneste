@@ -559,6 +559,10 @@ table.sources td:last-child { text-align: left; white-space: normal; }
 .block > * + * { margin-top: 12px; }
 .block h2 { margin: 0; }
 .canvas.ratio, .canvas.stacked { height: 260px; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pairs > .sum { font-weight: 600; border-top-color: var(--sales-bar); }
+.pairs > .sum dt { color: var(--text); }
+.heat { display: inline-block; padding: 2px 8px; border-radius: 4px; background: color-mix(in srgb, var(--accent) calc(var(--heat) * 0.16), transparent); }
 .key.ratio { width: 14px; height: 3px; background: var(--accent); }
 .key.limit { width: 14px; height: 0; border-top: 2px dashed var(--negative); border-radius: 0; }
 .key.first { background: var(--accent); }
@@ -587,7 +591,7 @@ table.cardable .tag { margin-left: 8px; }
   .groups { grid-template-columns: minmax(0, 1fr); }
   .insights { grid-template-columns: minmax(0, 1fr); }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .channel-cards { grid-template-columns: minmax(0, 1fr); }
+  .channel-cards, .two { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

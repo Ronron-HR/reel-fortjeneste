@@ -23,6 +23,7 @@ export const MORE: Page[] = [
 /** Konceptsider og vision. De står i deres egen række, så de ikke forveksles med det, der virker i dag. */
 export const CONCEPT: Page[] = [
   { path: '/annoncer', label: 'Annoncer', icon: 'campaigns' },
+  { path: '/kunder', label: 'Kunder', icon: 'customers' },
 ];
 const BOTTOM = 4;
 

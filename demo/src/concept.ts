@@ -114,7 +114,9 @@ export function customerStats(report: PeriodReport, orders: readonly Order[], id
   };
   const repeaters = buyers.filter((id) => orders.filter((o) => ids.get(o.id) === id && o.date <= report.to).length > 1).length;
   const top = buyers.map((id) => {
-    const own = sold.filter((o) => idOf(o) === id);
+    // Ældste først, så den sidste er kundens seneste køb.
+    const own = sold.filter((o) => idOf(o) === id)
+      .sort((a, b) => a.result.order.date.localeCompare(b.result.order.date) || a.result.order.number - b.result.order.number);
     return {
       id, orders: own, profit: total(own, (o) => o.totals.after), incomplete: own.some((o) => o.incomplete),
     };
