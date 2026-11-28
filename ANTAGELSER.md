@@ -95,6 +95,7 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 73. **Daglig opsummering** viser én dag i den valgte periode med samme regel som overblikkets graf (punkt 49): periodens faste udgifter fordeles jævnt på dagene. Sammenligninger vises kun for dage i perioden. Vælges én enkelt dag som periode, bærer den sine egne daterede faste udgifter. Intet sendes.
 74. **Rabat og høj kostpris** nævnes ved siden af den største årsag og ændrer ikke tab-analysens grupper. Rabat nævnes, når rabatten uden moms er mindst halvt så stor som tabet. Kostprisen kaldes høj, når varekøbets andel af listeprisen uden moms er mindst 10 procentpoint over gennemsnittet for alle komplette ordrer. "Havde givet overskud" siges kun uden refusion, og når merkostprisen er større end tabet.
 75. **Vision:** placeringen i "Næste 3 måneder" og "Senere" er en plan, ikke et løfte. "I dag" rummer kun det, der virker i demoen.
+76. **Tal, der skal summere,** vises med alle poster: salg, der holdes ude, står som egen linje på ordren og som kolonnen "Ikke regnet med" i de brede tabeller; en delvist kendt kostpris vises med beløbet og mærket "mangler". Kontrolleres af `e2e/sums.spec.ts` og `tests/sums.test.ts`.
 
 ## Ændrede 30-dagestal (punkt 48 og 49)
 
