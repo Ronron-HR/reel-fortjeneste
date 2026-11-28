@@ -468,6 +468,56 @@ export function waterfallChart(steps: Step[], options: { label: string; mini?: b
   return element;
 }
 
+/** Salg pr. annoncekrone dag for dag mod grænsen. Tallene står også i tabellen under diagrammet. */
+export function ratioChart(rows: { date: string; mer: number | null; breakEven: number | null }[], label: string): HTMLElement {
+  const canvas = h('canvas', { role: 'img', 'aria-label': label });
+  const line = (name: string, color: string, values: (number | null)[], dashed = false) => ({
+    label: name, data: values.map((v) => (v === null ? null : v / 100)), borderColor: token(color), backgroundColor: token(color),
+    borderWidth: 2, borderDash: dashed ? [6, 4] : [], pointRadius: 0, pointHitRadius: 12, spanGaps: true, tension: 0.25,
+  });
+  mount(canvas, () => ({
+    type: 'line',
+    data: {
+      labels: rows.map((r) => day(r.date)),
+      datasets: [
+        line('Salg pr. annoncekrone', '--accent', rows.map((r) => r.mer)),
+        line('Grænsen', '--negative', rows.map((r) => r.breakEven), true),
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${formatKr(Math.round(Number(c.raw) * 100))}` } } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 12 } },
+        y: { beginAtZero: true, border: { display: false }, grid: { color: () => token('--line') }, ticks: { maxTicksLimit: 6, callback: (v) => `${v} kr.` } },
+      },
+    },
+  }));
+  return holder('ratio', canvas);
+}
+
+/** Stablede søjler: første køb og genkøb pr. uge. */
+export function stackedBars(rows: { label: string; first: number; again: number }[], label: string): HTMLElement {
+  const canvas = h('canvas', { role: 'img', 'aria-label': label });
+  const bar = (name: string, color: string, data: number[]) =>
+    ({ label: name, data, backgroundColor: token(color), borderRadius: 4, maxBarThickness: 48 });
+  mount(canvas, () => ({
+    type: 'bar',
+    data: {
+      labels: rows.map((r) => r.label),
+      datasets: [bar('Første køb', '--accent', rows.map((r) => r.first)), bar('Genkøb', '--positive', rows.map((r) => r.again))],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 8 } },
+        y: { stacked: true, beginAtZero: true, border: { display: false }, grid: { color: () => token('--line') }, ticks: { precision: 0, maxTicksLimit: 6 } },
+      },
+    },
+  }));
+  return holder('stacked', canvas);
+}
+
 /** Vandret mini-søjle i en tabelcelle, så rangeringen ses med det samme. */
 export function miniBar(value: number, largest: number): HTMLElement {
   const canvas = h('canvas', { class: 'mini-bar', width: '132', height: '8', 'aria-hidden': 'true' });

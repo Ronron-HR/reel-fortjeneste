@@ -95,6 +95,27 @@ export const invalidPeriod = () =>
 export const answer = (headline: Child, detail?: Child) =>
   h('div', { class: 'answer' }, h('p', { class: 'headline', 'data-answer': true }, headline), detail && h('p', { class: 'muted' }, detail));
 
+/** Øverst på hver konceptside, så ingen forveksler den med noget, der virker i drift. */
+export const conceptBanner = (text: string, extra?: string) =>
+  h('p', { class: 'concept-banner' }, tag('Koncept · demodata', 'tag-concept'), extra && tag(extra, 'tag-concept'), h('span', {}, text));
+
+/** Vises ved alt, der kun huskes lokalt. */
+export const localNote = () => h('p', { class: 'local-note' }, icon('info'), h('span', {}, 'Gemmes kun i denne browser i demoen'));
+
+export interface DataRow {
+  /** Rækkens navn; står i første kolonne. */
+  head: Child;
+  cells: Child[];
+  kind?: string;
+}
+
+/** En lille tabel, der bliver til ét kort pr. række på mobil. */
+export const dataTable = (name: string, headers: string[], rows: DataRow[]) =>
+  h('table', { class: `cardable ${name}` },
+    h('thead', {}, h('tr', {}, headers.map((text) => h('th', { scope: 'col' }, text)))),
+    h('tbody', {}, rows.map((r) => h('tr', { class: r.kind ?? '' }, h('th', { scope: 'row' }, r.head),
+      r.cells.map((cell, i) => h('td', { 'data-label': headers[i + 1]! }, h('span', {}, cell)))))));
+
 const PERIODS: [Exclude<PeriodKey, 'egen'>, string][] = [['7', '7 dage'], ['30', '30 dage'], ['facit', 'Facitperiode']];
 
 /** Én periodevælger i topbaren, som gælder alle sider. */
@@ -205,6 +226,6 @@ export function table<T>(options: {
       onclick: (event: Event) => {
         if (!(event.target as HTMLElement).closest('a') && !window.getSelection()?.toString()) location.hash = options.href(row);
       },
-    }, columns.map((column, i) => h('td', { class: `c-${column.key}` },
+    }, columns.map((column, i) => h('td', { class: `c-${column.key}`, 'data-label': column.label },
       i === 0 ? h('a', { href: options.href(row) }, column.cell(row)) : column.cell(row)))))));
 }

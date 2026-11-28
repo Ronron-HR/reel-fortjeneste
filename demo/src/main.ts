@@ -13,6 +13,7 @@ import { openSearch } from './search.ts';
 import { endTour, startTour } from './tour.ts';
 import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
+import { ads } from './views/ads.ts';
 import { connections } from './views/connections.ts';
 import { losses } from './views/losses.ts';
 import { reports } from './views/reports.ts';
@@ -93,6 +94,7 @@ function draw() {
   else if (section === 'ordrer' && !id) content = orders(context);
   else if (section === 'tab' && !id) content = losses(context);
   else if (section === 'rapporter' && !id) content = reports(context);
+  else if (section === 'annoncer' && !id) content = ads(context);
   else if (section === 'ordre') content = orderDetail(id, context, () => contextFor(query), drawBanner);
   else if (section === 'produkter' && !id) content = products(context);
   else if (section === 'produkt') content = productDetail(decodeURIComponentSafe(id), context);

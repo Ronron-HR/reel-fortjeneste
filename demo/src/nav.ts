@@ -20,6 +20,10 @@ export const MORE: Page[] = [
   { path: '/indstillinger', label: 'Indstillinger', icon: 'settings' },
   { path: '/forbindelser', label: 'Forbindelser', icon: 'plug' },
 ];
+/** Konceptsider og vision. De står i deres egen række, så de ikke forveksles med det, der virker i dag. */
+export const CONCEPT: Page[] = [
+  { path: '/annoncer', label: 'Annoncer', icon: 'campaigns' },
+];
 const BOTTOM = 4;
 
 /** Den side i menuen, adressen hører til. */
@@ -39,6 +43,9 @@ export function drawMenus(current: string, query: URLSearchParams, find: () => v
   document.querySelector('#tools')!.replaceChildren(
     h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Søg', title: 'Søg (Ctrl+K eller ⌘K)', 'aria-keyshortcuts': 'Control+K Meta+K', onclick: find }, icon('search')),
     dropdown('gear', icon('settings'), 'Indstillinger og forbindelser', MORE));
+  document.querySelector('#concepts')!.replaceChildren(
+    h('div', { class: 'concept-links' }, h('span', { 'aria-hidden': 'true' }, 'Koncept'), CONCEPT.map((p) => entry(p))),
+    dropdown('concept-menu', 'Koncept', 'Koncept og vision', CONCEPT));
   const rest = [...MAIN.slice(BOTTOM), ...MORE];
   document.querySelector('.menu-bottom')!.replaceChildren(
     ...MAIN.slice(0, BOTTOM).map((p) => entry(p, true)),

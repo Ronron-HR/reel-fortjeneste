@@ -65,6 +65,51 @@ export function whyLoss(result: OrderResult): string | null {
   return `Ordren er for lille: fragt, pakning og gebyr (${formatKr(costs)}) æder ${share} af salget på ${formatKr(net)} uden moms.`;
 }
 
+/** Så mange procentpoint over den typiske andel skal varekøbet ligge, før kostprisen kaldes høj. */
+export const HIGH_COST_POINTS = 10;
+
+const listPrice = (order: OrderResult['order']): Ore =>
+  Math.round((order.lines.reduce((a, l) => a + l.listGross, 0) * 4) / 5);
+
+/** Varekøbets typiske andel af listeprisen uden moms, regnet på alle komplette ordrer. */
+export function typicalCostShare(orders: readonly OrderResult[]): number {
+  const complete = orders.filter((o) => o.missing.length === 0);
+  const list = complete.reduce((a, o) => a + listPrice(o.order), 0);
+  return list > 0 ? complete.reduce((a, o) => a + o.events[0]!.totals.cogs, 0) / list : 0;
+}
+
+export type Contribution = { cause: 'rabat' | 'kostpris'; text: string };
+
+/**
+ * Rabat og høj kostpris, når de spiller ind på et kendt tab. De står ved siden af den største årsag
+ * og ændrer hverken den eller tab-analysens grupper.
+ */
+export function otherReasons(result: OrderResult, typical: number): Contribution[] {
+  const { order, events, missing } = result;
+  const loss = 0 - after(events);
+  if (missing.length > 0 || loss <= 0) return [];
+  const found: Contribution[] = [];
+  const discount = Math.round((order.lines.reduce((a, l) => a + l.discountGross, 0) * 4) / 5);
+  if (discount * 2 >= loss) {
+    const size = discount >= loss ? 'mindst lige så meget som hele tabet' : 'mindst halvdelen af tabet';
+    found.push({ cause: 'rabat', text: `Rabat: der blev givet ${formatKr(discount)} i rabat uden moms, ${size} på ${formatKr(loss)}` });
+  }
+  const list = listPrice(order);
+  const cogs = events[0]!.totals.cogs;
+  if (list > 0 && cogs / list >= typical + HIGH_COST_POINTS / 100) {
+    const excess = cogs - Math.round(typical * list);
+    // Kun uden refusion kan man sige, hvad en typisk kostpris havde givet.
+    const effect = order.refunds.length === 0 && excess > loss
+      ? 'Med en typisk kostpris havde ordren givet overskud.'
+      : `Det er ${formatKr(excess)} mere end typisk.`;
+    found.push({
+      cause: 'kostpris',
+      text: `Høj kostpris: varekøbet var ${formatKr(cogs)}, ${Math.round((cogs * 100) / list)} % af prisen uden moms før rabat (typisk ${Math.round(typical * 100)} %). ${effect}`,
+    });
+  }
+  return found;
+}
+
 /** Så mange komplette ordrer skal der til, før et gennemsnit vises. */
 export const MIN_ORDERS = 5;
 

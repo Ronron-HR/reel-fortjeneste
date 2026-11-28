@@ -65,7 +65,7 @@ button, input, select { font-family: var(--font); }
 /* Topbar */
 .top { position: sticky; top: 0; z-index: 4; background: var(--surface); border-bottom: 1px solid var(--line); }
 .bar-top { max-width: 1120px; margin: 0 auto; padding: 8px 16px; min-height: 56px; display: flex; gap: 12px; align-items: center; }
-.bar-sub { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 0 16px 4px; }
+.bar-sub { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; padding: 0 16px 4px; }
 .tools { display: flex; align-items: center; gap: 8px; order: 2; }
 .gear summary { padding: 0 12px; }
 .gear summary::after { content: none; }
@@ -530,6 +530,56 @@ table.sources td:last-child { text-align: left; white-space: normal; }
 .tour-card h2 { margin: 4px 0; }
 .tour-actions { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; margin-top: 12px; }
 
+/* Koncept: egen række i toppen, mærke øverst på siden og samme kort som resten */
+.concepts { display: flex; align-items: center; }
+.concept-links { display: flex; align-items: center; gap: 16px; font-size: 13px; padding-left: 12px; border-left: 1px solid var(--line); }
+.concept-links > span { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+.concept-links a { display: inline-flex; align-items: center; min-height: 28px; text-decoration: none; color: var(--text-secondary); border-bottom: 2px solid transparent; }
+.concept-links a[aria-current] { color: var(--text); border-color: var(--accent); font-weight: 500; }
+.concept-menu { display: none; }
+.concept-menu summary { min-height: 32px; font-size: 12px; }
+.on-start .concepts { display: none; }
+.tag-concept { color: var(--text); background: var(--accent-soft); border-color: var(--accent); }
+.concept-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border: 1px dashed var(--accent); border-radius: var(--radius); background: var(--surface); font-size: 14px; color: var(--text-secondary); }
+.concept-banner .tag { margin: 0; font-weight: 600; }
+.local-note { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text); background: var(--warning-soft); border-radius: var(--radius-button); padding: 6px 10px; }
+
+.channel-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.channel-card { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.channel-card > * + * { margin-top: 0; }
+.channel-card.example { border-style: dashed; border-color: var(--sales-bar); }
+.channel-card h2 { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.channel-card h2 .tag { margin: 0; }
+.channel-card .figure { font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.02em; }
+.channel-card dl { font-size: 14px; }
+.channel-card dl > div, .pairs > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.channel-card dt, .pairs dt { color: var(--text-secondary); }
+.channel-card dd, .pairs dd { text-align: right; font-variant-numeric: tabular-nums; }
+.pairs { font-size: 14px; }
+.block > * + * { margin-top: 12px; }
+.block h2 { margin: 0; }
+.canvas.ratio, .canvas.stacked { height: 260px; }
+.key.ratio { width: 14px; height: 3px; background: var(--accent); }
+.key.limit { width: 14px; height: 0; border-top: 2px dashed var(--negative); border-radius: 0; }
+.key.first { background: var(--accent); }
+.key.again { background: var(--positive); }
+.block .more > summary { min-height: 40px; font-size: 14px; font-weight: 500; }
+
+table.cardable { box-shadow: none; }
+table.cardable thead th { font-size: 13px; font-weight: 500; }
+table.cardable th, table.cardable td { font-size: 14px; padding: 8px 12px; }
+table.cardable tbody th { font-weight: 500; }
+table.cardable td, table.cardable thead th + th { text-align: right; }
+table.cardable td { font-variant-numeric: tabular-nums; }
+table.cardable tr.sum th, table.cardable tr.sum td { font-weight: 600; background: var(--bg); }
+table.cardable a { color: var(--accent); font-weight: 500; text-decoration: none; display: inline-block; min-height: 24px; }
+table.cardable .tag { margin-left: 8px; }
+
+@media (max-width: 1000px) {
+  .concept-links { display: none; }
+  .concept-menu { display: block; }
+}
+
 @media (max-width: 900px) {
   .columns, .summary { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .summary { padding: 16px; }
@@ -537,6 +587,7 @@ table.sources td:last-child { text-align: left; white-space: normal; }
   .groups { grid-template-columns: minmax(0, 1fr); }
   .insights { grid-template-columns: minmax(0, 1fr); }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .channel-cards { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -581,7 +632,29 @@ table.sources td:last-child { text-align: left; white-space: normal; }
   .metrics .stat dd:not(.note) { font-size: 19px; }
   .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filters select { min-width: 0; }
-  .scroll-x th, .scroll-x td { padding: 6px; font-size: 13px; }
+  .bar-sub { gap: 8px; padding-inline: 8px; }
+
+  /* Brede tabeller bliver til ét kort pr. række: navnet øverst og hvert tal med sin overskrift. */
+  table.cardable, table.cardable tbody, table.wide, table.wide tbody { display: block; width: 100%; }
+  table.cardable, table.wide { background: none; border: 0; box-shadow: none; border-radius: 0; overflow: visible; }
+  table.cardable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.cardable tbody tr, table.wide tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; padding: 12px; margin-bottom: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  table.cardable tbody tr.sum { background: var(--bg); }
+  table.cardable tbody > tr > td, table.cardable tbody > tr > th, table.wide tbody > tr > td { border-top: 0 !important; }
+  table.cardable tr.sum th, table.cardable tr.sum td { background: none; }
+  table.cardable tbody th { grid-column: 1 / -1; padding: 0 0 4px; border: 0; font-size: 15px; font-weight: 600; }
+  table.cardable td, table.wide td { display: block; min-width: 0; padding: 6px 0 0; border: 0; text-align: left; white-space: normal; font-size: 14px; overflow-wrap: anywhere; }
+  table.cardable td::before, table.wide td::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+  table.wide td.c-varer, table.wide td.c-produkt { min-width: 0; }
+  table.wide td:first-child { grid-column: 1 / -1; padding-top: 0; font-size: 15px; }
+  table.wide td:first-child::before { content: none; }
+  /* Overskrifterne bliver til knapper, man sorterer med. */
+  table.wide thead, table.wide thead tr { display: flex; flex-wrap: wrap; gap: 6px; }
+  table.wide thead { margin-bottom: 8px; }
+  table.wide thead tr::before { content: "Sortér efter"; flex-basis: 100%; font-size: 12px; color: var(--text-secondary); }
+  table.wide thead th { display: block; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+  table.wide th[aria-sort] { border-color: var(--accent); background: var(--accent-soft); }
+  table.wide thead button { width: auto; padding: 4px 10px; min-height: 28px; font-size: 12px; }
   .tour-card { left: 8px; right: 8px; width: auto; bottom: calc(var(--bottom-menu) + env(safe-area-inset-bottom) + 8px); padding: 12px; font-size: 14px; }
   .cards { gap: 8px; }
   .kpi { padding: 12px; }

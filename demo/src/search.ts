@@ -7,12 +7,12 @@ import {
 } from './explain.ts';
 import { icon, type IconName } from './icons.ts';
 import { feesByMethod } from './model.ts';
-import { MAIN, MORE } from './nav.ts';
+import { CONCEPT, MAIN, MORE } from './nav.ts';
 import { goal } from './state.ts';
 import { day, type Context } from './ui.ts';
 
 export interface Hit {
-  group: 'Sider' | 'Nøgletal' | 'Produkter' | 'Ordrer';
+  group: 'Sider' | 'Koncept' | 'Nøgletal' | 'Produkter' | 'Ordrer';
   label: string;
   detail?: string;
   /** Ekstra ord, der også må ramme. */
@@ -31,6 +31,7 @@ export function searchIndex(context: Context): Hit[] {
   const minimum = breakEvenOrder(report);
   return [
     ...[...MAIN, ...MORE].map((p): Hit => ({ group: 'Sider', label: p.label, icon: p.icon, run: go(p.path) })),
+    ...CONCEPT.map((p): Hit => ({ group: 'Koncept', label: p.label, detail: 'Koncept', icon: p.icon, run: go(p.path) })),
     figure('Reel fortjeneste', 'overskud tilbage', () => explainKpi('profit', report)),
     figure('Profitmargin', 'dækning procent', () => explainKpi('margin', report)),
     figure('Salg uden moms', 'omsætning', () => explainKpi('sales', report)),
