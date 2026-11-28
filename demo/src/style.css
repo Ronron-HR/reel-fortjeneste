@@ -579,6 +579,24 @@ table.cardable tr.sum th, table.cardable tr.sum td { font-weight: 600; backgroun
 table.cardable a { color: var(--accent); font-weight: 500; text-decoration: none; display: inline-block; min-height: 24px; }
 table.cardable .tag { margin-left: 8px; }
 
+/* Spørg dine tal */
+.chat { max-width: 760px; }
+.thread { list-style: none; display: grid; gap: 12px; margin: 0; padding: 16px; }
+.thread li { min-width: 0; scroll-margin: 120px; }
+.asked { justify-self: end; max-width: 85%; padding: 10px 14px; background: var(--accent); color: var(--on-accent); border-radius: 12px 12px 2px 12px; font-size: 15px; }
+.reply { justify-self: start; width: min(100%, 640px); padding: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px 12px 12px 2px; }
+.reply > * + * { margin-top: 12px; }
+.reply-text { font-size: 16px; font-weight: 500; }
+.reply .pairs { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 12px; }
+.reply .pairs > div:first-child { border-top: 0; }
+.reply-links { display: flex; flex-wrap: wrap; gap: 8px; }
+main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal; }
+.ask-box { padding: 16px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+.questions { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 36px; padding: 6px 14px; font-size: 14px; text-align: left; background: var(--surface); border: 1px solid var(--accent); border-radius: 999px; cursor: pointer; }
+.chip:hover { background: var(--accent-soft); }
+.ask-box input:disabled { color: var(--text-secondary); background: var(--bg); box-shadow: none; width: 100%; text-overflow: ellipsis; }
+
 @media (max-width: 1000px) {
   .concept-links { display: none; }
   .concept-menu { display: block; }

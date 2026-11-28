@@ -14,6 +14,7 @@ import { endTour, startTour } from './tour.ts';
 import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
 import { ads } from './views/ads.ts';
+import { ask } from './views/ask.ts';
 import { connections } from './views/connections.ts';
 import { customers } from './views/customers.ts';
 import { losses } from './views/losses.ts';
@@ -97,6 +98,7 @@ function draw() {
   else if (section === 'rapporter' && !id) content = reports(context);
   else if (section === 'annoncer' && !id) content = ads(context);
   else if (section === 'kunder' && !id) content = customers(context);
+  else if (section === 'spoerg' && !id) content = ask(context);
   else if (section === 'ordre') content = orderDetail(id, context, () => contextFor(query), drawBanner);
   else if (section === 'produkter' && !id) content = products(context);
   else if (section === 'produkt') content = productDetail(decodeURIComponentSafe(id), context);

@@ -24,6 +24,7 @@ export const MORE: Page[] = [
 export const CONCEPT: Page[] = [
   { path: '/annoncer', label: 'Annoncer', icon: 'campaigns' },
   { path: '/kunder', label: 'Kunder', icon: 'customers' },
+  { path: '/spoerg', label: 'Spørg dine tal', icon: 'ask' },
 ];
 const BOTTOM = 4;
 
