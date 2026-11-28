@@ -6,12 +6,11 @@ import { explained, explainKpi } from '../explain.ts';
 import { kpis } from '../model.ts';
 import { bigMoney, rangeText, tag, type Context } from '../ui.ts';
 
-/** Billede, titel, én sætning, adresse og hvor funktionen findes i dag. */
+/** De tre stærkeste skærmbilleder: billede, titel, én sætning, adresse, status og mærkets udseende. */
 const FEATURES = [
-  ['overblik', 'Overblik', 'Hvad du har tilbage efter moms og udgifter, og om det går op eller ned.', '#/', 'I demo og app'],
-  ['hvorfor-tab', 'Hvorfor tab', 'Én sætning om, hvad der gjorde en ordre til et tab, og forslag til at gøre noget ved det.', '#/tab', 'I demo · planlagt i appen'],
-  ['maanedsmaal', 'Månedsmål', 'Sæt et mål, og se hvor måneden ender, hvis tempoet holder. Vist med et eksempel på 8.000 kr.', '#/indstillinger?sektion=maal', 'I demo · planlagt i appen'],
-  ['ugerapport', 'Ugerapport', 'Ugens tal og én anbefaling samlet på én side. Mailen sendes ikke endnu.', '#/rapporter', 'Eksempel · planlagt i appen'],
+  ['overblik', 'Overblik', 'Hvad du har tilbage efter moms og udgifter, og om det går op eller ned.', '#/', 'I demo og app', 'tag-demo'],
+  ['hvorfor-tab', 'Hvorfor tab', 'Én sætning om, hvad der gjorde en ordre til et tab, og forslag til at gøre noget ved det.', '#/tab', 'I demo · planlagt i appen', 'tag-demo'],
+  ['annoncer', 'Annoncer', 'Fortjeneste efter annoncer pr. kanal og kampagne, ikke kun salg.', '#/annoncer', 'Koncept · demodata', 'tag-concept'],
 ] as const;
 
 export function start(context: Context, startTour: () => void): Child {
@@ -24,7 +23,8 @@ export function start(context: Context, startTour: () => void): Child {
   return h('div', { class: 'start' },
     h('p', { class: 'eyebrow' }, 'Reel fortjeneste · demo med fiktive data'),
     h('h1', {}, h('span', {}, 'Shopify viser hvad du sælger. '), h('span', {}, 'Reel fortjeneste viser hvad du tjener.')),
-    h('p', { class: 'lead' }, 'Til danske webshops: 25 % moms, MobilePay- og fragtsatser i regnestykket og nøgletallene forklaret på almindeligt dansk.'),
+    h('p', { class: 'lead' }, 'For ejere af skandinaviske webshops, der vil vide, hvad de reelt tjener på hver ordre.'),
+    h('p', { class: 'muted' }, 'Demoen regner i dag med dansk moms og i danske kroner.'),
     h('section', { class: 'card compare-card', 'aria-label': 'Før og efter fra demobutikken' },
       h('p', { class: 'compare-line', 'data-answer': true },
         h('span', { class: 'side-before' }, 'Kunderne betalte: ',
@@ -46,13 +46,14 @@ export function start(context: Context, startTour: () => void): Child {
       h('a', { class: 'button primary large', href: '#/' }, 'Se demoen'),
       h('button', { type: 'button', class: 'button large', onclick: startTour }, 'Vis rundtur')),
     h('h2', {}, 'Det kan appen'),
-    h('ul', { class: 'features' }, FEATURES.map(([image, title, text, href, status]) => h('li', { class: 'card' },
+    h('ul', { class: 'features' }, FEATURES.map(([image, title, text, href, status, kind]) => h('li', { class: 'card' },
       h('a', { href },
         h('img', { src: `${import.meta.env.BASE_URL}thumbs/${image}.jpg`, width: '760', height: '475', loading: 'lazy', alt: `Skærmbillede fra demoen: ${title}` }),
         h('h3', {}, title)),
       h('p', {}, text),
-      h('p', {}, tag(status, 'tag-demo'))))),
+      h('p', {}, tag(status, kind))))),
     h('p', { class: 'muted' }, 'Billederne viser demoen med fiktive data. Shopify-appen har overblik, ordrer og produkter, men er ikke prøvet i en rigtig butik.'),
+    h('p', { class: 'vision-link' }, h('a', { href: '#/vision' }, 'Se visionen: i dag, næste 3 måneder og senere →')),
     h('h2', {}, 'Hvorfor Reel fortjeneste'),
     h('ul', { class: 'reasons' },
       reason('Dansk moms regnet rigtigt',

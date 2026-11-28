@@ -26,6 +26,7 @@ export const CONCEPT: Page[] = [
   { path: '/kunder', label: 'Kunder', icon: 'customers' },
   { path: '/spoerg', label: 'Spørg dine tal', icon: 'ask' },
   { path: '/dagsrapport', label: 'Daglig opsummering', icon: 'phone' },
+  { path: '/vision', label: 'Vision', icon: 'vision' },
 ];
 const BOTTOM = 4;
 
@@ -47,7 +48,9 @@ export function drawMenus(current: string, query: URLSearchParams, find: () => v
     h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Søg', title: 'Søg (Ctrl+K eller ⌘K)', 'aria-keyshortcuts': 'Control+K Meta+K', onclick: find }, icon('search')),
     dropdown('gear', icon('settings'), 'Indstillinger og forbindelser', MORE));
   document.querySelector('#concepts')!.replaceChildren(
-    h('div', { class: 'concept-links' }, h('span', { 'aria-hidden': 'true' }, 'Koncept'), CONCEPT.map((p) => entry(p))),
+    h('div', { class: 'concept-links' }, h('span', { 'aria-hidden': 'true' }, 'Koncept'),
+      CONCEPT.filter((p) => p.path !== '/vision').map((p) => entry(p)),
+      h('div', {}, entry(CONCEPT.find((p) => p.path === '/vision')!))),
     dropdown('concept-menu', 'Koncept', 'Koncept og vision', CONCEPT));
   const rest = [...MAIN.slice(BOTTOM), ...MORE];
   document.querySelector('.menu-bottom')!.replaceChildren(

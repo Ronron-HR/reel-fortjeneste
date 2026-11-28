@@ -282,6 +282,7 @@ tr.editable td { vertical-align: middle; }
 .on-start .menu-top, .on-start .menu-bottom, .on-start #period, .on-start footer, .on-start .gear { display: none; }
 .start { max-width: 880px; margin: 0 auto; text-align: center; }
 .start > * + * { margin-top: 24px; }
+.start > .lead + p { margin-top: 4px; }
 .eyebrow { font-size: 13px; font-weight: 600; color: var(--accent); }
 .start h1 { font-size: 40px; line-height: 48px; letter-spacing: -0.03em; margin-top: 8px; }
 .start h1 span { display: block; text-wrap: balance; }
@@ -302,7 +303,7 @@ tr.editable td { vertical-align: middle; }
 .reason h3 { margin: 0 0 8px; font-size: 15px; line-height: 24px; }
 .reason p { font-size: 14px; color: var(--text-secondary); }
 .coming { font-size: 14px; color: var(--text-secondary); }
-.features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; list-style: none; padding: 0; text-align: left; }
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; list-style: none; padding: 0; text-align: left; }
 .features li { overflow: hidden; display: flex; flex-direction: column; }
 .features a { text-decoration: none; }
 .features img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); background: var(--bg); }
@@ -312,6 +313,7 @@ tr.editable td { vertical-align: middle; }
 .features p:last-child { margin: auto 16px 16px; padding-top: 8px; }
 .features .tag { margin-left: 0; }
 .coming a { color: var(--accent); font-weight: 500; white-space: nowrap; }
+.vision-link a { color: var(--accent); font-weight: 500; font-size: 15px; display: inline-block; min-height: 24px; }
 
 .tag-active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .tag-demo { color: var(--text); background: var(--surface); border-color: var(--sales-bar); }
@@ -535,6 +537,7 @@ table.sources td:last-child { text-align: left; white-space: normal; }
 .concept-links { display: flex; align-items: center; gap: 16px; font-size: 13px; padding-left: 12px; border-left: 1px solid var(--line); }
 .concept-links > span { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
 .concept-links a { display: inline-flex; align-items: center; min-height: 28px; text-decoration: none; color: var(--text-secondary); border-bottom: 2px solid transparent; }
+.concept-links > div { display: flex; padding-left: 16px; border-left: 1px solid var(--line); }
 .concept-links a[aria-current] { color: var(--text); border-color: var(--accent); font-weight: 500; }
 .concept-menu { display: none; }
 .concept-menu summary { min-height: 32px; font-size: 12px; }
@@ -607,6 +610,19 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
 .swipe-hint { display: none; }
 .insight-block > .insights { margin: 0; }
 
+/* Vision */
+.roadmap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.roadmap h2 { margin: 0; font-size: 17px; }
+.roadmap > section > p { margin-bottom: 12px; }
+.roadmap ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+.roadmap li { padding: 12px 16px; display: grid; gap: 4px; }
+.roadmap li.concept { border-style: dashed; border-color: var(--accent); }
+.roadmap h3 { margin: 0; font-size: 15px; line-height: 22px; }
+.roadmap h3 a { color: var(--accent); text-decoration: none; display: inline-block; min-height: 24px; }
+.roadmap h3 a:hover { text-decoration: underline; }
+.roadmap .tag { margin: 0; }
+.tag-built { color: var(--positive-text); background: var(--positive-soft); border-color: var(--positive); }
+
 /* Daglig opsummering */
 .day-pick { max-width: 280px; }
 .day-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
@@ -632,7 +648,7 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
   .groups { grid-template-columns: minmax(0, 1fr); }
   .insights { grid-template-columns: minmax(0, 1fr); }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .channel-cards, .two, .day-grid { grid-template-columns: minmax(0, 1fr); }
+  .channel-cards, .two, .day-grid, .roadmap { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

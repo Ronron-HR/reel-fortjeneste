@@ -85,6 +85,17 @@ Ved tvivl er valget den tolkning, der viser mindst fortjeneste.
 66. **Sammenligning** vises kun, når data dækker hele sammenligningsperioden; ellers "Ingen data" (fx sidste år).
 67. **Filtre** virker på periodens ordrer. På produktsiden beregnes tallene af de filtrerede ordrer; hver ordre beholder sin annonceandel, og annoncer på dage uden salg er ikke med. **Eksport** er CSV med semikolon og dansk decimalkomma, dannet i browseren.
 
+## Konceptsider, vision og medvirkende årsager
+
+68. **Koncept** betyder, at siden kan vises med demodata, men ikke virker på rigtige data. Siderne Annoncer, Kunder, Spørg dine tal og Daglig opsummering er mærket "Koncept · demodata". De ændrer ingen eksisterende tal.
+69. **Annoncer:** annonceudgiften pr. kanal står i data; hvilke ordrer en kanal gav, er opdigtet efter ordrenummeret (punkt 65). Fortjeneste efter annoncer pr. kanal = de tilskrevne ordrers bidrag før annoncer − kanalens udgift. Kanalerne og "uden annoncekanal" summerer til "Tilbage efter annoncer". **Kampagner** er opdigtede: en ordre hører til kanalens kampagne efter sin første vare, og kanalens udgift fordeles efter faste vægte (største rest i øre). **TikTok** findes ikke i data og vises som et eget eksempel, der ikke tæller med.
+70. **Salg pr. annoncekrone over tid** vises hver dag for de seneste 7 dage og kun, når data dækker alle 7.
+71. **Kunder:** kundenumre er opdigtede med fast frø (28 % chance for en tidligere kunde efter de første 12; højst ét køb pr. dag). "Ny" = første køb i demoens historik ligger i perioden. Genkøbsrate = andelen af periodens købere med mindst to køb til og med periodens sidste dag. Fortjeneste pr. kunde er efter annoncer og før faste udgifter. Kundeværdi pr. startmåned lægger hver gruppes resultat sammen måned for måned og deler med antal kunder; historikken er kun to måneder.
+72. **Spørg dine tal** har otte faste spørgsmål. Svarene beregnes for den valgte periode (målet altid for den aktuelle måned). Ingen AI og ingen fri tekst. "Hvorfor faldt fortjenesten?" fordeler ændringen på poster, der summerer præcist, og siger, at den ikke faldt, når den ikke gjorde. Produktsvar bygger på, at annoncer er fordelt efter salg.
+73. **Daglig opsummering** viser én dag med faste udgifter på den dag, de er dateret. Intet sendes.
+74. **Rabat og høj kostpris** nævnes ved siden af den største årsag og ændrer ikke tab-analysens grupper. Rabat nævnes, når rabatten uden moms er mindst halvt så stor som tabet. Kostprisen kaldes høj, når varekøbets andel af listeprisen uden moms er mindst 10 procentpoint over gennemsnittet for alle komplette ordrer. "Havde givet overskud" siges kun uden refusion, og når merkostprisen er større end tabet.
+75. **Vision:** placeringen i "Næste 3 måneder" og "Senere" er en plan, ikke et løfte. "I dag" rummer kun det, der virker i demoen.
+
 ## Ændrede 30-dagestal (punkt 48 og 49)
 
 Kun gebyrsatserne og returfragten flytter tal. Salg uden moms, moms, kundebetaling, varekøb, annoncer, faste udgifter og facitugen er uændrede. Tallene er efterregnet uafhængigt af motoren fra de gamle rådata.

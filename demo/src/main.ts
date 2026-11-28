@@ -26,6 +26,7 @@ import { overview } from './views/overview.ts';
 import { productDetail, products } from './views/products.ts';
 import { settings } from './views/settings.ts';
 import { start } from './views/start.ts';
+import { vision } from './views/vision.ts';
 
 const view = document.querySelector<HTMLElement>('#view')!;
 const modeButtons = document.querySelectorAll<HTMLButtonElement>('[data-mode]');
@@ -82,7 +83,7 @@ function draw() {
   document.body.classList.toggle('advanced-mode', mode.read() === 'avanceret');
   for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset['mode'] === mode.read()));
   // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
-  periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter' || section === 'dagsrapport'
+  periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter' || section === 'dagsrapport' || section === 'vision'
     ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/';
@@ -101,6 +102,7 @@ function draw() {
   else if (section === 'kunder' && !id) content = customers(context);
   else if (section === 'spoerg' && !id) content = ask(context);
   else if (section === 'dagsrapport' && !id) content = daily(context, render);
+  else if (section === 'vision' && !id) content = vision(tour);
   else if (section === 'ordre') content = orderDetail(id, context, () => contextFor(query), drawBanner);
   else if (section === 'produkter' && !id) content = products(context);
   else if (section === 'produkt') content = productDetail(decodeURIComponentSafe(id), context);

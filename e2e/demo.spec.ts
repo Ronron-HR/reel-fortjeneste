@@ -654,20 +654,22 @@ test('direkte links går uden om startsiden, også efter genindlæsning', async 
   await expect(orderResult(page)).toContainText('129,00 kr.');
 });
 
-test('rundturen fremhæver seks elementer ét ad gangen', async ({ page }) => {
+test('rundturen fremhæver otte elementer ét ad gangen', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Vis rundtur' }).click();
   const tour = page.getByRole('dialog');
   const expected: [string, string][] = [
     ['Reel fortjeneste og margin', '.kpi:nth-of-type(-n+2)'],
-    ['Dag for dag', '[data-tour="graf"]'],
     ['Fra salg til fortjeneste', '[data-tour="fald"]'],
     ['Hvorfor tab?', '[data-tour="tab"]'],
     ['Ordren der gav tab', '[data-tour="svar"]'],
-    ['Prøv en anden fragtpris', '[data-tour="shipping"]'],
+    ['Annoncer (koncept)', '[data-tour="annoncer"]'],
+    ['Kunder (koncept)', '[data-tour="kunder"]'],
+    ['Spørg dine tal (eksempel)', '[data-tour="spoerg"]'],
+    ['Visionen', '[data-tour="vision"] h2'],
   ];
   for (const [i, [title, target]] of expected.entries()) {
-    await expect(tour).toContainText(`Trin ${i + 1} af 6`);
+    await expect(tour).toContainText(`Trin ${i + 1} af 8`);
     await expect(tour.getByRole('heading')).toHaveText(title);
     await expect(page.locator('.tour-spot')).toBeVisible();
     // Fremhævningen ligger om elementet, og elementet begynder på skærmen over kortet.
@@ -679,14 +681,17 @@ test('rundturen fremhæver seks elementer ét ad gangen', async ({ page }) => {
       return Math.abs(spot.y + 6 - first.y) < 3 && Math.abs(spot.x + 6 - first.x) < 3 && first.y >= 0 && !overlapsCard;
     }, { message: title }).toBe(true);
     await noHorizontalScroll(page);
+    if (title === 'Ordren der gav tab') {
+      await expect(page).toHaveURL(/#\/ordre\/1056$/);
+      // Man kan prøve prisen, mens rundturen er åben.
+      await editShipping(page, '99');
+      await expect(orderResult(page)).toContainText('Simuleret');
+    }
     if (i < expected.length - 1) await tour.getByRole('button', { name: 'Næste' }).click();
   }
-  await expect(page).toHaveURL(/#\/ordre\/1056$/);
-  // Trin fem: man kan prøve prisen, mens rundturen er åben.
-  await editShipping(page, '99');
-  await expect(orderResult(page)).toContainText('Simuleret');
+  await expect(page).toHaveURL(/#\/vision$/);
   await tour.getByRole('button', { name: 'Tilbage' }).click();
-  await expect(tour).toContainText('Trin 5 af 6');
+  await expect(tour).toContainText('Trin 7 af 8');
   await tour.getByRole('button', { name: 'Næste' }).click();
   await tour.getByRole('button', { name: 'Afslut' }).click();
   await expect(tour).toHaveCount(0);
@@ -1204,12 +1209,12 @@ test('avanceret: tabeller med filtre, kolonnevalg, sortering, kilder og eksport'
   await expect(settlement(page).locator('.src').first()).toBeVisible();
 });
 
-test('startsiden viser fire funktioner med billeder og ærlig status', async ({ page }) => {
+test('startsiden viser de tre stærkeste skærmbilleder med ærlig status', async ({ page }) => {
   await page.goto('./');
   const features = page.locator('.features li');
-  await expect(features.locator('h3')).toHaveText(['Overblik', 'Hvorfor tab', 'Månedsmål', 'Ugerapport']);
+  await expect(features.locator('h3')).toHaveText(['Overblik', 'Hvorfor tab', 'Annoncer']);
   await expect(features.nth(1)).toContainText('planlagt i appen');
-  await expect(features.nth(3)).toContainText('Eksempel');
+  await expect(features.nth(2)).toContainText('Koncept');
   for (const image of await features.locator('img').all()) {
     await image.scrollIntoViewIfNeeded();
     await expect.poll(() => image.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth)).toBe(760);

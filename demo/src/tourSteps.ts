@@ -1,4 +1,4 @@
-/** Rundturens seks trin. Ordren i trin fem og seks findes i data: den med det største kendte tab. */
+/** Rundturens otte trin. Ordren i trin fire findes i data: den med det største kendte tab. */
 import { formatKr, lowestOrders, type PeriodReport } from '@reel/engine';
 import { CAUSE_LABEL, lossGroups, whyLoss } from './analysis.ts';
 import type { TourStep } from './tour.ts';
@@ -15,10 +15,6 @@ export function tourSteps(report: PeriodReport): TourStep[] {
       text: 'De vigtigste nøgletal først: hvad du har tilbage, hvor stor en del af salget det er, og om det går op eller ned.',
     },
     {
-      path: '/', target: '[data-tour="graf"]', title: 'Dag for dag',
-      text: 'Søjlerne er salg uden moms, linjen er fortjeneste. Rødt er dage med tab. Tryk på en dag for tallene.',
-    },
-    {
       path: '/', target: '[data-tour="fald"]', title: 'Fra salg til fortjeneste',
       text: 'Salget er uden dansk moms. Hvert trin er en udgift, fx fragt eller gebyr til MobilePay og kort, og det sidste er det, der er tilbage.',
     },
@@ -28,11 +24,23 @@ export function tourSteps(report: PeriodReport): TourStep[] {
     },
     {
       path, target: '[data-tour="svar"]', title: 'Ordren der gav tab',
-      text: `Ordre #${number} gav et tab på ${formatKr(Math.abs(worst.totals.after))} ${whyLoss(worst.result) ? 'Sætningen øverst siger hvorfor, og' : 'Det lille'} vandfaldet viser, hvor pengene gik hen.`,
+      text: `Ordre #${number} gav et tab på ${formatKr(Math.abs(worst.totals.after))} ${whyLoss(worst.result) ? 'Sætningen øverst siger hvorfor.' : 'Vandfaldet viser, hvor pengene gik hen.'} Længere nede kan du prøve en anden fragtpris.`,
     },
     {
-      path, target: '[data-tour="shipping"]', title: 'Prøv en anden fragtpris',
-      text: 'Klik på beløbet, og skriv en ny pris. Svaret øverst ændrer sig med det samme, og kun din browser husker det.',
+      path: '/annoncer', target: '[data-tour="annoncer"]', title: 'Annoncer (koncept)',
+      text: 'Annoncerne holdes op mod fortjenesten, ikke kun salget: hvad hver kanal og kampagne efterlader. Kanalerne er opdigtede i demoen.',
+    },
+    {
+      path: '/kunder', target: '[data-tour="kunder"]', title: 'Kunder (koncept)',
+      text: 'Nye mod tilbagevendende kunder, genkøb og hvad en kunde er værd over tid. Kundenumrene er opdigtede.',
+    },
+    {
+      path: '/spoerg', target: '[data-tour="spoerg"]', title: 'Spørg dine tal (eksempel)',
+      text: 'Vælg et spørgsmål, og få svaret regnet ud med links til tallene. Faste spørgsmål uden AI; en AI-assistent er planlagt.',
+    },
+    {
+      path: '/vision', target: '[data-tour="vision"] h2', title: 'Visionen',
+      text: 'Tre kolonner: det der virker i dag, det der er planlagt, og det der indtil videre er koncept.',
     },
   ];
 }

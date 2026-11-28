@@ -1,5 +1,5 @@
 /**
- * Startsidens fire miniaturer, taget af demoen selv (kør "npm run build" og "npm run preview" først,
+ * Startsidens tre miniaturer, taget af demoen selv (kør "npm run build" og "npm run preview" først,
  * og "npm run build" igen bagefter). Gemmes i demo/public/thumbs.
  */
 import { mkdirSync } from 'node:fs';
@@ -11,19 +11,13 @@ const out = fileURLToPath(new URL('../demo/public/thumbs/', import.meta.url));
 const views: [name: string, hash: string, target: string][] = [
   ['overblik', '#/', 'main h1'],
   ['hvorfor-tab', '#/ordre/1056', 'main h1'],
-  ['maanedsmaal', '#/', '.goal'],
-  ['ugerapport', '#/rapporter', 'article.mail'],
+  ['annoncer', '#/annoncer', '.concept-banner'],
 ];
 
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 for (const [name, hash, target] of views) {
   const page = await browser.newPage({ viewport: { width: 760, height: 475 }, reducedMotion: 'reduce' });
-  // Eksemplet med et mål; det står også under billedet.
-  await page.addInitScript(() => {
-    localStorage.setItem('reel-fortjeneste:maal', '800000');
-    localStorage.setItem('reel-fortjeneste:komigang', JSON.stringify({ closed: true, rules: false, tab: false }));
-  });
   await page.goto(base + hash);
   await page.locator(target).first().waitFor();
   await page.addStyleTag({ content: '.top, .menu-bottom { display: none !important; } body { padding-bottom: 0 !important; } main { padding-top: 16px; }' });
