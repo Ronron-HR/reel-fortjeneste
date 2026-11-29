@@ -14,3 +14,10 @@ SIKKERHED OG OVERDRAGELSE
 
 KOMMUNIKATION
 - Skriv først når noget er færdigt og udgivet, eller ved blokering. Kort, på dansk, med svagheder til sidst.
+
+HJERNEN
+Placeringen står i de private instrukser.
+1. Før hver opgave: læs `00 Hjem.md`, `Kan-lide.md`, `Kan-ikke-lide.md` og `Beslutninger.md`.
+2. Når Ronny giver feedback ("det her kan jeg ikke lide"): tilføj det til den rigtige note med dato, og sig det i én linje.
+3. Når en beslutning tages: skriv den i `Beslutninger.md`.
+4. Strider en opgave mod hjernen: sig det, før du bygger.
