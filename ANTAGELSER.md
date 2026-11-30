@@ -168,6 +168,16 @@ Kun gebyrsatserne og returfragten flytter tal. Salg uden moms, moms, kundebetali
 | Ordre #1071 | Fortjeneste på ordren | −70,51 kr. | −70,52 kr. |
 | 30 dage | Datagrundlag (faktisk / skøn / mangler) | 361 / 0 / 1 | 295 / 66 / 1 |
 
+## Året før, Datasundhed og sammenligning
+
+77. **Én datafil.** `data.json` indeholder 2026-data (uændrede), året før (`lastYear`) og eksempeldata til Datasundhed (`checks`). Året før holdes adskilt, så ingen 2026-total flytter sig. Totalerne i testene er regnet af et særskilt script direkte fra filen, uden regnemotoren.
+78. **Året før** er opdigtet: 24. okt. 2025 til 31. jan. 2026, eget frø, ordrenumre #425 til #800. Kostpriser i 2025 er lidt lavere end i 2026. Mandag før Black Friday til Cyber Monday er der 25 % kampagnerabat, fra 27. dec. til 31. jan. 30 % (den største af kampagne- og ordrerabat). Ca. 6 % af ordrerne (12 % af julekøbene 1.-23. dec.) har én retur efter 6 til 24 dage med 39 kr. returfragt. Faste udgifter er 80 kr. hver mandag.
+79. **Datasundhed, eksempeldata.** Udtrækket fra Shopify er de samme ordrer plus én ordre (#1082, 22. nov., 350 kr.), som ikke findes i demoens data. Loggen over køb sendt til Meta: ca. 74 % har samtykke (regneeksemplet altid); ét køb 17. nov. er ikke sendt, og ét 20. nov. er sendt med to forskellige id'er. Intet hentes fra Shopify eller Meta.
+80. **Datasundhed, regler.** Ordrer og refunderinger: "Passer ikke" ved enhver afvigelse (nummer, dato eller beløb inkl. moms), "Mangler" uden udtræk for perioden. Kostpris: "Tjek", når en solgt varelinje mangler den. Køb: "Tjek", når et køb med samtykke ikke er sendt præcis én gang, og "Passer ikke", når det gælder mere end hvert tiende. Samtykke: "Passer ikke", hvis noget er sendt uden. Uden grundlag er svaret "Mangler", aldrig "I orden". Kontrollerne følger den valgte periode.
+81. **Hvorfor** står på hver ordre: ved tab sætningen fra punkt 55; ved overskud salget uden moms holdt mod vare, fragt/gebyr/pakning og annoncer; ved manglende data siges det, at resultatet ikke kan afgøres.
+82. **Sammenligning mellem år.** Black Friday er dagen efter den fjerde torsdag i november (28. nov. 2025, 27. nov. 2026). Dage sammenlignes efter afstanden til dagen: optakten er dag −11 til −5, Black Week dag −4 til +3 (Cyber Monday). Jul er 1.-24. december, januarudsalg 1.-31. januar. En periode, der begynder efter den seneste datadag (22. nov. 2026), er "Ikke begyndt"; en, der slutter efter den, "Ikke afsluttet".
+83. **Refunderinger færdige (skøn):** en ordre regnes for at kunne blive refunderet i 30 dage efter købet. Butikkens egen returfrist afgør det. Året før er alle ordrer ældre end det; i 2026 er de seneste 30 dages ordrer ikke færdige.
+
 ## Shopify-appen
 
 Shopify-installation er ikke verificeret. Antagelserne bygger på dokumentationen og efterlignede svar.

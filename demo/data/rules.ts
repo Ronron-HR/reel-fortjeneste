@@ -2,7 +2,7 @@
  * Demobutikkens omkostningsregler. Alle satser er opdigtede. En regel bruges kun, hvor demodata
  * ikke har en faktisk værdi.
  */
-import { applyRules, type CostRules, type Dataset, type Order, type OrderFacts } from '@reel/engine';
+import { applyRules, type CostRules, type Dataset, type Order, type OrderFacts, type Range } from '@reel/engine';
 import { FREIGHT_PRICES, shipmentOf } from './carriers.ts';
 import { methodOf } from './payments.ts';
 import { FULL_RANGE } from './periods.ts';
@@ -24,5 +24,6 @@ export const factsOf = (order: Order): OrderFacts => ({
   carrier: shipmentOf(order)?.carrier ?? null,
 });
 
-export const withRules = (data: Dataset, rules: CostRules = DEMO_RULES): Dataset =>
-  applyRules(data, rules, factsOf, FULL_RANGE);
+/** `range` er den periode, faste udgifter fra en regel lægges i. */
+export const withRules = (data: Dataset, rules: CostRules = DEMO_RULES, range: Range = FULL_RANGE): Dataset =>
+  applyRules(data, rules, factsOf, range);

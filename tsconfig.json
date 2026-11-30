@@ -16,5 +16,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["packages/engine/src", "demo/src", "demo/data", "demo/vite.config.ts", "scripts", "tests", "e2e", "playwright.config.ts"]
+  "include": ["packages/engine/src", "packages/screens/src", "demo/src", "demo/data", "demo/vite.config.ts", "scripts", "tests", "e2e", "playwright.config.ts"]
 }
