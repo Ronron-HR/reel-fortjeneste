@@ -479,6 +479,25 @@ section.card.settlement { padding: 16px 0 0; overflow: hidden; }
   .sending label, .sending select { width: 100%; }
 }
 
+/* Pris */
+section.card.price-example { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); padding: 0; overflow: hidden; }
+.price-months { padding: 24px; display: grid; gap: 16px; align-content: start; }
+.price-months h2 { margin: 0; }
+.price-months .tag { margin-left: 4px; }
+.month-bars { list-style: none; padding: 0; display: grid; gap: 12px; }
+.month-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.month-bars .reach-track { grid-column: 1 / -1; grid-row: 2; }
+.month-fill { display: block; height: 100%; border-radius: 3px; background: var(--sales-bar); }
+.month-bars li.used .month-fill { background: var(--accent); }
+.price-outcome { padding: 24px; display: flex; flex-direction: column; gap: 12px; color: var(--on-accent); background: var(--ink); }
+.price-outcome p { margin: 0; font-size: 14px; color: var(--ink-text); }
+.price-outcome .outcome-label { font-weight: 600; color: var(--on-accent); }
+.price-outcome .outcome-figure { font-size: 56px; line-height: 64px; font-weight: 700; letter-spacing: -0.03em; color: var(--on-accent); font-variant-numeric: tabular-nums; }
+.price-outcome .outcome-price { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--ink-line); font-size: 18px; color: var(--on-accent); }
+.decided ul { padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+@media (max-width: 900px) { section.card.price-example { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .price-months, .price-outcome { padding: 16px; } .price-months .segmented button { flex: 1; } }
+
 /* Overblik */
 .view-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 main > div > .heading + .view-row { margin-top: 16px; }

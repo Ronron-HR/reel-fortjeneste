@@ -26,6 +26,7 @@ import { daily } from './views/daily.ts';
 import { losses } from './views/losses.ts';
 import { reports } from './views/reports.ts';
 import { orderDetail } from './views/order.ts';
+import { pricingPage } from './views/pricingPage.ts';
 import { orders } from './views/orders.ts';
 import { overview } from './views/overview.ts';
 import { productDetail, products } from './views/products.ts';
@@ -96,8 +97,8 @@ function draw() {
   if (section === 'indstillinger' && query.get('sektion') === 'regler') tick({ rules: true });
   drawMenus(sectionOf(section), query, find);
   // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
-  periodSlot.replaceChildren(...(landing || section === 'forbindelser' || section === 'indstillinger' || section === 'rapporter' || section === 'vision'
-    ? [] : [periodPicker(path, context.period, query)]));
+  const timeless = ['forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning'].includes(section);
+  periodSlot.replaceChildren(...(landing || timeless ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/';
     startTour(tourSteps(contextFor(new URLSearchParams()).report(DATA_RANGE)));
@@ -110,6 +111,7 @@ function draw() {
   else if (section === 'indstillinger') content = settings(context, render);
   else if (section === 'sammenligning' && !id) content = comparisonPage(context, render);
   else if (section === 'kanaler' && !id) content = channelsPage(context);
+  else if (section === 'priser' && !id) content = pricingPage(context);
   else if (section === 'ordrer' && !id) content = orders(context);
   else if (section === 'tab' && !id) content = losses(context);
   else if (section === 'rapporter' && !id) content = reports(context);

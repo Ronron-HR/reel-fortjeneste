@@ -121,6 +121,26 @@ test('annoncer og sporing: eksempeldata, tomme logopladser og kanaler, der summe
   await noHorizontalScroll(page);
 });
 
+test('pris: ingen beløb, kun princippet og et regneeksempel med Black Friday', async ({ page }) => {
+  await page.goto('./#/priser');
+  await expect(page.locator('[data-test="price-undecided"]')).toContainText('Prisen er ikke besluttet.');
+  await expect(page.locator('main')).not.toContainText(/\bkr\b|kr\.|DKK|\/md/);
+  await expect(page.locator('#period summary')).toHaveCount(0);
+  const orders = page.locator('[data-test="price-orders"]');
+  await expect(orders).toHaveText('113');
+  await expect(page.locator('[data-test="price-outcome"]')).toContainText('Det er stadig 28 ordrer mere end i den stille måned.');
+  await page.getByRole('button', { name: 'Kun travl måned' }).click();
+  await expect(orders).toHaveText('150');
+  await page.getByRole('button', { name: '2 måneder' }).click();
+  await expect(orders).toHaveText('118');
+  await expect(page.locator('.month-bars li.used')).toHaveCount(2);
+  await page.getByRole('button', { name: /^Forklar ordrer 24\. nov\./ }).click();
+  await expect(dialog(page).locator('.sum-total')).toContainText('150');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-test="undecided"] li')).toHaveCount(5);
+  await noHorizontalScroll(page);
+});
+
 test('ordre: hver linje kan efterregnes, tabsordren får et forslag, og listen siger hvorfor', async ({ page }) => {
   await page.goto('./#/ordre/1062');
   await expect(page.locator('[data-test="suggestion"]')).toContainText('Ordrer under 175,45 kr. uden moms giver typisk tab.');
