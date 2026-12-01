@@ -20,8 +20,8 @@ export function productTrend(context: Context, productId: string, title: string)
     h('h2', {}, 'Udvikling og sæson'),
     h('dl', { class: 'pd-pairs' }, rows.map(({ r, now, before }) => h('div', {},
       h('dt', {}, `${r.names[0]} mod ${r.names[1]}`),
-      h('dd', {}, now && before ? `${signedKr(now.after - before.after)}` : 'Ingen sammenligning'),
-      h('small', {}, now && before ? `${formatKr(now.after)} mod ${formatKr(before.after)} efter annoncer · ${now.units} mod ${before.units} stk. · ${short(r.a!.range)} mod ${short(r.b!.range)}` : '')))),
+      h('dd', {}, now && before ? `${signedKr(now.after - before.after)}` : 'Ingen sammenligning',
+        h('small', {}, now && before ? `${formatKr(now.after)} mod ${formatKr(before.after)} efter annoncer · ${now.units} mod ${before.units} stk. · ${short(r.a!.range)} mod ${short(r.b!.range)}` : ''))))),
     season ? h('div', { class: 'pc-season-row' },
       h('div', {}, h('p', {}, `${season.peak.share} % af salget i 2025 faldt i ${LONG[season.peak.from - 1]}–${LONG[season.peak.to - 1]}. Det er en iagttagelse af fortiden, ikke en prognose.`)),
       seasonStrip({ units: season.units, peak: season.peak, max, label: `${title}: stk. solgt pr. måned i 2025` })) : null);

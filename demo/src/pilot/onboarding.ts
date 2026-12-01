@@ -147,7 +147,7 @@ function costsStep(context: Context, redraw: () => void, actions: (next: string,
       next: 'Du kan altid rette en pris under Omkostninger. Så regnes alle tal om med det samme.',
     }),
     impact ? h('p', { class: 'ob-impact', 'data-test': 'ob-impact', role: 'status' }, h('strong', {}, impact.text), ` ${formatKr(report.totals.heldOut)} salg holdes ude de seneste 30 dage.`)
-      : h('p', { class: 'ob-impact', role: 'status' }, h('strong', {}, 'Alle varer har en kostpris.'), ' Intet holdes ude.'),
+      : h('p', { class: 'ob-impact', 'data-test': 'ob-impact', role: 'status' }, h('strong', {}, 'Alle varer har en kostpris.'), ' Intet holdes ude.'),
     costBulk(redraw),
     costTable(context, redraw, { onlyMissing: true }),
     trustLine(report),
@@ -223,7 +223,7 @@ function firstChoice(context: Context, redraw: () => void, go: (n: number) => vo
     return h('li', { class: closed ? 'closed' : '' }, h('label', {},
       h('input', { type: 'radio', name: 'foerste', value: c.id, checked: c.id === chosen, disabled: closed, onchange: () => { chosen = c.id; draw(); } }),
       h('span', { class: 'ob-opt' }, c.label, c.id === 'kampagner' && found.ready ? tag('Foreslået', 'tag-demo') : null),
-      h('small', {}, found.ready && found.a && found.b ? `${short(found.a)} mod ${short(found.b)}` : found.note ?? 'Vælg dine egne datoer')));
+      h('small', {}, found.ready && found.a && found.b ? `${short(found.a)} mod ${short(found.b)}` : c.id === 'egen' ? 'Vælg dine egne datoer' : found.note ?? '')));
   };
   const out = [
     title('Hvad vil du undersøge?'),

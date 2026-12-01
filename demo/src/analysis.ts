@@ -229,7 +229,7 @@ export function warnings(report: PeriodReport, rules: WarningRules): Warning[] {
   const { margin } = kpis(report);
   if (rules.margin.on && margin !== null && margin < rules.margin.limit) {
     found.push({
-      key: 'margin', date: until, path: '/',
+      key: 'margin', date: until, path: '/noegletal',
       text: `Profitmarginen er ${formatTenths(margin)}, under din grænse på ${formatTenths(rules.margin.limit)}`,
     });
   }

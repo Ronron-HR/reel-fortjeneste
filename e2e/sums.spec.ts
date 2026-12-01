@@ -45,7 +45,7 @@ async function column(table: Locator, label: string): Promise<number[]> {
 
 /** Overblikkets regnestykke: tallene alle andre sider holdes op mod. */
 async function statement(page: Page, query: string) {
-  await open(page, '/', query, 'regnestykke=1');
+  await open(page, '/noegletal', query, 'regnestykke=1');
   const table = page.locator('table.statement');
   if (await table.count() === 0) return null;
   const rows = await table.locator('tr').evaluateAll((nodes) => nodes.map((n) => ({
@@ -85,7 +85,7 @@ test('overblik: nøgletal, regnestykke, datagrundlag, kilder og valgfrie nøglet
       expect(sum(parts), `datagrundlag ${query}`).toBe(Number(stated));
     }
 
-    await open(page, '/', query, 'kilder=1');
+    await open(page, '/noegletal', query, 'kilder=1');
     const sources = await cells(page.locator('table.sources'));
     const amounts = sources.map((row) => ore(row[1]!));
     const sales = sources.findIndex((row) => row[0] === 'Salg uden moms');
@@ -100,7 +100,7 @@ test('overblik: nøgletal, regnestykke, datagrundlag, kilder og valgfrie nøglet
 
 test('overblik: dagene i grafen summerer til periodens nøgletal', async ({ page }) => {
   for (const [query, days] of [['', 30], ['periode=7', 7], ['periode=facit', 7]] as const) {
-    await open(page, '/', query);
+    await open(page, '/noegletal', query);
     const plot = page.locator('.plot');
     await expect(plot.locator('canvas[data-drawn="true"]').first()).toBeVisible();
     await plot.focus();
@@ -221,7 +221,7 @@ test('tab-analyse, rapport, startside og forklaringer', async ({ page }) => {
       expect(sum(counts), `tab antal ${query}`).toBe(parseInt(await text(page.locator('.answer .headline')), 10));
     }
     // Forklaringernes linjer summerer til deres total.
-    await open(page, '/', query);
+    await open(page, '/noegletal', query);
     for (const label of ['Reel fortjeneste', 'Salg uden moms', 'Udgifter i alt']) {
       await page.locator('.kpi', { has: page.locator('dt', { hasText: label }) }).locator('.explain').click();
       const rows = (await page.getByRole('dialog').locator('.sum-list dd').allTextContents()).map(ore);

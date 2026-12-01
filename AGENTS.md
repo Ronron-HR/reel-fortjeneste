@@ -15,6 +15,11 @@ SIKKERHED OG OVERDRAGELSE
 KOMMUNIKATION
 - Skriv først når noget er færdigt og udgivet, eller ved blokering. Kort, på dansk, med svagheder til sidst.
 
+PRODUKT OG DESIGN (2026-12-01)
+- Produktet er hele den økonomiske forståelse (sammenligninger, udvikling, Meta, datakvalitet og likviditet som koncept), ikke kun kampagneanalyse. Indsnævr det ikke igen.
+- Før du foreslår nye funktioner eller redesigner: læs i hjernen også noterne om positionering, mødet med Mads, finansielle definitioner og studio-system, og skim designfejl. Skriv ny lærdom dér.
+- Frontendens kontrakter og opdigtede adaptere er adskilt fra visningen (se BACKEND-overdragelse i hjernen). Rigtige data og nøgler hører ikke hjemme i det offentlige repo.
+
 HJERNEN
 Placeringen står i de private instrukser.
 1. Før hver opgave: læs `00 Hjem.md`, `Kan-lide.md`, `Kan-ikke-lide.md` og `Beslutninger.md`.

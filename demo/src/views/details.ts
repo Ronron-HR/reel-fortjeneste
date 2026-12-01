@@ -33,7 +33,7 @@ function comparisonTable(context: Context, report: PeriodReport): HTMLElement {
     const other = compareRange(kind, report, custom);
     const covered = other !== null && hasData(other);
     const before = covered ? context.report(other) : null;
-    const keep = (values: Record<string, string>) => { keepInAddress('/', query, values); draw(); };
+    const keep = (values: Record<string, string>) => { keepInAddress('/noegletal', query, values); draw(); };
     const select = h('select', { 'aria-label': 'Sammenlign med', onchange: () => keep({ sml: (select.value as CompareKind) === 'forrige' ? '' : select.value }) },
       ([['forrige', 'Forrige periode'], ['valg', 'Valgfri periode'], ['sidsteaar', 'Samme periode sidste år']] as const)
         .map(([value, label]) => h('option', { value, selected: value === kind }, label)));

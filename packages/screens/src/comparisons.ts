@@ -111,7 +111,7 @@ export function comparison(id: ModeId, today: IsoDate, covered: Range, options: 
     const b = aroundBlackFriday(year - 1, window);
     const label = id === 'black-friday' ? 'Black Friday' : 'Black Week';
     if (a.from > today) {
-      return no(`${label} ${year} begynder ${dayYear(a.from)}. Der er ${daysBetween(today, a.from)} dage endnu. Black Friday ${year - 1} faldt ${dayYear(blackFriday(year - 1))}.`, 'optakt', a, b);
+      return no(`${label} ${year} begynder ${dayYear(a.from)}. Der er ${daysBetween(today, a.from)} ${daysBetween(today, a.from) === 1 ? 'dag' : 'dage'} endnu. Black Friday ${year - 1} faldt ${dayYear(blackFriday(year - 1))}.`, 'optakt', a, b);
     }
     if (a.to > today) {
       const elapsed = daysBetween(a.from, today) + 1;
@@ -132,10 +132,10 @@ export function comparison(id: ModeId, today: IsoDate, covered: Range, options: 
     const [a, b] = [ran(first), ran(second)];
     if (first.to > today || second.to > today) {
       const length = Math.min(periodDays(a), periodDays(b));
-      return yes({ from: a.from, to: addDays(a.from, length - 1) }, { from: b.from, to: addDays(b.from, length - 1) }, first.name, second.name,
+      return yes({ from: a.from, to: addDays(a.from, length - 1) }, { from: b.from, to: addDays(b.from, length - 1) }, first.inText, second.inText,
         `En kampagne kører stadig. Begge tæller de første ${length} dage.`);
     }
-    return yes(a, b, first.name, second.name, periodDays(a) === periodDays(b) ? null
+    return yes(a, b, first.inText, second.inText, periodDays(a) === periodDays(b) ? null
       : `Kampagnerne har ikke lige mange dage: ${periodDays(a)} mod ${periodDays(b)}. Se tallene pr. dag.`);
   }
   const custom = options.custom;

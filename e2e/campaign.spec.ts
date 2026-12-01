@@ -166,7 +166,8 @@ test('forsiden og kampagnen: trådenes etiketter ligger frit, og intet ruller va
 
 test('forsiden: løftet, kampagnen mod sidste år og animationen, der kan sættes på pause', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('hvor forskellen blev af');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Se, hvad din webshop tjener, og hvorfor det ændrer sig.');
+  await expect(page.locator('.s-lead')).toContainText('Start med din seneste kampagne');
   await expect(page.locator('[data-test="front-campaign"]')).toContainText('16. nov. til 22. nov. 2026 mod 17. nov. til 23. nov. 2025');
   await expect(page.locator('.s-readline')).toContainText('Forskel −842,02 kr.');
   const slider = page.getByRole('slider', { name: 'Vælg dag' });

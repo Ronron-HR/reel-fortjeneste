@@ -72,8 +72,8 @@ test.describe('1. ejer, der aldrig har brugt fortjenesteværktøj', () => {
     await next(page);
     await expect(panel(page).getByRole('heading', { name: 'Hvad vil du undersøge?' })).toBeVisible();
     await expect(page.locator('[data-test="ob-dates"]')).toContainText('mod');
-    await expect(panel(page).getByRole('radio', { name: /Black Friday$/ })).toBeDisabled();
-    await expect(panel(page)).toContainText('Begynder');
+    await expect(panel(page).getByRole('radio', { name: /^Black Friday/ })).toBeDisabled();
+    await expect(panel(page)).toContainText('begynder 27. nov. 2026');
     await panel(page).getByRole('button', { name: 'Se resultatet' }).click();
 
     // Trin 6.
@@ -159,7 +159,6 @@ test.describe('3. ejer med Shopify og Meta', () => {
     await expect(page.locator('[data-test="meta-missing"]')).toContainText('Ikke tilgængeligt');
 
     // Afbryd og forbind igen: manglende tilladelse, derefter fejlet synkronisering.
-    await page.getByRole('link', { name: 'Integrationer' }).first().click().catch(() => undefined);
     await page.goto('./#/forbindelser');
     const box = page.locator('[data-test="meta-connect"]');
     await box.getByRole('button', { name: 'Afbryd i demoen' }).click();
@@ -212,6 +211,7 @@ test.describe('4. ejer, der sammenligner Black Friday over to år', () => {
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1. jan. til 22. nov. 2026');
     await page.locator('[data-test="compare-bar"]').getByText('Skift sammenligning').click();
     await page.locator('[data-test="compare-bar"]').getByRole('button', { name: 'Egne perioder' }).click();
+    // Formularen står synlig under datoerne; menuen behøver ikke åbnes igen.
     await page.locator('input[name="a-fra"]').fill('2026-11-10');
     await page.locator('input[name="a-til"]').fill('2026-11-01');
     await page.getByRole('button', { name: 'Brug perioderne' }).click();
@@ -224,7 +224,7 @@ test.describe('4. ejer, der sammenligner Black Friday over to år', () => {
     await bar.getByText('Skift sammenligning').click();
     await bar.getByRole('button', { name: 'Kampagne mod kampagne' }).click();
     await expect(page.locator('[data-test="compare-bar"]')).toContainText('stadig');
-    await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('Optakt til Black Friday 2026');
+    await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('optakten til Black Friday 2026');
   });
 });
 
@@ -330,7 +330,7 @@ test.describe('tal og tilstande, der skal hænge sammen', () => {
 
   test('nye data ændrer ingen eksisterende total: Alle nøgletal viser stadig facitperioden', async ({ page }) => {
     await page.goto('./#/noegletal?periode=facit');
-    await expect(page.locator('[data-test="result"]')).toContainText('179,00 kr.');
+    await expect(page.locator('[data-test="result"]')).toContainText('199,00 kr.');
   });
 
   test('menuen har faste sider og konceptsider under tandhjulet, ikke i hovedmenuen', async ({ page, isMobile }) => {

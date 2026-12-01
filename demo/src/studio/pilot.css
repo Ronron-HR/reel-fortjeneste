@@ -203,3 +203,12 @@
 .pc-two .pd-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
 .pc-two .pd-big { font-size: clamp(26px, 3.2vw, 44px) !important; }
 @media (max-width: 560px) { .pc-two .pd-figures { grid-template-columns: minmax(0, 1fr); } }
+.pc-why .s-tag.s-total { white-space: normal; max-width: min(20em, 62vw); }
+.pc-why .s-tag.s-total > small { white-space: normal; }
+.pd-pairs dd small { display: block; margin-top: 4px; font-size: 13px; font-weight: 450; font-stretch: 100%; color: var(--text-secondary); }
+.pc-q-connect { padding-block: 8px 20px; display: grid; gap: 12px; }
+.pc-q-connect h2 { margin: 0; }
+.pc-why .s-step > small { white-space: normal; max-width: 16em; }
+.pc-since { display: block; margin-top: 4px; }
+.pc-costs td { min-width: 0; }
+.pc-why .s-total.end > b { font-size: clamp(40px, 5.4vw, 78px); }

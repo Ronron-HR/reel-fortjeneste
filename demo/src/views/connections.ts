@@ -60,7 +60,7 @@ export function connections(redraw: () => void = () => undefined): Child {
   const all = CONNECTIONS.flatMap((g) => g.sources);
   const count = (status: Status) => all.filter((s) => s.status === status).length;
   return [
-    h('h1', {}, 'Forbindelser'),
+    h('h1', {}, 'Integrationer'),
     answer('Bygget til de systemer danske webshops bruger',
       `${count('Bygget · afventer test')} bygget og afventer test, ${count('Demodata')} med demodata, ${count('Planlagt')} planlagt. Demoen henter intet fra nogen af dem.`),
     h('section', { class: 'pc-q-connect', 'data-test': 'demo-connections' },

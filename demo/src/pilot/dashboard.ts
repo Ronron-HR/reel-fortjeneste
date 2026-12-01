@@ -37,7 +37,7 @@ function figuresTable(main: PeriodReport, mom: Resolved, yoy: Resolved): HTMLEle
     const [a, b] = [value(x.a.found.report), value(x.b.found.report)];
     return name === 'Ordrer' ? `${a - b > 0 ? '+' : ''}${a - b}` : delta(a, b);
   };
-  const head = (text: string) => h('th', { scope: 'col' }, text);
+  const head = (text: string) => h('th', { scope: 'col' }, text || 'Tal');
   return h('details', { class: 'pd-more' },
     h('summary', {}, 'Alle tal i sammenligningen'),
     h('table', { class: 'pd-table cardable' },

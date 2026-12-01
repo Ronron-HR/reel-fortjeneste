@@ -74,8 +74,7 @@ export function costTable(context: Context, redraw: () => void, options: CostTab
     h('option', { value: 'own', selected: before === 'own' }, 'En anden pris'));
     return h('tr', { 'data-product': c.productId, class: lacking ? 'is-missing' : '' },
       h('th', { scope: 'row' }, h('span', { class: 'pc-swatch', style: `background:${c.mark}`, 'aria-hidden': 'true' }),
-        h('span', {}, h('strong', {}, c.title), h('small', {}, c.variants))),
-      h('td', { 'data-label': 'Varenummer' }, c.sku),
+        h('span', {}, h('strong', {}, c.title), h('small', {}, `${c.variants} · ${c.sku}`))),
       h('td', { 'data-label': 'Salg berørt' }, impact ? [formatKr(impact.now), h('small', {}, ` i år · ${formatKr(impact.before)} sidste år`)] : sales.get(c.productId) !== undefined ? [formatKr(sales.get(c.productId)!), h('small', {}, ' seneste 30 dage')] : '–'),
       h('td', { 'data-label': 'Kostpris i dag' },
         input(`now-${c.productId}`, text(shownNow), `Kostpris i dag for ${c.title}, uden moms pr. stk.`, (value) => {
@@ -86,6 +85,7 @@ export function costTable(context: Context, redraw: () => void, options: CostTab
           save(c.productId, (e) => { e.now = ore; });
           return null;
         }),
+        h('small', { class: 'pc-since' }, `Gælder fra ${c.since} · ${c.source}`),
         h('span', { class: 'pc-state' }, tag(st.label, st.kind), lacking && h('button', { type: 'button', class: 'link', onclick: () => save(c.productId, (e) => { e.now = c.listCostNow; if (e.before === undefined && own.missing.includes(c.productId)) e.before = c.listCostBefore; }) }, own.missing.includes(c.productId) ? 'Hent fra prisliste' : `Brug ${formatKr(c.listCostNow)} på dem`))),
       h('td', { 'data-label': 'Sidste år' }, choice,
         before === 'own' ? input(`before-${c.productId}`, text(typeof entry.before === 'number' ? entry.before : undefined), `Kostpris sidste år for ${c.title}`, (value) => {
@@ -95,10 +95,10 @@ export function costTable(context: Context, redraw: () => void, options: CostTab
           return null;
         }) : null,
         before === 'same' ? h('small', { class: 'pc-tag-note' }, tag('Skøn', 'tag-demo'), ' Dagens pris bruges på sidste års salg.') : null),
-      h('td', { 'data-label': 'Gælder fra' }, c.since, h('small', {}, c.source)));
+      );
   };
   return h('table', { class: 'pc-costs cardable', 'data-test': 'cost-table' },
-    h('thead', {}, h('tr', {}, ['Vare', 'Varenummer', 'Salg berørt', 'Kostpris i dag', 'Sidste år', 'Gælder fra'].map((t) => h('th', { scope: 'col' }, t)))),
+    h('thead', {}, h('tr', {}, ['Vare og varenummer', 'Salg berørt', 'Kostpris i dag', 'Sidste år'].map((t) => h('th', { scope: 'col' }, t)))),
     h('tbody', {}, rows.map(row)));
 }
 

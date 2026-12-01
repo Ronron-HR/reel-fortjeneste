@@ -77,7 +77,7 @@ export function explainKpi(key: KpiKey, report: PeriodReport): Explanation {
   return {
     title: 'Udgifter i alt', meaning: 'Alt, det har kostet at sælge: varer, fragt, gebyrer, pakning, annoncer og faste udgifter.',
     rows: used([...expenseRows.map((r) => ({ ...r, ore: 0 - r.ore!, value: formatKr(0 - r.ore!) })), sum('Udgifter i alt', k.expenses)]),
-    link: { href: '#/?regnestykke=1', text: 'Se hele regnestykket' },
+    link: { href: '#/noegletal?regnestykke=1', text: 'Se hele regnestykket' },
   };
 }
 

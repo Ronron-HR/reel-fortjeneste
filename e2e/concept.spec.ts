@@ -18,17 +18,20 @@ const CONCEPT = [['annoncer', 'Annoncer'], ['kunder', 'Kunder'], ['spoerg', 'Sp�
 const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
   () => document.documentElement.scrollWidth - document.documentElement.clientWidth), page.url()).toBeLessThanOrEqual(0);
 
-test('hver konceptside er mærket øverst, nås fra "Koncept" og læses i alle perioder uden vandret scroll', async ({ page, isMobile }) => {
+test('hver konceptside er mærket øverst, nås fra "Koncepter" under tandhjulet eller "Mere" og læses i alle perioder uden vandret scroll', async ({ page, isMobile }) => {
+  const opener = page.locator(isMobile ? '.menu-bottom summary' : '.gear summary');
+  const menu = page.locator(isMobile ? '.menu-bottom .menu' : '.gear .menu');
   await page.goto('./#/noegletal');
-  const tab = page.locator(isMobile ? '.menu-bottom .concept-entry' : '.menu-top .concept-tab');
-  await expect(tab.locator('.tab-badge')).toHaveText('Demodata');
+  await opener.click();
+  await expect(menu).toContainText('Koncepter (demodata)');
+  // Konceptsiderne er ikke i hovedmenuen.
+  await expect(page.locator('.menu-top')).not.toContainText('Koncept');
+  await page.keyboard.press('Escape');
   for (const [path, title] of CONCEPT) {
-    // Fanen (på mobil under "Mere") fører til den første konceptside; de andre ligger som underfaner.
     await page.goto('./#/noegletal');
-    if (isMobile) await page.locator('.menu-bottom summary').click();
-    await tab.click();
-    await page.getByRole('navigation', { name: 'Konceptsider' }).getByRole('link', { name: title, exact: true }).click();
-    await expect(tab).toHaveAttribute('aria-current', 'page');
+    await opener.click();
+    await menu.getByRole('link', { name: title, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`#/${path}$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect(page.locator('.concept-banner')).toContainText('Koncept · demodata');
     for (const query of ['', '?periode=facit', '?periode=egen&fra=2025-01-01&til=2025-01-02', '?periode=egen&fra=2026-11-15&til=2026-11-15']) {

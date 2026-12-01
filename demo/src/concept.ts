@@ -352,7 +352,7 @@ function whereMoney({ report }: Facts): Reply {
       ...(excluded ? [['Salg uden kendte omkostninger, ikke regnet med', formatKr(0 - excluded)] as [string, string]] : []),
       ['Reel fortjeneste', formatKr(profit)],
     ],
-    links: [['Se hele regnestykket', '/?regnestykke=1']],
+    links: [['Se hele regnestykket', '/noegletal?regnestykke=1']],
   };
 }
 

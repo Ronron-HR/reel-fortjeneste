@@ -34,7 +34,7 @@ export function overview(context: Context, startTour: () => void, redraw: () => 
       h('div', { class: 'actions' },
         h('button', { type: 'button', class: 'button', onclick: startTour }, 'Vis rundtur'),
         shown?.customise,
-        period.key !== 'facit' && h('a', { class: 'button', href: link('/', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel')),
+        period.key !== 'facit' && h('a', { class: 'button', href: link('/noegletal', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel')),
       period.range && h('p', { class: 'muted' }, rangeText(period.range), period.key !== 'facit' && [
         h('span', { class: 'separator' }, ' · '), h('span', { class: 'compare' }, previousText(context, period.range))])),
     period.range && viewRow(context, redraw),
@@ -63,7 +63,7 @@ function compareBar(context: Context, range: Range, redraw: () => void): HTMLEle
     box('a', 'Periode A', `${day(range.from)} – ${day(range.to)}`),
     h('div', { class: 'compare-modes' }, h('span', { class: 'compare-label' }, 'Sammenlign med'),
       segmented('Sammenlign med', [['forrige', 'Perioden før'], ['aar', 'Samme dage sidste år']] as const, mode, (key) => {
-        keepInAddress('/', context.query, { mod: key === 'aar' ? key : '' });
+        keepInAddress('/noegletal', context.query, { mod: key === 'aar' ? key : '' });
         redraw();
         document.querySelector<HTMLButtonElement>(`.compare-bar [data-value="${key}"]`)?.focus();
       })),
@@ -89,7 +89,7 @@ function figures(context: Context, range: Range, level: Level): { content: Child
   if (report.orders.length === 0 && report.adsTotal === 0 && report.fixed === 0) {
     return {
       content: empty('Ingen ordrer i perioden', `Vælg en periode mellem ${rangeText(context.file.covered.current).replace(' til ', ' og ')}.`,
-        h('p', { class: 'state-actions' }, h('a', { class: 'button primary', href: '#/?periode=30' }, 'Vis de seneste 30 dage'),
+        h('p', { class: 'state-actions' }, h('a', { class: 'button primary', href: '#/noegletal?periode=30' }, 'Vis de seneste 30 dage'),
           h('a', { class: 'button', href: '#/sammenligning' }, 'Sammenlign perioder'))),
     };
   }
@@ -115,7 +115,7 @@ function figures(context: Context, range: Range, level: Level): { content: Child
       dailyChart({
         days, mode, simulated: report.simulated, compare: lastYearSeries(context, range),
         onDay: (date) => showBreakdown(profitBreakdown(context, { from: date, to: date }), orderHref),
-        onMode: (next) => keepInAddress('/', query, { graf: next === 'margin' ? next : '' }),
+        onMode: (next) => keepInAddress('/noegletal', query, { graf: next === 'margin' ? next : '' }),
       })),
     bridgeCard(context, report),
     channelCard(context, report),

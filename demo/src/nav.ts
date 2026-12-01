@@ -66,12 +66,12 @@ export function drawMenus(current: string, query: URLSearchParams, find: () => v
   document.querySelector('.menu-top')!.replaceChildren(...MAIN.map((p) => entry(p, current, query)));
   document.querySelector('.menu-extra')!.replaceChildren(...EXTRA.map((p) => entry(p, current, query)));
   // Tandhjulet: opsætning og forbindelser, og på smalle skærme også det, menuspalten ellers viser.
-  const concept = [label('Koncepter (demodata)'), ...CONCEPT.map((p) => entry(p, current, query, true))];
+  const concept = () => [label('Koncepter (demodata)'), ...CONCEPT.map((p) => entry(p, current, query, true))];
   document.querySelector('#tools')!.replaceChildren(
     h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Søg', title: 'Søg (Ctrl+K eller ⌘K)', 'aria-keyshortcuts': 'Control+K Meta+K', onclick: find }, icon('search')),
     dropdown('gear', icon('settings'), 'Indstillinger og forbindelser', [...MORE, ...EXTRA, ...CONCEPT].some((p) => p.path === current),
       [...MORE.map((p) => entry(p, current, query, true)),
-        ...EXTRA.map((p) => h('li', { class: 'narrow-only' }, entry(p, current, query, true))), ...concept]));
+        ...EXTRA.map((p) => h('li', { class: 'narrow-only' }, entry(p, current, query, true))), ...concept()]));
 
   // På mobil ligger alt ud over de fire vigtigste sider under "Mere".
   const inRest = (path: string) => [...MAIN.slice(BOTTOM), ...EXTRA, ...MORE, ...CONCEPT].some((p) => p.path === path);
@@ -81,6 +81,6 @@ export function drawMenus(current: string, query: URLSearchParams, find: () => v
       ...MAIN.slice(BOTTOM).map((p) => entry(p, current, query, true)),
       ...EXTRA.map((p) => entry(p, current, query, true)),
       ...MORE.map((p) => entry(p, current, query, true)),
-      ...concept,
+      ...concept(),
     ]));
 }

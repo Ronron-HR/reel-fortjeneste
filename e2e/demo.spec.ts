@@ -287,7 +287,7 @@ test('fragt 39 → 59 på #1042 slår igennem i ordre, produkt og periode, og nu
   await expect(page.getByRole('status')).toContainText('Simulering aktiv');
   await shippingInput(page).press('Enter');
 
-  await menu(page, 'Overblik').click();
+  await menu(page, 'Alle nøgletal').click();
   await expect(periodResult(page)).toContainText('179,00 kr.');
   await expect(periodResult(page)).toContainText('Simuleret');
   await expect(afterFixed(page)).toContainText('99,00 kr.');
@@ -406,7 +406,7 @@ test('periodevælgeren i toppen opdaterer hele visningen, også egen og ugyldig 
   await expect(afterFixed(page)).not.toHaveText(thirty);
   await menu(page, 'Ordrer').click();
   await expect(page.locator('#period summary')).toHaveText('7 dage');
-  await menu(page, 'Overblik').click();
+  await menu(page, 'Alle nøgletal').click();
 
   const own = async (from: string, to: string) => {
     await page.locator('#period summary').click();
@@ -463,7 +463,7 @@ test('"Tilføj kostpris" åbner feltet, regner ordren færdig og kan nulstilles'
   await expect(orderResult(page)).toContainText('Simuleret');
   await expect(settlement(page)).toContainText('Mangler til 160,00 kr.');
   await input.press('Enter');
-  await menu(page, 'Overblik').click();
+  await menu(page, 'Alle nøgletal').click();
   const simulatedCost = page.getByRole('link', { name: /Kostprisen på 1 linje er tilføjet af dig Simuleret/ });
   await expect(simulatedCost).toBeVisible();
   await expect(page.getByText('Ufuldstændigt')).toHaveCount(0);
@@ -606,7 +606,7 @@ test('ukendte adresser har forklarende tilstande', async ({ page }) => {
 test('startsiden viser før og efter fra demobutikken, og tallene passer med overblikket', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Se, om din kampagne gav mere fortjeneste end sidste år – og hvor forskellen blev af.');
+    'Se, hvad din webshop tjener, og hvorfor det ændrer sig.');
   const line = page.locator('.compare-line');
   await expect(line).toHaveText('Kunderne betalte: 27.527,50 kr. Reelt tilbage: 5.696,41 kr.');
   await expect(page.getByText('Fiktive data.', { exact: false }).first()).toBeVisible();
@@ -620,13 +620,16 @@ test('startsiden viser før og efter fra demobutikken, og tallene passer med ove
   await noHorizontalScroll(page);
 
   await page.getByRole('link', { name: 'Se forbindelser' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Forbindelser');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Integrationer');
   await page.goBack();
   await page.getByRole('link', { name: 'Se demoen' }).click();
+  await expect(page.getByRole('heading', { name: 'Hvor meget tjener jeg?' })).toBeVisible();
+  await page.goto('./#/noegletal');
   await expect(afterFixed(page)).toHaveText('5.696,41 kr.');
   await expect(figure(page, 'paid')).toHaveText('27.527,50 kr.');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Overblik' })).toBeVisible();
+  await page.goBack();
   await page.goBack();
   await expect(line).toBeVisible();
 });
@@ -716,7 +719,7 @@ test('rundturen kan lukkes når som helst: Luk, Escape og ved at gå et andet st
 
 test('Forbindelser viser ærlig status uden logoer', async ({ page }) => {
   await page.goto('./#/noegletal');
-  await menu(page, 'Forbindelser').click();
+  await menu(page, 'Integrationer').click();
   const entry = (name: string) => page.locator('.connections li', { has: page.locator('strong', { hasText: new RegExp(`^${name}$`) }) });
   await expect(page.locator('.connections li strong')).toHaveText(['Shopify', 'Shipmondo', 'Webshipper', 'Vipps MobilePay',
     'Klarna', 'Meta', 'Google', 'TikTok', 'e-conomic', 'Dinero', 'Billy']);
@@ -778,6 +781,7 @@ test('topbaren har appnavn og en butiksvælger, der ikke er et dødt klik', asyn
   await expect(store.locator('.menu')).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Overblik' })).toBeVisible();
   // Kun én menu er åben ad gangen.
+  await page.goto('./#/ordrer');
   await store.locator('summary').click();
   await page.locator('#period summary').click();
   await expect(store.locator('.menu')).toBeHidden();
@@ -887,7 +891,7 @@ test('indstillinger: en regel udfylder kun det, data mangler, og kan nulstilles'
   await page.getByLabel('Emballage pr. ordre').fill('99');
   await page.getByRole('button', { name: 'Gem regler' }).click();
   await expect(page.getByText('Dine egne omkostningsregler')).toBeVisible();
-  await menu(page, 'Overblik').click();
+  await menu(page, 'Alle nøgletal').click();
   await expect(afterFixed(page)).toHaveText('5.696,41 kr.');
   // En ny gebyrsats flytter kun de skønnede gebyrer; regneeksemplet står fast.
   await menu(page, 'Indstillinger').click();
@@ -895,7 +899,7 @@ test('indstillinger: en regel udfylder kun det, data mangler, og kan nulstilles'
   await page.getByLabel('MobilePay: fast beløb').fill('');
   await page.getByRole('button', { name: 'Gem regler' }).click();
   await expect(page.locator('[data-test="quality"]')).toContainText('45 skøn, 22 mangler');
-  await menu(page, 'Overblik').click();
+  await menu(page, 'Alle nøgletal').click();
   await expect(page.locator('[data-test="fee-insight"]')).toContainText('ingen ordrer betalt med MobilePay med kendt gebyr');
   await expect(page.getByText('Ufuldstændigt: data mangler på 22 ordrer')).toBeVisible();
   await expect(page.locator('[data-test="ads-efficiency"]')).toContainText('Hvor grænsen går, kan ikke afgøres');
@@ -986,7 +990,7 @@ test('månedsmål: fremdrift og prognose mærket som skøn, gemt i browseren', a
   await expect(page.getByRole('alert').first()).toContainText('Skriv et beløb');
   await page.getByLabel('Fortjenestemål pr. måned (kr.)').fill('8.000');
   await page.getByRole('button', { name: 'Gem mål' }).click();
-  await menu(page, 'Overblik').click();
+  await menu(page, 'Alle nøgletal').click();
   await expect(card.locator('.goal-line')).toContainText('af 8.000,00 kr.');
   await expect(card.getByRole('progressbar')).toHaveAttribute('aria-valuenow', /^\d+$/);
   await page.reload();
@@ -1007,7 +1011,7 @@ test('advarsler: slås til i Indstillinger og vises med dato under "Kræver din 
   await page.getByLabel('Grænse for tab pr. ordre i kroner').fill('50');
   await page.getByRole('button', { name: 'Gem advarsler' }).click();
   await expect(page.getByText('2 af 4 advarsler er slået til.')).toBeVisible();
-  await menu(page, 'Overblik').click();
+  await menu(page, 'Alle nøgletal').click();
   const list = page.locator('.attention li');
   await expect(list).toHaveCount(5);
   await expect(list.nth(0)).toContainText('Advarsel: Profitmarginen er 26,3 %, under din grænse på 30,0 %');
@@ -1039,21 +1043,23 @@ test('produkter viser returandel og fortjeneste efter returer', async ({ page })
   await noHorizontalScroll(page);
 });
 
-test('navigation: fem sider og "Koncept" øverst, eller fire og "Mere"; resten ligger i en menu', async ({ page, isMobile }) => {
+test('navigation: syv faste sider, eller fire og "Mere"; resten og konceptsiderne ligger i en menu', async ({ page, isMobile }) => {
   await page.goto('./#/noegletal');
   if (isMobile) {
-    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Kampagne', 'Ordrer', 'Produkter']);
+    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Sammenlign', 'Udvikling', 'Annoncer']);
     await expect(page.locator('.menu-bottom summary')).toHaveText('Mere');
     await page.locator('.menu-bottom summary').click();
-    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Tab-analyse', 'Rapporter', /^Koncept\s*Demodata$/, 'Vision', 'Forbindelser', 'Indstillinger']);
+    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Likviditet', 'Produkter', 'Ordrer', 'Omkostninger', 'Rapporter', 'Alle nøgletal', 'Tab-analyse',
+      'Opsætning', 'Integrationer', 'Indstillinger', 'Annoncer', 'Kunder', 'Spørg dine tal', 'Daglig opsummering', 'Vision']);
     await noHorizontalScroll(page);
     await page.locator('.menu-bottom .menu a', { hasText: 'Rapporter' }).click();
   } else {
-    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Kampagne', 'Ordrer', 'Produkter', 'Tab-analyse', 'Rapporter', /^Koncept\s*Demodata$/]);
+    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Sammenlign', 'Udvikling', 'Annoncer', 'Likviditet', 'Produkter', 'Ordrer']);
+    await expect(page.locator('.menu-extra a')).toHaveText(['Omkostninger', 'Rapporter', 'Alle nøgletal', 'Tab-analyse']);
     await page.locator('.gear summary').click();
-    await expect(page.locator('.gear .menu a')).toHaveText(['Indstillinger', 'Forbindelser']);
+    await expect(page.locator('.gear .menu a:visible')).toHaveText(['Opsætning', 'Integrationer', 'Indstillinger', 'Annoncer', 'Kunder', 'Spørg dine tal', 'Daglig opsummering', 'Vision']);
     await page.keyboard.press('Escape');
-    await page.locator('.menu-top a', { hasText: 'Rapporter' }).click();
+    await page.locator('.menu-extra a', { hasText: 'Rapporter' }).click();
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rapporter');
   for (const width of [320, 700, 1024, 1141, 1280]) {
@@ -1072,7 +1078,7 @@ test('kom i gang: fremdrift følger det, man gør, og listen kan lukkes for alti
   const steps = list.locator('[data-test="steps"]');
   await expect(steps).toHaveText('0/4');
   await list.getByRole('link', { name: /Se hvorfor ordrer giver tab/ }).click();
-  await menu(page, 'Overblik').click();
+  await menu(page, 'Alle nøgletal').click();
   await expect(steps).toHaveText('1/4');
   await list.getByRole('link', { name: /Tjek dine omkostningsregler/ }).click();
   // Siden skal være tegnet, før adressen skifter igen.
@@ -1082,7 +1088,7 @@ test('kom i gang: fremdrift følger det, man gør, og listen kan lukkes for alti
   await page.getByRole('button', { name: 'Gem mål' }).click();
   await page.getByLabel('Kostpris mangler på mindst').check();
   await page.getByRole('button', { name: 'Gem advarsler' }).click();
-  await menu(page, 'Overblik').click();
+  await menu(page, 'Alle nøgletal').click();
   await expect(steps).toHaveText('4/4');
   await list.getByRole('button', { name: 'Luk kom i gang' }).click();
   await expect(list).toHaveCount(0);
@@ -1096,7 +1102,7 @@ test('søg overalt: Ctrl+K og søgeikonet finder ordrer, produkter, sider og nø
   await expect(page.locator('.kpi')).toHaveCount(4);
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: 'Søg' });
-  await expect(dialog.locator('.hit')).toHaveCount(8);
+  await expect(dialog.locator('.hit')).toHaveCount(10);
   await dialog.getByRole('searchbox', { name: 'Søg' }).fill('1056');
   await expect(dialog.getByRole('status')).toHaveText('1 resultat');
   await page.keyboard.press('Enter');
@@ -1122,7 +1128,7 @@ test('søg overalt: Ctrl+K og søgeikonet finder ordrer, produkter, sider og nø
 
 test('alle sider har en tom tilstand, og en fejl giver aldrig en blank skærm', async ({ page }) => {
   const empty = 'periode=egen&fra=2025-01-01&til=2025-01-02';
-  for (const path of ['', 'ordrer', 'produkter', 'tab']) {
+  for (const path of ['noegletal', 'ordrer', 'produkter', 'tab']) {
     await page.goto(`./#/${path}?${empty}`);
     await expect(page.locator('main .state'), path).toContainText(/Ingen (ordrer|salg) i perioden/);
   }
@@ -1131,12 +1137,12 @@ test('alle sider har en tom tilstand, og en fejl giver aldrig en blank skærm', 
     await expect(page.locator('main .state')).toBeVisible();
   }
   await page.goto('./#/rapporter');
-  await expect(page.getByRole('article')).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Forhåndsvisning af ugerapporten' })).toBeVisible();
   await page.evaluate(() => {
     const real = window.matchMedia.bind(window);
     (window as unknown as { restore: () => void }).restore = () => { window.matchMedia = real; };
     window.matchMedia = () => { throw new Error('afprøvning af fejltilstand'); };
-    location.hash = '#/';
+    location.hash = '#/noegletal';
   });
   await expect(page.getByRole('alert')).toContainText('Siden kunne ikke vises');
   await page.evaluate(() => (window as unknown as { restore: () => void }).restore());
@@ -1148,7 +1154,7 @@ test('tallene tæller kun op første gang efter indlæsning', async ({ page }) =
   await page.goto('./#/noegletal');
   await expect(afterFixed(page)).toHaveText('5.696,41 kr.');
   await menu(page, 'Ordrer').click();
-  await menu(page, 'Overblik').click();
+  await menu(page, 'Alle nøgletal').click();
   // Uden ventetid: tallet står færdigt med det samme.
   expect(await afterFixed(page).textContent()).toBe('5.696,41 kr.');
 });

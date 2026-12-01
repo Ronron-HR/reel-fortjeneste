@@ -29,13 +29,13 @@ export const PILOT_MISSING = ['hoodie', 'sweatshirt', 'kasket', 'mulepose'];
 
 /** Kampagner, butiksejeren selv har markeret. Perioderne er opdigtede. */
 export const CAMPAIGN_PERIODS: CampaignPeriod[] = [
-  { id: 'optakt-26', name: 'Optakt til Black Friday 2026', from: '2026-11-16', to: '2026-11-29' },
-  { id: 'optakt-25', name: 'Optakt til Black Friday 2025', from: '2025-11-17', to: '2025-11-30' },
-  { id: 'black-25', name: 'Black Week 2025', from: '2025-11-24', to: '2025-12-01' },
-  { id: 'jul-25', name: 'Julegaver 2025', from: '2025-12-08', to: '2025-12-21' },
-  { id: 'januar-26', name: 'Januarudsalg 2026', from: '2026-01-02', to: '2026-01-15' },
-  { id: 'sommer-26', name: 'Sommerudsalg 2026', from: '2026-07-01', to: '2026-07-14' },
-  { id: 'sommer-25', name: 'Sommer 2025', from: '2025-07-01', to: '2025-07-14' },
+  { id: 'optakt-26', name: 'Optakt til Black Friday 2026', inText: 'optakten til Black Friday 2026', from: '2026-11-16', to: '2026-11-29' },
+  { id: 'optakt-25', name: 'Optakt til Black Friday 2025', inText: 'optakten til Black Friday 2025', from: '2025-11-17', to: '2025-11-30' },
+  { id: 'black-25', name: 'Black Week 2025', inText: 'Black Week 2025', from: '2025-11-24', to: '2025-12-01' },
+  { id: 'jul-25', name: 'Julegaver 2025', inText: 'julehandlen 2025', from: '2025-12-08', to: '2025-12-21' },
+  { id: 'januar-26', name: 'Januarudsalg 2026', inText: 'januarudsalget 2026', from: '2026-01-02', to: '2026-01-15' },
+  { id: 'sommer-26', name: 'Sommerudsalg 2026', inText: 'sommerudsalget 2026', from: '2026-07-01', to: '2026-07-14' },
+  { id: 'sommer-25', name: 'Sommer 2025', inText: 'sommeren 2025', from: '2025-07-01', to: '2025-07-14' },
 ];
 
 export const META_ACCOUNTS: MetaAccount[] = [

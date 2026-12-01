@@ -24,6 +24,8 @@ export interface CatalogEntry {
 export interface CampaignPeriod {
   id: string;
   name: string;
+  /** Navnet, som det står midt i en sætning: "i optakten til Black Friday 2025". */
+  inText: string;
   from: IsoDate;
   to: IsoDate;
 }

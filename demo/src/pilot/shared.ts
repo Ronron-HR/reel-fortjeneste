@@ -78,14 +78,14 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void): H
     h('p', { class: 'pc-dates', 'aria-live': 'polite' },
       a && b ? [h('strong', {}, r.names[0] || short(a)), ' ', h('span', {}, short(a)), h('span', { class: 'pc-vs' }, 'mod'), h('strong', {}, r.names[1] || short(b)), ' ', h('span', {}, short(b))]
         : h('span', { class: 'pc-none' }, r.cmp.note ?? 'Ingen sammenligning')),
+    own.mode === 'egen' && customForm(redraw),
+    own.mode === 'kampagner' && campaignForm(redraw),
     r.cmp.ready && r.cmp.note && h('p', { class: 'pc-note' }, r.cmp.note),
     !r.cmp.ready && r.cmp.instead && h('p', { class: 'pc-note' },
       h('button', { type: 'button', class: 'link', onclick: () => pick(r.cmp.instead!) }, `Vis ${MODE_NAMES[r.cmp.instead!].toLowerCase()} i stedet`)),
     h('details', { class: 'pc-menu' },
       h('summary', {}, 'Skift sammenligning'),
       h('div', { class: 'pc-groups' }, GROUPS.map((g) => h('div', {}, h('h3', {}, g.title), h('ul', {}, g.ids.map(item)))),
-        own.mode === 'egen' && customForm(redraw),
-        own.mode === 'kampagner' && campaignForm(redraw),
         r.cmp.ready && h('p', {}, h('button', { type: 'button', class: 'link', onclick: () => { update((p) => { p.comparison.swap = !p.comparison.swap; }); redraw(); } },
           own.swap ? 'Vend tilbage' : 'Byt om på de to perioder')))));
 }
@@ -147,7 +147,7 @@ export function why(context: Context, r: Resolved): HTMLElement {
   const sentence = gapSentence(result);
   const href = currentOrder(context);
   const open = (key: BridgeKey) => showBreakdown(both(stepLabel(result, key), key, a, b, STEP_AMOUNT[key], r.names), href);
-  const detail = (key: BridgeKey) => `${r.names[0]} ${formatKr(STEP_AMOUNT[key](a.found!.report))}, ${r.names[1]} ${formatKr(STEP_AMOUNT[key](b.found!.report))}`;
+  const detail = (key: BridgeKey) => `nu ${formatKr(STEP_AMOUNT[key](a.found!.report))}, før ${formatKr(STEP_AMOUNT[key](b.found!.report))}`;
   const flow = campaignFlow(result);
   const rows = [...(result.sales.change === 0 ? [] : [{ key: 'sales' as const, effect: result.sales.change }]), ...result.costs];
   return h('div', { class: 'pc-why', 'data-test': 'why' },
@@ -155,9 +155,9 @@ export function why(context: Context, r: Resolved): HTMLElement {
     flow ? h('div', { class: 's-dark' },
       bridgeFigure({
         flow,
-        label: `Tråde fra dækningsbidraget ${r.names[1]} til ${r.names[0]}. Tallene står i tabellen under.`,
-        start: { label: `Dækningsbidrag ${r.names[1]}`, value: formatKr(result.contribution.before), detail: short(b.range) },
-        end: { label: `Dækningsbidrag ${r.names[0]}`, value: formatKr(result.contribution.now), detail: short(a.range) },
+        label: `Tråde fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}. Tallene står i tabellen under.`,
+        start: { label: 'Dækningsbidrag før', value: formatKr(result.contribution.before), detail: `${r.names[1]}, ${short(b.range)}` },
+        end: { label: 'Dækningsbidrag nu', value: formatKr(result.contribution.now), detail: `${r.names[0]}, ${short(a.range)}` },
         text: (key, ore, joins) => ({ label: stepLabel(result, key), value: signedKr(joins ? ore : -ore), detail: detail(key) }),
         open,
       }),
@@ -165,15 +165,15 @@ export function why(context: Context, r: Resolved): HTMLElement {
       motionButton())
       : h('p', { class: 'muted' }, 'Et af de to dækningsbidrag er negativt, så forskellen vises kun som tabel.'),
     h('table', { class: 's-gap-table' },
-      h('caption', {}, `Fra dækningsbidraget ${r.names[1]} til ${r.names[0]}`),
+      h('caption', {}, `Fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}`),
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Post'), h('th', { scope: 'col' }, 'Virkning'))),
       h('tbody', {},
-        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, `Dækningsbidrag ${r.names[1]}`), h('td', { 'data-ore': String(result.contribution.before) }, formatKr(result.contribution.before))),
+        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, `Dækningsbidrag før`, h('small', {}, r.names[1])), h('td', { 'data-ore': String(result.contribution.before) }, formatKr(result.contribution.before))),
         rows.map((row) => h('tr', { 'data-key': row.key },
           h('th', { scope: 'row' }, stepLabel(result, row.key), h('small', {}, detail(row.key))),
           h('td', { class: row.effect > 0 ? 'gain' : 'loss', 'data-ore': String(row.effect) },
             figureButton(signedKr(row.effect), stepLabel(result, row.key).toLowerCase(), () => open(row.key))))),
-        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, `Dækningsbidrag ${r.names[0]}`), h('td', { 'data-ore': String(result.contribution.now) }, formatKr(result.contribution.now))))),
+        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, `Dækningsbidrag nu`, h('small', {}, r.names[0])), h('td', { 'data-ore': String(result.contribution.now) }, formatKr(result.contribution.now))))),
     h('p', { class: 'muted' }, 'Dækningsbidrag er salg uden moms efter varekøb, fragt, gebyrer, pakning og annoncer. Faste udgifter trækkes fra bagefter. En sammenhæng i tallene er ikke en årsag.'));
 }
 

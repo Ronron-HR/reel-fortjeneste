@@ -68,7 +68,7 @@ export function keyFigures(
       if (!drag) return void loadDrag().then(() => { if (drag) button.click(); });
       editing = !editing;
       // "Færdig" fjerner også ønsket om redigering fra adressen.
-      if (!editing && context.query.has('tilpas')) keepInAddress('/', context.query, { tilpas: '' });
+      if (!editing && context.query.has('tilpas')) keepInAddress('/noegletal', context.query, { tilpas: '' });
       editingAt = editing ? location.hash : null;
       draw();
     },
