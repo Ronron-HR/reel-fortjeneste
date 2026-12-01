@@ -1,6 +1,6 @@
 /** 02: Hero som produktvindue. Faner vælger periode, kontakten vælger tallet i graf og kvadrater. */
 import { formatKr, formatTenths, marginTenths } from '@reel/engine';
-import { day, dayYear, rangeText } from '@reel/screens';
+import { day, dayYear, profitBridge, rangeText, signedKr } from '@reel/screens';
 import { areaCompare, h, lineChart, segmented, tweenText, type Series } from '@reel/screens/dom';
 import { datesIn } from '../model.ts';
 import {
@@ -9,7 +9,7 @@ import {
 import { $, toneClass } from './ui.ts';
 
 const TABS: [PeriodKey, string][] = [['bw', 'Black Week'], ['30', '30 dage'], ['okt', 'Oktober'], ['aar', 'År til dato']];
-const KPIS: MetricKey[] = ['sales', 'contribution', 'profit', 'margin'];
+const KPIS = ['sales', 'contribution', 'rate', 'ads', 'orders'] as const;
 type Shown = 'sales' | 'contribution';
 const SHOWN: [Shown, string][] = [['sales', 'Omsætning'], ['contribution', 'Dækningsbidrag']];
 
@@ -49,14 +49,24 @@ export function hero(model: Model): void {
   $('#hero-tabs').replaceChildren(...tabs);
   $('#hero-metric').replaceChildren(segmented('Tallet i grafen', SHOWN, metric, (key) => { metric = key; draw(); }));
 
-  /* Nøgletal: felterne bygges én gang; kun teksten skrives om. */
+  /* Nøgletal: felterne bygges én gang; kun teksten skrives om. Dækningsgrad = dækningsbidrag pr. salgskrone. */
+  const rate = (side: Side) => {
+    const [part, whole] = [valueOf(side, 'contribution'), valueOf(side, 'sales')];
+    return part === null || whole === null ? null : marginTenths(part, whole);
+  };
+  const names = { sales: 'Salg uden moms', contribution: 'Dækningsbidrag', rate: 'Dækningsgrad', ads: 'Annoncer', orders: 'Ordrer' };
   const fields = KPIS.map((key) => {
     const value = h('dd', { class: 'kpi-value' });
-    const other = h('dd', { class: 'kpi-other' });
-    const change = h('dd', { class: 'kpi-change' });
-    return { key, value, other, change, element: h('div', { class: `kpi-${key}` }, h('dt', { class: 'label' }, METRICS[key].label), value, other, change) };
+    const change = h('span', { class: 'kpi-change' });
+    const other = h('span', { class: 'kpi-other' });
+    return { key, value, other, change, element: h('div', { class: `kpi-${key}` }, h('dt', {}, names[key]), value, h('dd', {}, change, ' ', other)) };
   });
   $('#hero-kpis').replaceChildren(...fields.map((f) => f.element));
+  const profit = h('p', { class: 'kpi-value' });
+  const profitChange = h('p', { class: 'kpi-change' });
+  const margin = h('span', { class: 'kpi-value' });
+  $('#hero-profit').replaceChildren(h('div', { class: 'kpi-profit' }, h('p', { class: 'note' }, 'Fortjeneste'), profit, profitChange),
+    h('p', { class: 'note kpi-margin' }, 'Margin ', margin));
 
   const series = (): Series => {
     const { a, b } = sides(period);
@@ -83,25 +93,31 @@ export function hero(model: Model): void {
   const squares = areaCompare();
   $('#hero-squares').replaceChildren(squares.element);
 
-  function sentence(): string {
+  /** Linjen over vinduet: to led, farvet efter om de er gode. */
+  function sentence(): [string, number, string, number] {
     const { a, b } = sides(period);
     const name = period === 'bw' ? `Black Week ${a.range.from.slice(0, 4)}` : period === '30' ? `30 dage til ${day(a.range.to)}`
       : period === 'okt' ? `Oktober ${a.range.from.slice(0, 4)}` : `År til dato ${a.range.from.slice(0, 4)}`;
     if (a.found && b.found) {
-      const part = (key: MetricKey, word: string) => {
+      const part = (key: MetricKey, word: string): [string, number] => {
         const found = changeOf(a, b, key);
-        return found.tenths === null || found.tenths === 0 ? `${word} er uændret`
-          : `${word} er ${formatTenths(Math.abs(found.tenths))} ${found.tenths > 0 ? 'højere' : 'lavere'}`;
+        const text = found.tenths === null || found.tenths === 0 ? `uændret ${word}`
+          : `${formatTenths(Math.abs(found.tenths))} ${found.tenths > 0 ? 'mere' : 'mindre'} i ${word}`;
+        return [text, found.tone];
       };
-      return `${name}: ${part('sales', 'salget uden moms')}, og ${part('profit', 'fortjenesten')} end samme dage ${b.range.from.slice(0, 4)}.`;
+      const [sales, salesTone] = part('sales', 'salg');
+      const [earned, earnedTone] = part('profit', 'fortjeneste');
+      return [`${name}: ${sales} end samme dage ${b.range.from.slice(0, 4)}.`, salesTone > 0 ? 1 : 0, `${earned[0]!.toUpperCase()}${earned.slice(1)}.`, earnedTone];
     }
     if (a.state === 'not-started') {
-      return `${name} er ikke begyndt i demodata (til ${day(today)}).${b.found ? ` Året før gav ugen ${formatKr(valueOf(b, 'profit')!)} i fortjeneste.` : ''}`;
+      return [`${name} er ikke begyndt i demodata (til ${day(today)}).`, 0,
+        b.found ? `Året før gav ugen ${formatKr(valueOf(b, 'profit')!)} i fortjeneste.` : '', 0];
     }
     if (a.found) {
-      return `${name}: ${formatKr(valueOf(a, 'profit')!)} i fortjeneste. Året før mangler data før ${dayYear(covered.lastYear.from)}, så der sammenlignes ikke.`;
+      return [`${name}: ${formatKr(valueOf(a, 'profit')!)} i fortjeneste.`, 0,
+        `Året før mangler data før ${dayYear(covered.lastYear.from)}, så der sammenlignes ikke.`, 0];
     }
-    return `${name} kan ikke regnes, fordi demodata mangler en del af året. Hullet i grafen er manglende data, ikke 0.`;
+    return [`${name} kan ikke regnes, fordi demodata mangler en del af året.`, 0, 'Hullet i grafen er manglende data, ikke 0.', 0];
   }
 
   function draw(): void {
@@ -112,25 +128,46 @@ export function hero(model: Model): void {
       tab.tabIndex = on ? 0 : -1;
     }
     panel.setAttribute('aria-labelledby', `tab-${period}`);
-    $('#hero-line-text').textContent = sentence();
-    $('#hero-range').textContent = `A: ${rangeText(a.range)} · B: ${rangeText(b.range)}`;
+    const [first, firstTone, second, secondTone] = sentence();
+    $('#hero-line-text').replaceChildren(h('span', { class: toneClass(firstTone) }, first), ' ', h('span', { class: toneClass(secondTone) }, second));
+    const side = (kind: 'a' | 'b', range: typeof a.range) =>
+      h('span', { class: `legend-${kind}` }, `${kind.toUpperCase()} · ${rangeText(range)}`);
+    $('#hero-range').replaceChildren(side('a', a.range), side('b', b.range));
     for (const field of fields) {
       const { key } = field;
-      tweenText(field.value, valueOf(a, key), (v) => (v === null ? (a.state === 'data' ? '–' : STATE_WORDS[a.state]) : show(key, v)));
+      const value = (one: Side) => (key === 'rate' ? rate(one) : valueOf(one, key));
+      const text = (v: number | null) => (key === 'rate' ? (v === null ? '–' : formatTenths(v)) : show(key, v));
+      tweenText(field.value, value(a), (v) => (v === null ? (a.state === 'data' ? '–' : STATE_WORDS[a.state]) : text(v)));
       field.value.classList.toggle('missing', a.state !== 'data');
-      field.other.textContent = `${b.range.from.slice(0, 4)}: ${textOf(b, key)}`;
-      const change = changeOf(a, b, key);
-      field.change.textContent = change.text;
-      field.change.className = `kpi-change ${toneClass(change.tone)}`;
+      field.other.textContent = `mod ${b.state === 'data' ? text(value(b)) : STATE_WORDS[b.state].toLowerCase()}`;
+      if (key === 'rate') {
+        const [now, then] = [rate(a), rate(b)];
+        const diff = now === null || then === null ? null : now - then;
+        field.change.textContent = diff === null ? '–' : `${diff > 0 ? '+' : ''}${formatTenths(diff).replace(' %', ' pp')}`;
+        field.change.className = `kpi-change ${toneClass(diff ?? 0)}`;
+      } else {
+        const change = changeOf(a, b, key);
+        field.change.textContent = change.tenths === null ? '–' : change.text;
+        field.change.className = `kpi-change ${toneClass(change.tone)}`;
+      }
     }
+    tweenText(profit, valueOf(a, 'profit'), (v) => (v === null ? (a.state === 'data' ? '–' : STATE_WORDS[a.state]) : formatKr(v)));
+    const gain = changeOf(a, b, 'profit');
+    profitChange.textContent = gain.tenths === null ? `mod ${textOf(b, 'profit').toLowerCase()}` : `${gain.text} mod ${textOf(b, 'profit')}`;
+    profitChange.className = `kpi-change ${toneClass(gain.tone)}`;
+    margin.textContent = textOf(a, 'margin');
+    const steps = a.found && b.found ? profitBridge(a.found.report, b.found.report) : [];
+    const most = Math.max(...steps.map((x) => Math.abs(x.effect)), 1);
+    $('#hero-moved').replaceChildren(...(steps.length ? steps.map((step) => h('li', {},
+      h('span', {}, step.label), h('span', { class: toneClass(step.effect) }, signedKr(step.effect)),
+      h('span', { class: `moved-bar ${step.effect > 0 ? 'up' : 'down'}`, 'aria-hidden': 'true', style: `width:${(Math.abs(step.effect) * 100) / most}%` })))
+      : [h('li', {}, h('span', {}, 'Intet at sammenligne i perioden.'))]));
     const names: [string, string] = [a.range.from.slice(0, 4), b.range.from.slice(0, 4)];
     chart.update({ ...series(), label: `${METRICS[metric].label} dag for dag, ${names[0]} mod ${names[1]}. Brug venstre og højre piletast.` });
     squares.update(
-      { label: names[0], value: valueOf(a, metric), text: textOf(a, metric) },
-      { label: names[1], value: valueOf(b, metric), text: textOf(b, metric) });
-    const gained = valueOf(a, metric) !== null && valueOf(b, metric) !== null
-      ? marginTenths(valueOf(a, metric)! - valueOf(b, metric)!, Math.abs(valueOf(b, metric)!)) : null;
-    $('#hero-legend').textContent = `${METRICS[metric].label}. Kvadraternes areal er beløbet.${gained === null ? '' : ` Forskel: ${gained > 0 ? '+' : ''}${formatTenths(gained)}.`}`;
+      { label: names[0], value: valueOf(a, 'profit'), text: textOf(a, 'profit') },
+      { label: names[1], value: valueOf(b, 'profit'), text: textOf(b, 'profit') });
+    $('#hero-legend').textContent = 'Kvadraternes areal er fortjenesten: fyldt er A, stiplet er B.';
   }
   draw();
 }

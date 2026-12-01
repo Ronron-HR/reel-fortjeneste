@@ -36,7 +36,7 @@ export function bridgeChart(options: {
   const total = (point: BridgeEnd, kind: 'from' | 'to') => h('li', { class: `om-step is-${kind}${point.ore < 0 ? ' down' : ''}` },
     h('div', {}, h('span', { class: 'om-name' }, point.label), h('span', { class: 'om-value' }, formatKr(point.ore)), bar(0, point.ore)));
 
-  const list = h('ol', { class: 'om-bridge', style: `--columns:${steps.length + 2}` },
+  const list = h('ol', { class: options.selected === undefined ? 'om-bridge' : 'om-bridge picking', style: `--columns:${steps.length + 2}` },
     total(start, 'from'),
     spans.map(({ step, from, to }, i) => h('li', { class: `om-step ${step.effect > 0 ? 'up' : 'down'}`, style: `--i:${i + 1}` },
       h('button', {

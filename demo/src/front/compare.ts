@@ -1,6 +1,6 @@
 /** 04: Sammenligning. Periode A mod B, to kvadrater, graf og tolv rækker. En række vælger grafens tal. */
 import { day, dayYear, rangeText } from '@reel/screens';
-import { areaCompare, h, lineChart, tweenText, type Series } from '@reel/screens/dom';
+import { h, lineChart, tweenText, type Series } from '@reel/screens/dom';
 import { datesIn } from '../model.ts';
 import {
   changeOf, isEvent, METRIC_KEYS, METRICS, MODE_KEYS, MODE_NAMES, otherRange, PERIOD_KEYS, PERIOD_NAMES, periodRange, show,
@@ -64,8 +64,18 @@ export function compare(model: Model): void {
   });
   const chartTitle = h('p', { class: 'chart-title' });
   $('#cmp-chart').replaceChildren(chartTitle, chart.element);
-  const squares = areaCompare();
-  $('#cmp-squares').replaceChildren(squares.element);
+  /* SquareCompare: arealet er beløbet. Salget yderst, fortjenesten inderst; B er stiplet. */
+  const square = (kind: string) => h('span', { class: `sq ${kind}` });
+  const boxes = { salesA: square('sales a'), salesB: square('sales b'), profitA: square('profit a'), profitB: square('profit b') };
+  const label = (kind: string, name: string) => {
+    const value = h('strong', {});
+    const change = h('span', {});
+    return { value, change, element: h('p', { class: `sq-label ${kind}` }, h('span', {}, name), value, change) };
+  };
+  const [salesLabel, profitLabel] = [label('sales', 'Salg uden moms'), label('profit', 'Fortjeneste')];
+  $('#cmp-squares').replaceChildren(
+    h('div', { class: 'sq-box' }, boxes.salesA, boxes.salesB, boxes.profitA, boxes.profitB, salesLabel.element, profitLabel.element),
+    h('p', { class: 'note' }, 'Arealet af hvert kvadrat svarer til beløbet. Fyldt er fortjeneste i A; stiplet er periode B.'));
 
   /* Tabellen bygges én gang. */
   const rows = METRIC_KEYS.map((key) => {
@@ -112,12 +122,26 @@ export function compare(model: Model): void {
 
     chartTitle.textContent = `${METRICS[metric].label}, dag for dag`;
     chart.update({ ...series(), good: METRICS[metric].good, label: `${METRICS[metric].label} dag for dag i periode A og B. Brug venstre og højre piletast.` });
-    const area = METRICS[metric].unit !== 'pct';
-    $('#cmp-squares').hidden = !area;
-    if (area) {
-      squares.update({ label: 'A', value: valueOf(a, metric), text: textOf(a, metric) }, { label: 'B', value: valueOf(b, metric), text: textOf(b, metric) });
+    const most = Math.max(...[a, b].flatMap((side) => [valueOf(side, 'sales') ?? 0, Math.abs(valueOf(side, 'profit') ?? 0)]), 1);
+    const size = (element: HTMLElement, value: number | null) => {
+      element.hidden = value === null;
+      const share = Math.sqrt(Math.abs(value ?? 0) / most) * 100;
+      element.style.width = element.style.height = `${share.toFixed(2)}%`;
+      element.classList.toggle('negative', (value ?? 0) < 0);
+      return share;
+    };
+    // Teksten følger salgskvadratets overkant, så den ikke krydser rammen.
+    const salesShare = size(boxes.salesA, valueOf(a, 'sales'));
+    salesLabel.element.style.top = `calc(${(valueOf(a, 'sales') === null ? 0 : 100 - salesShare).toFixed(2)}% + 10px)`;
+    size(boxes.salesB, valueOf(b, 'sales'));
+    size(boxes.profitA, valueOf(a, 'profit'));
+    size(boxes.profitB, valueOf(b, 'profit'));
+    for (const [target, key] of [[salesLabel, 'sales'], [profitLabel, 'profit']] as const) {
+      target.value.textContent = textOf(a, key);
+      const found = changeOf(a, b, key);
+      target.change.textContent = found.tenths === null ? `B: ${textOf(b, key)}` : `${found.text} mod B`;
+      target.change.className = toneClass(found.tone);
     }
-
     for (const row of rows) {
       row.button.setAttribute('aria-pressed', String(row.key === metric));
       row.element.classList.toggle('current', row.key === metric);

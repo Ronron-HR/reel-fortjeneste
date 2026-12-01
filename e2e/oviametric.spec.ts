@@ -25,9 +25,9 @@ test('forsiden: sektionerne i handoff\'ets rækkefølge, faste krav og facittal,
   await open(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fortjeneste du kan stole på – til øre, med forklaring.');
   await expect(page.locator('main > section h2')).toHaveText([
-    'Fra kilde til regnskabslinje', 'Samme dage, samme begivenhed, samme regnestykke', 'Hvorfor ændrede fortjenesten sig?',
-    'Salg pr. annoncekrone er ikke fortjeneste', 'Det mest solgte er ikke altid det, du tjener mest på', 'Regnestykket linje for linje',
-    'Hvert tal siger, hvor sikkert det er', 'Princippet: flere måneder, ikke kun den travle', 'Åbn demoen, og tryk på et tal.',
+    'Fra kilde til regnskabslinje', 'Sammenlign med det, der faktisk kan sammenlignes', 'Du solgte for 3.510,00 kr. mindre. Hvor meget kostede det?',
+    'En god ROAS kan stadig koste penge', 'Det, der sælger mest, tjener ikke altid mest', 'Et regnskab, du kan åbne',
+    'Et estimat skal ligne et estimat', 'Pris: flere måneder, ikke kun den travle', 'Tag beslutninger på det, du tjener. Ikke kun det, du sælger.',
   ]);
   await expect(page.locator('.kpi-profit .kpi-value')).toHaveText('5.696,41 kr.');
   await expect(page.locator('.kpi-margin .kpi-value')).toHaveText('26,3 %');
@@ -44,21 +44,21 @@ test('forsiden: sektionerne i handoff\'ets rækkefølge, faste krav og facittal,
 test('hero: faner med tastatur; det, der mangler, står som tekst og aldrig som 0', async ({ page }) => {
   await open(page);
   const value = page.locator('.kpi-sales .kpi-value');
-  await expect(page.locator('#hero-line-text')).toContainText('11,3 % lavere');
+  await expect(page.locator('#hero-line-text')).toContainText('11,3 % mindre i salg');
   await page.getByRole('tab', { name: '30 dage' }).focus();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('tab', { name: 'Black Week' })).toHaveAttribute('aria-selected', 'true');
   await expect(value).toHaveText('Ikke begyndt');
-  await expect(page.locator('.kpi-profit .kpi-other')).toHaveText('2025: 3.266,77 kr.');
+  await expect(page.locator('.kpi-profit .kpi-change')).toHaveText('mod 3.266,77 kr.');
   await page.getByRole('tab', { name: 'Oktober' }).click();
   await expect(value).toHaveText('27.212,00 kr.');
-  await expect(page.locator('.kpi-sales .kpi-other')).toHaveText('2025: Ingen data');
-  await expect(page.locator('.kpi-sales .kpi-change')).toHaveText('Intet at sammenligne');
+  await expect(page.locator('.kpi-sales .kpi-other')).toHaveText('mod ingen data');
+  await expect(page.locator('.kpi-sales .kpi-change')).toHaveText('–');
   await page.getByRole('tab', { name: 'År til dato' }).click();
   await expect(value).toHaveText('Ingen data');
   await page.getByRole('tab', { name: '30 dage' }).click();
   await page.locator('#hero-metric').getByRole('button', { name: 'Dækningsbidrag' }).click();
-  await expect(page.locator('#hero-legend')).toContainText('Dækningsbidrag');
+  await expect(page.locator('#hero-chart .linechart')).toHaveAttribute('aria-label', /^Dækningsbidrag dag for dag/);
   const chart = page.locator('#hero-chart .linechart');
   await chart.focus();
   await page.keyboard.press('ArrowLeft');
@@ -230,4 +230,20 @@ test('overblik har det nye design; de øvrige skærme er uændrede, og broen sum
   await expect(page.locator('html.om')).toHaveCount(0);
   await expect(page.locator('.om-lockup').locator('visible=true')).toHaveCount(0);
   await expect(page.locator('.brand')).toHaveText('Reel fortjeneste');
+});
+
+test('overblik: periode B kan skiftes til sidste år, og nøgletal og bro følger med', async ({ page }) => {
+  await page.goto('./#/');
+  const bar = page.locator('[data-test="compare-bar"]');
+  await expect(bar.getByRole('button', { name: 'Perioden før' })).toHaveAttribute('aria-pressed', 'true');
+  await bar.getByRole('button', { name: 'Samme dage sidste år' }).click();
+  await expect(page).toHaveURL(/mod=aar/);
+  await expect(page.getByText('ændring mod 24. okt. til 22. nov. 2025')).toBeVisible();
+  const effects = await page.locator('[data-test="profit-bridge"] .om-step button .om-value').allTextContents();
+  expect(effects.reduce((a, t) => a + ore(t), 668541)).toBe(569641);
+  await expect(page.locator('[data-test="after-fixed"]')).toHaveText('5.696,41 kr.');
+  await noHorizontalScroll(page);
+  await page.goto('./#/?periode=egen&fra=2026-09-24&til=2026-10-23&mod=aar');
+  await expect(page.getByText('året før mangler data for hele perioden')).toBeVisible();
+  await expect(page.locator('[data-test="profit-bridge"]')).toHaveCount(0);
 });

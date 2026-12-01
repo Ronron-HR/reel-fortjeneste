@@ -212,3 +212,24 @@
 .om-mark { flex: none; }
 .om-word { font-family: var(--font-display, inherit); font-weight: 800; font-size: 18px; letter-spacing: -.03em; font-variant-numeric: normal; }
 .om-note { font-family: var(--font-mono, inherit); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+
+/* Efter prototypen: værdi over søjlen, navn under nullinjen, B som omrids og den valgte søjle i ramme. */
+.om-bridge { border-bottom: 0; }
+.om-step { border-left: 0; }
+.om-step > div, .om-step > button { grid-template-rows: auto auto minmax(36px, auto); text-align: center; padding: 8px 4px 0; }
+.om-step .om-value { order: 1; }
+.om-step .om-track { order: 2; height: 220px; border-bottom: 1px solid var(--line-strong); margin: 4px -4px 0; }
+.om-step .om-name { order: 3; }
+.om-step.is-from .om-bar { background: transparent; border: 1.5px solid var(--line-strong); }
+.om-step > button:hover { box-shadow: none; background: var(--surface-2, transparent); }
+.om-step > button[aria-pressed="true"] { box-shadow: none; }
+.om-step > button[aria-pressed="true"] .om-bar { outline: 1.5px solid var(--line-strong); outline-offset: 3px; }
+.om-step > button[aria-pressed="true"] .om-name { color: var(--text); font-weight: 600; }
+.om-bridge.picking button[aria-pressed="false"] .om-bar { opacity: .5; }
+@media (max-width: 1039.98px) {
+  .om-step > div, .om-step > button { grid-template-rows: none; text-align: left; }
+  .om-step .om-name { order: 0; }
+  .om-step .om-track { order: 2; height: 10px; border: 0; margin: 0; }
+  .om-step > button[aria-pressed="true"] { box-shadow: inset 4px 0 var(--accent); }
+  .om-step > button[aria-pressed="true"] .om-bar { outline: 0; }
+}

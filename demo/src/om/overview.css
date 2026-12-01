@@ -274,3 +274,57 @@ html:not(.om) .om-only { display: none; }
   .om .om-top .om-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .om .tools .icon-button { padding: 0 6px; }
 }
+
+/* Efter prototypen "OviaMetric App": sammenligningslinje, nøgletal i felter, kvadrater i menuen og tættere side. */
+.om .compare-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; }
+.om main > div > .view-row + .compare-bar { margin-top: 10px; }
+.om main > div > .compare-bar + * { margin-top: 12px; }
+.om .compare-box { display: grid; grid-template-columns: 9px auto; gap: 0 8px; align-items: center; padding: 4px 12px; border: 1px solid var(--line-strong); font-size: 13px; line-height: 18px; }
+.om .compare-box::before { content: ""; grid-row: span 2; width: 9px; height: 9px; }
+.om .compare-box.a::before { background: var(--accent); }
+.om .compare-box.b { border-style: dashed; }
+.om .compare-box.b::before { border: 1px solid var(--ink); }
+.om .compare-box span { font-size: 11px; color: var(--text-secondary); }
+.om .compare-modes { display: grid; gap: 2px; }
+.om .compare-label { font-size: 11px; color: var(--text-secondary); }
+.om .cards { gap: 0; border: 1px solid #cfcbc0; }
+.om .kpi, .om .kpi.primary { padding: 12px 14px 8px; border: 0; border-left: 1px solid #cfcbc0; background: var(--sheet); }
+.om .kpi:first-child { border-left: 0; }
+.om .kpi .value, .om .kpi.primary .value { font-size: 28px; line-height: 36px; }
+.om .kpi.primary .value .big.gain, .om .kpi .value .big.gain { color: var(--text); }
+.om .kpi .value::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; vertical-align: 2px; background: var(--accent); }
+.om .kpi .change .from::before { content: ""; display: inline-block; width: 8px; height: 8px; margin: 0 2px 0 8px; border: 1px solid var(--ink); }
+.om .cards.editing > .kpi { border: 1px dashed var(--line-strong); }
+.om .health li summary { min-height: 31px; padding-block: 2px; }
+.om .health-head { padding-block: 8px; }
+.om .health > p { padding-block: 5px; font-size: 12px; }
+.om main > div > * + * { margin-top: 16px; }
+.om main > div > .heading + .view-row { margin-top: 10px; }
+.om .om-bridge .om-step .om-track { height: 130px; }
+.om .bridge-holder { min-height: 200px; }
+.om .canvas.fall { height: 230px; }
+@media (min-width: 1040px) {
+  .om body:not(.on-start) .app-side nav a::before { content: ""; flex: none; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid var(--ink); }
+  .om body:not(.on-start) .app-side nav a[aria-current]::before { background: var(--ink); }
+  .om body:not(.on-start) .app-side nav a[aria-current] { box-shadow: none; }
+}
+@media (min-width: 1040px) and (max-width: 1279.98px) {
+  .om .kpi, .om .kpi.primary { padding-inline: 10px; }
+  .om .kpi .value, .om .kpi.primary .value { font-size: 22px; line-height: 30px; }
+}
+@media (max-width: 1039.98px) {
+  .om .bridge-holder { min-height: 0; }
+  .om .om-bridge .om-step .om-track { height: 10px; }
+  .om .kpi:nth-child(odd) { border-left: 0; }
+  .om .kpi:nth-child(n + 3) { border-top: 1px solid #cfcbc0; }
+}
+@media (max-width: 640px) {
+  .om .compare-box, .om .compare-label { display: none; }
+  .om main > div > .view-row + .compare-bar { margin-top: 6px; }
+  .om main > div > .compare-bar + * { margin-top: 6px; }
+  .om .compare-modes .segmented button { min-height: 32px; }
+  .om .kpi, .om .kpi.primary { padding: 4px 8px 2px; }
+  .om .kpi .value, .om .kpi.primary .value { font-size: 21px; line-height: 27px; }
+  .om .kpi .value::before { display: none; }
+  .om .canvas.fall { height: auto; }
+}

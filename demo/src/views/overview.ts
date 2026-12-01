@@ -7,20 +7,20 @@ import {
 } from '@reel/screens';
 import { bridgeChart, figureButton, healthBox, segmented, showBreakdown } from '@reel/screens/dom';
 import { methodOf } from '../../data/payments.ts';
-import { FULL_RANGE } from '../../data/periods.ts';
 import { breakEvenOrder, monthForecast, monthToDate, warnings } from '../analysis.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { dailyChart, waterfallChart, type ChartMode } from '../charts.ts';
 import { nextTask } from '../task.ts';
 import { explainAds, explained, explainFees, explainForecast, explainLink, explainMinimum, explainQuality } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
-import { feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange } from '../model.ts';
+import { compared, compareMode } from '../compared.ts';
+import { feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall } from '../model.ts';
 import { goal, levelChoice, link, readRules, warningRules } from '../state.ts';
 import { comparison, overviewExport, sourcedStatement } from './details.ts';
 import { keyFigures } from './kpis.ts';
 import { checklistCard } from './checklist.ts';
 import {
-  dataTable, day, empty, folded, invalidPeriod, keepInAddress, localNote, marginValue, marked, money, orderLink, plural, rangeText,
+  dataTable, day, dayYear, empty, folded, invalidPeriod, keepInAddress, localNote, marginValue, marked, money, orderLink, plural, rangeText,
   result, simTag, tag, tone, type Context,
 } from '../ui.ts';
 
@@ -36,8 +36,9 @@ export function overview(context: Context, startTour: () => void, redraw: () => 
         shown?.customise,
         period.key !== 'facit' && h('a', { class: 'button', href: link('/', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel')),
       period.range && h('p', { class: 'muted' }, rangeText(period.range), period.key !== 'facit' && [
-        h('span', { class: 'separator' }, ' · '), h('span', { class: 'compare' }, previousText(period.range))])),
+        h('span', { class: 'separator' }, ' · '), h('span', { class: 'compare' }, previousText(context, period.range))])),
     period.range && viewRow(context, redraw),
+    period.range && period.key !== 'facit' && compareBar(context, period.range, redraw),
     shown ? shown.content : invalidPeriod(),
     period.key === 'facit' && h('p', { class: 'muted' }, 'Regneeksemplet er tre ordrer. ',
       h('a', { href: link('/ordre/1042', query) }, 'Prøv en anden fragtomkostning på #1042'), '.'),
@@ -45,10 +46,28 @@ export function overview(context: Context, startTour: () => void, redraw: () => 
 }
 
 /** Hvad ændringerne i nøgletallene sammenlignes med. */
-function previousText(range: Range): string {
+function previousText(context: Context, range: Range): string {
   if (range.to > DATA_RANGE.to) return `data går til og med ${day(DATA_RANGE.to)}, så der sammenlignes ikke`;
-  const previous = previousRange(range, FULL_RANGE.from);
-  return previous ? `ændring mod ${rangeText(previous)}` : 'historikken rækker ikke til en forrige periode';
+  const found = compared(context, range);
+  if (found) return `ændring mod ${rangeText(found.range)}`;
+  return compareMode(context) === 'aar' ? 'året før mangler data for hele perioden' : 'historikken rækker ikke til en forrige periode';
+}
+
+/** Periode B vist ved siden af A, og valget mellem perioden før og de samme datoer året før. */
+function compareBar(context: Context, range: Range, redraw: () => void): HTMLElement {
+  const mode = compareMode(context);
+  const other = compared(context, range);
+  const box = (kind: 'a' | 'b', name: string, text: string) => h('p', { class: `compare-box ${kind}` },
+    h('span', {}, name), h('strong', {}, text));
+  return h('div', { class: 'compare-bar om-only', 'data-test': 'compare-bar' },
+    box('a', 'Periode A', `${day(range.from)} – ${day(range.to)}`),
+    h('div', { class: 'compare-modes' }, h('span', { class: 'compare-label' }, 'Sammenlign med'),
+      segmented('Sammenlign med', [['forrige', 'Perioden før'], ['aar', 'Samme dage sidste år']] as const, mode, (key) => {
+        keepInAddress('/', context.query, { mod: key === 'aar' ? key : '' });
+        redraw();
+        document.querySelector<HTMLButtonElement>(`.compare-bar [data-value="${key}"]`)?.focus();
+      })),
+    box('b', 'Periode B', other ? `${dayYear(other.range.from)} – ${dayYear(other.range.to)}` : 'Ingen data'));
 }
 
 /** Niveauet og indgangene til de to søsterskærme. */
@@ -76,7 +95,8 @@ function figures(context: Context, range: Range, level: Level): { content: Child
   }
   const days = graphSeries(context.report, range);
   const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
-  const numbers = keyFigures(context, report, days, level === 'enkel' ? SIMPLE_MAX : undefined);
+  const other = context.period.key === 'facit' ? null : compared(context, report);
+  const numbers = keyFigures(context, report, days, level === 'enkel' ? SIMPLE_MAX : undefined, other?.report ?? null);
   const orderHref = orderLink(context);
   const health = healthBox(dataHealth(report, context.raw.orders, context.file.checks), {
     orderHref,
@@ -98,17 +118,17 @@ function figures(context: Context, range: Range, level: Level): { content: Child
         onMode: (next) => keepInAddress('/', query, { graf: next === 'margin' ? next : '' }),
       })),
     bridgeCard(context, report),
-    h('section', { class: 'card', 'data-tour': 'fald' },
-      h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
-      waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
-      stepFigures(context, report),
-      vatNote(report)),
     channelCard(context, report),
     h('div', { class: 'start-row' }, checklistCard(() => document.querySelector<HTMLElement>('main h1')?.focus()), goalCard(context)),
     h('div', { class: 'insight-block' },
       h('p', { class: 'swipe-hint muted', 'aria-hidden': 'true' }, 'Indsigter · skub til siden'),
       h('div', { class: 'insights carousel', role: 'region', 'aria-label': 'Indsigter', tabindex: '0' },
         minimumCard(report), adsCard(report, query), feeCard(report), dataCard(report))),
+    h('section', { class: 'card fall-card', 'data-tour': 'fald' },
+      h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
+      waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
+      stepFigures(context, report),
+      vatNote(report)),
     h('section', { class: 'statements', 'aria-label': 'Regnestykke, kilder, sammenligning og eksport' },
       overviewExport(report),
       fullStatement(report, query.get('regnestykke') === '1'),
@@ -120,14 +140,14 @@ function figures(context: Context, range: Range, level: Level): { content: Child
 
 /** Profit Bridge mod perioden før. Udelades, når der ikke er en forrige periode at regne fra. */
 function bridgeCard(context: Context, report: PeriodReport): Child {
-  const range = context.period.key === 'facit' || report.to > DATA_RANGE.to ? null : previousRange(report, FULL_RANGE.from);
-  if (!range) return null;
-  const before = context.report(range);
+  const other = context.period.key === 'facit' ? null : compared(context, report);
+  if (!other) return null;
+  const { range, report: before } = other;
   const steps = profitBridge(report, before);
   const open = (key: BridgeKey) => {
     const step = steps.find((s) => s.key === key)!;
     const now = amountParts(key, sourceOf(report, context.data));
-    const then = amountParts(key, sourceOf(before, context.data));
+    const then = amountParts(key, sourceOf(before, other.data));
     showBreakdown({
       title: step.label, meaning: 'Beløbet i de to perioder og forskellens virkning på fortjenesten.',
       rows: [{ label: rangeText(range), value: then.total.value }, { label: rangeText(report), value: now.total.value },
@@ -201,6 +221,7 @@ function channelCard(context: Context, report: PeriodReport): Child {
     () => showBreakdown(channelBreakdown(row, key), orderLink(context)));
   return h('section', { class: 'card channels-card', 'data-test': 'overview-channels' },
     h('h2', {}, 'Kanaler', report.simulated && [' ', simTag()]),
+    h('p', { class: 'muted' }, `${rangeText(report)}. En kortere periode kan vise et andet billede.`),
     dataTable('channel-short', ['Kanal', 'Annoncer', 'Salg uden moms', 'Fortjeneste efter annoncer', 'Pr. annoncekrone'],
       [...rows, none].map((row) => ({
         head: row.label,
@@ -214,12 +235,12 @@ function channelCard(context: Context, report: PeriodReport): Child {
 
 /** Det enkle niveaus ene forklaring: hvad flyttede fortjenesten siden perioden før? */
 function explanationCard(context: Context, report: PeriodReport): HTMLElement {
-  const previous = report.to > DATA_RANGE.to ? null : previousRange(report, FULL_RANGE.from);
-  const before = previous && context.report(previous);
+  const found = compared(context, report);
+  const [previous, before] = [found?.range ?? null, found?.report ?? null];
   return h('section', { class: 'card explanation', 'data-test': 'simple-explanation' },
     h('h2', {}, 'Hvad skete der?'),
     before
-      ? [h('p', { class: 'lead-text' }, changeSentence(report, before, `perioden ${rangeText(before)}`)),
+      ? [h('p', { class: 'lead-text' }, changeSentence(report, before, `perioden ${rangeText(previous!)}`)),
         h('ul', { class: 'bridge' }, profitBridge(report, before).map((step) => h('li', {}, h('span', {}, step.label),
           h('span', { class: `amount ${step.effect > 0 ? 'gain' : 'loss'}` }, signedKr(step.effect))))),
         h('p', {}, h('button', {

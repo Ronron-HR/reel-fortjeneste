@@ -1,10 +1,10 @@
 /** 05-10: Profit Bridge, ROAS mod POAS, produktrang, resultatopgørelse, tillid og pris. */
 import { formatKr, formatTenths, marginTenths, type PeriodReport } from '@reel/engine';
 import {
-  channelRows, dataHealth, HEALTH_TEXT, monthVolumes, perKroneText, productAmount, profitBridge, rangeText,
+  channelRows, monthVolumes, perKroneText, productAmount, profitBridge, rangeText,
   signedKr, type AmountKey, type BridgeKey, type BridgeStep,
 } from '@reel/screens';
-import { bridgeChart, h, s, tweenText } from '@reel/screens/dom';
+import { bridgeChart, h, integrationLogo, s, tweenText } from '@reel/screens/dom';
 import { shipmentOf } from '../../data/carriers.ts';
 import { feesByMethod } from '../model.ts';
 import { before, periodRange, shortRange, type Found, type Model } from './model.ts';
@@ -58,8 +58,12 @@ export function bridge(model: Model): void {
     steps, selected: largest.key, action: 'Vis årsagen', onSelect: (key) => select(steps.find((x) => x.key === key)!),
   });
   // Beløbene slutter med "kr.", så ingen af dem står lige før et punktum.
-  $('#bro-lead').textContent = `Fortjenesten gik fra ${formatKr(then.report.afterFixed)} til ${formatKr(now.report.afterFixed)} `
-    + `(${signedKr(total)}) mellem de to perioder. Broen deler forskellen på de poster, den består af, og trinene summerer til øre.`;
+  const sold = now.report.totals.net - then.report.totals.net;
+  $('#bro-title').textContent = sold === 0 ? 'Du solgte for det samme. Hvor blev fortjenesten af?'
+    : `Du solgte for ${formatKr(Math.abs(sold))} ${sold > 0 ? 'mere. Men hvor blev pengene af?' : 'mindre. Hvor meget kostede det?'}`;
+  // Beløbene slutter med "kr.", så ingen af dem står lige før et punktum.
+  $('#bro-lead').textContent = `Profit Bridge går fra fortjenesten i ${shortRange(then.report)} til ${shortRange(now.report)} `
+    + `(${signedKr(total)}). Hver søjle er en årsag; vælg en for at se, hvad der skete.`;
   $('#bro-body').replaceChildren(chart, detail);
   chart.classList.add('building');
   onVisible(chart, () => chart.classList.remove('building'));
@@ -71,40 +75,43 @@ export function bridge(model: Model): void {
 export function channels(model: Model): void {
   const found = model.find(periodRange('nov', model.file.today))!;
   const { rows } = channelRows(found.report, found.data.adSpend, model.file.attribution);
-  const most = Math.max(...rows.map((r) => r.roas ?? 0), 100);
+  const thirty = channelRows(current(model).report, current(model).data.adSpend, model.file.attribution).rows;
+  const top = Math.ceil(Math.max(...rows.map((r) => (r.roas ?? 0) / 100), 1));
+  const at = (hundredths: number | null) => `${(Math.max(0, hundredths ?? 0) / top).toFixed(2)}%`;
   const detail = h('div', { class: 'ratio-detail', 'aria-live': 'polite' });
-  const bar = (label: string, value: number | null, kind: string) => h('span', { class: `ratio-bar ${kind}` },
-    h('span', { class: 'label' }, label),
-    h('span', { class: 'ratio-track', 'aria-hidden': 'true' },
-      h('span', { class: 'ratio-fill', style: `width:${(Math.max(0, value ?? 0) * 100) / most}%` }),
-      // Ved 1,00 er annoncen lige præcis betalt hjem.
-      h('span', { class: 'ratio-limit', style: `left:${10000 / most}%` })),
-    h('span', { class: 'ratio-value' }, perKroneText(value)));
-
-  const buttons = rows.map((row) => h('button', { type: 'button' },
-    h('span', { class: 'ratio-name' }, row.label), bar('ROAS', row.roas, 'roas'),
-    bar('POAS', row.perKrone, (row.perKrone ?? 0) < 100 ? 'poas below' : 'poas')));
+  const buttons = rows.map((row) => {
+    const low = (row.perKrone ?? 0) < 100;
+    return h('button', { type: 'button' }, h('span', { class: 'ratio-name' }, integrationLogo(row.label)),
+      h('span', { class: `bell${low ? ' below' : ''}`, style: `--p:${at(row.perKrone)};--r:${at(row.roas)};--one:${at(100)}` },
+        h('span', { class: 'bell-limit', 'aria-hidden': 'true' }), h('span', { class: 'bell-line', 'aria-hidden': 'true' }),
+        h('span', { class: 'bell-mark poas', 'aria-hidden': 'true' }), h('span', { class: 'bell-mark roas', 'aria-hidden': 'true' }),
+        h('span', { class: 'bell-text poas' }, `POAS ${perKroneText(row.perKrone)}`), ' ',
+        h('span', { class: 'bell-text roas' }, `ROAS ${perKroneText(row.roas)}`)));
+  });
   const select = (i: number) => {
     const row = rows[i]!;
+    const longer = thirty.find((r) => r.key === row.key)!;
     buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+    const figure = (name: string, value: string, tone = '') => h('div', {}, h('dt', {}, name), h('dd', { class: tone || undefined }, value));
     detail.replaceChildren(
-      h('p', { class: 'label' }, `${row.label} · ${shortRange(found.report)}`),
+      h('dl', {}, figure(`${row.label} · annonceudgift`, formatKr(row.spend)), figure('Tilskrevet salg uden moms', formatKr(row.sales)),
+        figure('Dækningsbidrag efter annoncer', formatKr(row.profit), toneClass(row.profit))),
       h('p', { class: 'ratio-sentence' },
         `Hver annoncekrone gav ${perKroneText(row.roas)} kr. i salg uden moms, men ${perKroneText(row.perKrone)} kr. i dækningsbidrag. `
         + (row.profit < 0 ? 'Annoncerne kostede mere end bidraget.' : 'Annoncerne er betalt hjem.')),
-      h('dl', {},
-        h('div', {}, h('dt', {}, 'Salg uden moms'), h('dd', {}, formatKr(row.sales))),
-        h('div', {}, h('dt', {}, 'Dækningsbidrag før annoncer'), h('dd', {}, formatKr(row.before))),
-        h('div', {}, h('dt', {}, 'Annoncer'), h('dd', {}, formatKr(-row.spend))),
-        h('div', { class: 'total' }, h('dt', {}, 'Tilbage efter annoncer'), h('dd', { class: toneClass(row.profit) }, formatKr(row.profit)))));
+      h('p', { class: 'note' }, `Perioden betyder noget: i de seneste 30 dage (${shortRange(current(model).report)}) er ${row.label} `
+        + `efter annoncer ${signedKr(longer.profit)}`));
   };
   buttons.forEach((b, i) => {
     for (const event of ['click', 'focus', 'mouseenter']) b.addEventListener(event, () => select(i));
   });
   $('#kanaler-body').replaceChildren(
-    h('div', { class: 'ratio-list' }, buttons,
-      h('div', { class: 'ratio-none' }, h('span', { class: 'ratio-name' }, 'TikTok'), h('span', {}, 'Ingen data. Integration planlagt.')),
-      h('p', { class: 'note' }, 'Stregen i hver søjle står ved 1,00. Koblingen mellem ordre og annoncekanal er opdigtet i demoen; faste udgifter er ikke med.')),
+    h('div', { class: 'ratio-list' },
+      h('div', { class: 'ratio-axis', 'aria-hidden': 'true' }, h('span', {}), h('span', {}, Array.from({ length: top + 1 }, (_, i) => h('span', {}, String(i))))),
+      buttons,
+      h('div', { class: 'ratio-none' }, h('span', { class: 'ratio-name' }, integrationLogo('TikTok')), h('span', {}, 'Ingen data. Integration planlagt.')),
+      h('p', { class: 'note' }, 'Fyldt kvadrat: POAS (dækningsbidrag pr. annoncekrone). Omrids: ROAS (salg pr. annoncekrone). Stregen står ved 1,00. '
+        + 'Koblingen mellem ordre og annoncekanal er opdigtet; faste udgifter er ikke med.')),
     detail);
   // Kanalen med laveste dækningsbidrag pr. krone er mest værd at undersøge.
   select(rows.reduce((low, r, i) => ((r.perKrone ?? Infinity) < (rows[low]!.perKrone ?? Infinity) ? i : low), 0));
@@ -122,9 +129,12 @@ export function products(model: Model): void {
     p, sales: bySales.findIndex((x) => x.productId === p.productId), profit: byProfit.findIndex((x) => x.productId === p.productId),
   }));
   const height = items.length * ROW;
-  const lines = items.map(({ sales, profit }) => s('line', {
-    x1: 0, x2: 100, y1: sales * ROW + ROW / 2, y2: profit * ROW + ROW / 2, 'vector-effect': 'non-scaling-stroke',
-  }));
+  const lines = items.map(({ sales, profit }) => {
+    const [from, to] = [sales * ROW + ROW / 2, profit * ROW + ROW / 2];
+    return s('path', { d: `M 0 ${from} C 55 ${from}, 45 ${to}, 100 ${to}`, fill: 'none', 'vector-effect': 'non-scaling-stroke' });
+  });
+  // Fremhævet fra start: varen, der falder længst fra salg til fortjeneste.
+  const fallen = items.reduce((worst, x, i) => (x.profit - x.sales > items[worst]!.profit - items[worst]!.sales ? i : worst), 0);
   const note = h('p', { class: 'rank-note', 'aria-live': 'polite' });
   const cells: HTMLElement[][] = items.map(() => []);
 
@@ -139,8 +149,8 @@ export function products(model: Model): void {
   };
   const focus = (index: number | null) => {
     items.forEach((_, i) => {
-      lines[i]!.classList.toggle('current', i === index);
-      lines[i]!.classList.toggle('dim', index !== null && i !== index);
+      lines[i]!.classList.toggle('current', i === (index ?? fallen));
+      lines[i]!.classList.toggle('dim', i !== (index ?? fallen));
       for (const cell of cells[i]!) cell.classList.toggle('current', i === index);
     });
     if (index === null) { note.textContent = general(); return; }
@@ -255,34 +265,18 @@ export function statement(model: Model): void {
 /* 09: Tillid */
 
 export function trust(model: Model): void {
-  const { report, data } = current(model);
+  const { report } = current(model);
   const { actual, estimated, missing } = report.dataQuality;
   const state = (kind: string, name: string, count: number, text: string) =>
-    h('li', {}, h('span', { class: `state-square ${kind}`, 'aria-hidden': 'true' }), h('p', { class: 'state-count' }, String(count)),
-      h('p', {}, h('strong', {}, name)), h('p', { class: 'note' }, text));
-  const checks = dataHealth(report, data.orders, model.file.checks);
+    h('li', {}, h('span', { class: `state-square ${kind}`, 'aria-hidden': 'true' }),
+      h('p', {}, h('strong', {}, `${name}: ${count}. `), text));
   $('#tillid-body').replaceChildren(
     h('ul', { class: 'states' },
       state('actual', 'Bekræftet', actual, 'Beløbet findes i data.'),
       state('estimate', 'Skøn', estimated, 'Regnet efter en regel og mærket hver gang.'),
       state('missing', 'Mangler', missing, 'Vises som mangler, aldrig som 0.')),
-    h('p', { class: 'note' }, `${actual + estimated + missing} omkostningsbeløb i periodens salg, ${rangeText(report)}.`),
-    h('div', { class: 'trust-columns' },
-      h('div', {},
-        h('h3', {}, 'Datasundhed'),
-        h('ul', { class: 'checks' }, checks.map((c) => h('li', {},
-          h('span', { class: `state-square small ${c.status === 'ok' ? 'actual' : c.status === 'check' ? 'estimate' : c.status}`, 'aria-hidden': 'true' }),
-          h('span', {}, c.title, h('small', {}, c.headline)), h('span', { class: 'label' }, HEALTH_TEXT[c.status])))),
-        h('p', { class: 'note' }, 'Udtrækket fra butikken, de sendte køb og samtykket er eksempeldata.')),
-      h('div', {},
-        h('h3', {}, 'Det kan demoen ikke endnu'),
-        h('ul', { class: 'limits' }, [
-          'Den henter ingen data fra Shopify, Meta eller Google.',
-          'Fragtpriser, gebyrsatser og koblingen mellem ordre og annonce er opdigtede.',
-          'Afstemningen kører mod et eksempeludtræk, ikke mod en rigtig butik.',
-          'Sporing af køb er ikke bygget.',
-          'Der er ingen kunder endnu, og Shopify-appen er ikke prøvet i en rigtig butik.',
-        ].map((t) => h('li', {}, t))))));
+    h('p', { class: 'note' }, `Omkostningsbeløb i periodens salg, ${rangeText(report)}. Demoen henter ingen data fra Shopify, Meta eller Google; `
+      + 'fragtpriser, gebyrsatser og annoncekobling er opdigtede.'));
 }
 
 /* 10: Pris som princip, uden beløb */
@@ -315,13 +309,17 @@ export function price(model: Model): void {
       ? `Den travleste måned har ${most} ordrer. Grundlaget er ${most - average} færre end den måned alene.`
       : 'Månederne er ens, så grundlaget er det samme som en enkelt måned.';
   }
+  const field = (i: number) => {
+    const input = inputs[i]!;
+    input.setAttribute('aria-label', `Måned ${i + 1}, ${rangeText(months[i]!)}`);
+    return input;
+  };
   $('#pris-body').replaceChildren(
-    h('div', { class: 'price-inputs' },
-      months.map((month, i) => h('label', { for: `maaned-${i}` }, h('span', {}, `Måned ${i + 1}`), h('small', {}, rangeText(month)), inputs[i]!)),
-      h('p', { class: 'note', id: 'price-help' }, 'Forudfyldt med demobutikkens ordrer omkring Black Friday 2025. Antallet af måneder er et eksempel.')),
-    h('div', { class: 'price-result' },
-      h('p', { class: 'label' }, 'Beregningsgrundlag, ordrer pr. måned'), output, sentence,
-      h('p', { class: 'price-open' }, 'Prisen er ikke besluttet: ingen beløb, trin, antal måneder, binding eller prøveperiode.'),
-      h('p', {}, h('a', { class: 'text-link', href: demo('#/priser') }, 'Se regneeksemplet i demoen', arrow('→')))));
+    h('p', { class: 'price-line' }, 'Med ', field(0), ', ', field(1), ' og ', field(2),
+      ' ordrer i tre måneder regnes prisen af ', output, ' ordrer om måneden.'),
+    sentence,
+    h('p', { class: 'note', id: 'price-help' }, `Forudfyldt med demobutikkens ordrer, ${rangeText({ from: months[0]!.from, to: months.at(-1)!.to })}. Antallet af måneder er et eksempel.`),
+    h('p', { class: 'price-open' }, 'Prisen er ikke besluttet: ingen beløb, trin, antal måneder, binding eller prøveperiode. ',
+      h('a', { class: 'text-link', href: demo('#/priser') }, 'Se regneeksemplet i demoen', arrow('→'))));
   count();
 }

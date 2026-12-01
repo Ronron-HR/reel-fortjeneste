@@ -48,7 +48,8 @@ export function sources(model: Model): void {
   const lines = list.map((source, i) => h('li', {}, h('span', {}, source.line), h('span', { class: 'amount', 'data-line': String(i) }, formatKr(source.ore))));
 
   const path = s('path', { fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' });
-  const curve = s('svg', { 'aria-hidden': 'true' }, path);
+  const faint = list.map(() => s('path', { class: 'faint', fill: 'none', 'vector-effect': 'non-scaling-stroke' }));
+  const curve = s('svg', { 'aria-hidden': 'true' }, faint, path);
   const marker = h('span', { class: 'flow-marker', 'aria-hidden': 'true' });
   const middle = h('div', { class: 'flow-curve' }, curve as unknown as Node, marker);
   const detail = h('div', { class: 'flow-detail', 'aria-live': 'polite' });
@@ -71,7 +72,9 @@ export function sources(model: Model): void {
     const mid = (element: Element) => { const r = element.getBoundingClientRect(); return Math.round(r.top + r.height / 2 - box.top); };
     const [from, to] = [mid(buttons[selected]!), mid(lines[selected]!)];
     const w = Math.round(box.width);
-    const d = `M 0 ${from} C ${w * 0.5} ${from}, ${w * 0.5} ${to}, ${w} ${to}`;
+    const through = (y1: number, y2: number) => `M 0 ${y1} C ${w * 0.5} ${y1}, ${w * 0.5} ${y2}, ${w} ${y2}`;
+    faint.forEach((line, i) => line.setAttribute('d', through(mid(buttons[i]!), mid(lines[i]!))));
+    const d = through(from, to);
     curve.setAttribute('viewBox', `0 0 ${w} ${Math.round(box.height)}`);
     path.setAttribute('d', d);
     marker.style.offsetPath = `path('${d}')`;

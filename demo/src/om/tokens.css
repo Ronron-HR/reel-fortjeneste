@@ -13,7 +13,9 @@
   --surface-2: #ebe9e2;
   --dark: #0e0f11;
   --line: #dad7ce;
+  --line-soft-om: #e4e1d8;
   --line-strong: #17181a;
+  --sheet: #fbfaf7;
   /* Ultramarin: nuværende periode, fortjeneste og fokus. Aldrig op eller ned. */
   --accent: #3346d3;
   --accent-on-dark: #9aa8ff;
@@ -24,7 +26,7 @@
   --negative-on-dark: #f59a86;
 
   --text: #17181a;
-  --text-secondary: #55554f;
+  --text-secondary: #4a4b4e;
   --positive-text: #2f7a55;
   --negative-text: #b3432f;
 
@@ -33,11 +35,11 @@
   --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
 
   --chart-a: var(--accent);
-  --chart-b: #77756d;
+  --chart-b: #6b6c70;
   --chart-bar: #dad7ce;
-  --chart-grid: #dad7ce;
+  --chart-grid: #e4e1d8;
   --chart-zero: #17181a;
-  --chart-text: #55554f;
+  --chart-text: #4a4b4e;
   --chart-strong: #17181a;
   --chart-band: #ebe9e2;
   --chart-font: "IBM Plex Sans", system-ui, sans-serif;
@@ -58,7 +60,7 @@
 /* Mørk flade */
 .om .on-dark {
   --text: #f4f3ef;
-  --text-secondary: #a9abb1;
+  --text-secondary: #a9a7a0;
   --accent: var(--accent-on-dark);
   --positive: var(--positive-on-dark);
   --negative: var(--negative-on-dark);
@@ -66,14 +68,15 @@
   --negative-text: var(--negative-on-dark);
   --surface: #0e0f11;
   --surface-2: #1a1c20;
-  --line: #2a2c31;
+  --line: #2a2b2e;
+  --sheet: #17181a;
   --line-strong: #f4f3ef;
   --chart-a: var(--accent-on-dark);
   --chart-b: #8e9096;
   --chart-bar: #2a2c31;
   --chart-grid: #26282d;
   --chart-zero: #6a6c72;
-  --chart-text: #a9abb1;
+  --chart-text: #a9a7a0;
   --chart-strong: #f4f3ef;
   --chart-band: #1a1c20;
   color: var(--text);

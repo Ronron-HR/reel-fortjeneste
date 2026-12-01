@@ -5,12 +5,11 @@
 import type { Sortable } from '@dnd-kit/dom/sortable';
 import { formatKr, formatTenths, marginTenths, type Dataset, type PeriodReport } from '@reel/engine';
 import { amountParts, sourceOf, type AmountKey } from '@reel/screens';
-import { DATA_RANGE, FULL_RANGE } from '../../data/periods.ts';
 import { metrics } from '../advanced.ts';
 import { sparkline } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import { explained, explainKpi, explainLink, explainMetric, type Explanation } from '../explain.ts';
-import { change, incompleteOrders, kpis, previousRange, type Day } from '../model.ts';
+import { change, incompleteOrders, kpis, type Day } from '../model.ts';
 import { DEFAULT_KPIS, KPI_KEYS, kpiChoice, type KpiCard } from '../state.ts';
 import { bigMoney, changeBadge, icon, keepInAddress, localNote, marginValue, marked, plural, type Context } from '../ui.ts';
 import { fullName, isRatio, KPI_NAMES, kpiValue, ratioText } from './kpiCatalog.ts';
@@ -39,14 +38,13 @@ export interface KeyFigures {
 let editingAt: string | null = null;
 
 /** `limit`: det enkle niveau viser højst så mange kort, uden for redigering. */
-export function keyFigures(context: Context, report: PeriodReport, days: Day[], limit?: number): KeyFigures {
+export function keyFigures(
+  context: Context, report: PeriodReport, days: Day[], limit: number | undefined, previous: PeriodReport | null,
+): KeyFigures {
   // Et åbent panel hører til den gamle tegning og lukkes.
   document.querySelector<HTMLDialogElement>('dialog.kpi-panel')?.close();
   // Regneeksemplet sammenlignes ikke med noget; det skal kunne efterregnes for sig.
   const compare = context.period.key !== 'facit';
-  // Rækker perioden forbi sidste datadag, ville de manglende dage ligne et fald.
-  const range = compare && report.to <= DATA_RANGE.to ? previousRange(report, FULL_RANGE.from) : null;
-  const previous = range && context.report(range);
   // Dagstallene til de valgfrie kurver regnes først, når et kort skal bruge dem.
   let daily: PeriodReport[] | null = null;
   const series = (key: KpiCard) => {
