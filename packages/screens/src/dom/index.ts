@@ -5,3 +5,4 @@ export * from './health.ts';
 export * from './logo.ts';
 export * from './charts.ts';
 export * from './tiles.ts';
+export * from './steps.ts';

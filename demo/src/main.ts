@@ -31,6 +31,7 @@ import { orders } from './views/orders.ts';
 import { overview } from './views/overview.ts';
 import { productDetail, products } from './views/products.ts';
 import { settings } from './views/settings.ts';
+import { setupPage } from './views/setupPage.ts';
 import { start } from './views/start.ts';
 import { vision } from './views/vision.ts';
 
@@ -112,6 +113,7 @@ function draw() {
   else if (section === 'sammenligning' && !id) content = comparisonPage(context, render);
   else if (section === 'kanaler' && !id) content = channelsPage(context);
   else if (section === 'priser' && !id) content = pricingPage(context);
+  else if (section === 'opsaetning' && !id) content = setupPage(context, render);
   else if (section === 'ordrer' && !id) content = orders(context);
   else if (section === 'tab' && !id) content = losses(context);
   else if (section === 'rapporter' && !id) content = reports(context);

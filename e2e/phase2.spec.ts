@@ -141,6 +141,27 @@ test('pris: ingen beløb, kun princippet og et regneeksempel med Black Friday', 
   await noHorizontalScroll(page);
 });
 
+test('opsætning: seks trin uden felter, der samler noget ind, med demobutikkens egne tal', async ({ page }) => {
+  await page.goto('./#/opsaetning');
+  await expect(page.locator('main input')).toHaveCount(0);
+  await expect(page.getByText('Demoen opretter ingen konto, forbinder intet og sender intet.')).toBeVisible();
+  const step = page.locator('[data-test="setup-step"] h2');
+  for (const title of ['Opret din konto', 'Forbind din Shopify-butik', 'Vi henter din historik', 'Forbind dine annoncer', 'Dine omkostninger']) {
+    await expect(step).toHaveText(title);
+    await noHorizontalScroll(page);
+    await page.locator('.setup-actions .button.primary').click();
+  }
+  await expect(step).toHaveText('Klar. Her er dit overblik.');
+  await expect(step).toBeFocused();
+  await page.goto('./#/opsaetning?trin=3');
+  await page.reload();
+  await expect(page.locator('[data-test="setup-step"]')).toContainText('159 i år og 376 året før');
+  await expect(page.locator('[data-test="setup-step"]')).toContainText('Sweatshirt');
+  await page.getByRole('navigation', { name: 'Trin i opsætningen' }).getByRole('button', { name: /Omkostninger/ }).click();
+  await expect(page).toHaveURL(/trin=5/);
+  await expect(page.locator('[data-test="setup-step"]')).toContainText('5,00 kr.');
+});
+
 test('ordre: hver linje kan efterregnes, tabsordren får et forslag, og listen siger hvorfor', async ({ page }) => {
   await page.goto('./#/ordre/1062');
   await expect(page.locator('[data-test="suggestion"]')).toContainText('Ordrer under 175,45 kr. uden moms giver typisk tab.');

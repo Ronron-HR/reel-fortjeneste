@@ -498,6 +498,36 @@ section.card.price-example { display: grid; grid-template-columns: minmax(0, 3fr
 @media (max-width: 900px) { section.card.price-example { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .price-months, .price-outcome { padding: 16px; } .price-months .segmented button { flex: 1; } }
 
+/* Opsætning */
+.setup { display: grid; grid-template-columns: 300px minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.setup-aside { display: flex; flex-direction: column; gap: 32px; padding: 20px 14px; color: var(--ink-text); background: var(--ink); }
+.setup-aside > p { margin-top: auto; padding: 0 12px; font-size: 13px; }
+.setup-step { padding: 40px; min-height: 420px; max-width: 640px; animation: slide-in .35s cubic-bezier(.2, .7, .2, 1) both; }
+.setup-step > * + * { margin-top: 16px; }
+.setup-step h2 { margin: 0; font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
+.setup-step h2:focus:not(:focus-visible) { outline: none; }
+.setup-step .step-status { margin-top: 8px; }
+.step-status .tag { margin: 0; }
+.setup-actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 8px; }
+.connect-row { display: flex; align-items: center; gap: 16px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-button); }
+.connect-list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.connect-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-button); }
+.setup-warning { padding: 10px 12px; font-size: 14px; color: var(--warning-text); background: var(--warning-soft); border-radius: var(--radius-button); }
+.setup-step .facts > div { padding-inline: 14px; font-size: 14px; }
+@keyframes slide-in { from { opacity: 0; transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { .setup-step { animation: none; } }
+@media (max-width: 900px) {
+  .setup { grid-template-columns: minmax(0, 1fr); }
+  .setup-aside { gap: 8px; padding: 12px; }
+  .setup-aside > p { font-size: 12px; }
+  .setup-aside .steps { flex-direction: row; gap: 4px; }
+  .setup-aside .steps li { flex: 1; }
+  .setup-aside .steps button { justify-content: center; padding: 8px 4px; }
+  .setup-aside .steps button > span:nth-child(2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .setup-step { padding: 20px 16px; min-height: 0; }
+  .setup-step h2 { font-size: 24px; line-height: 30px; }
+}
+
 /* Overblik */
 .view-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 main > div > .heading + .view-row { margin-top: 16px; }

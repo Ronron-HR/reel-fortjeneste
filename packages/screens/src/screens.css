@@ -117,3 +117,13 @@
   .tile { padding: 12px; }
   .tile-value, .tiles.four .tile-value { font-size: 20px; line-height: 28px; }
 }
+
+/* Trinliste */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.steps button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; font: 600 15px var(--font); text-align: left; color: var(--ink-text); background: transparent; border: 0; border-radius: var(--radius-button); cursor: pointer; }
+.steps button:hover { background: var(--ink-raised); }
+.steps button[aria-current] { color: var(--on-accent); background: var(--ink-active); }
+.steps button.done { color: var(--on-accent); }
+.step-mark { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; font-size: 12px; font-variant-numeric: tabular-nums; border: 1px solid var(--ink-text); border-radius: 50%; }
+.steps button.done .step-mark::before { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.steps :focus-visible { outline: 2px solid var(--on-accent); outline-offset: 2px; }
