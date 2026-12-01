@@ -11,9 +11,8 @@ const inlineStyles: Plugin = {
         if (asset.type !== 'asset' || !file.endsWith('.css')) continue;
         const tag = new RegExp(`<link rel="stylesheet"[^>]*${file.replaceAll('.', '\.')}"[^>]*>`);
         if (!tag.test(html)) continue;
-        // En funktion, så "$" i stilarket ikke tolkes.
+        // En funktion, så "$" i stilarket ikke tolkes. Filen bliver liggende: forsiden kan dele den.
         html = html.replace(tag, () => `<style>${String(asset.source)}</style>`);
-        delete bundle![file];
       }
       return html;
     },
@@ -45,4 +44,6 @@ export default defineConfig({
   // GitHub Pages udgiver under /<reponavn>/. Ruterne er hash-baserede.
   base: '/reel-fortjeneste/',
   plugins: [inlineStyles, startAfterPaint],
+  // Forsiden (OviaMetric, udkast) er en side for sig.
+  build: { rollupOptions: { input: ['index.html', 'forside.html'] } },
 });

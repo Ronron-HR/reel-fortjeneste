@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="da" class="om">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <!-- Udkast til godkendelse: må ikke findes i søgemaskiner. -->
+    <meta name="robots" content="noindex" />
+    <meta name="description" content="Se, hvad en webshop reelt tjener, og hvorfor det ændrede sig. Demo med fiktive data." />
+    <title>OviaMetric (arbejdsnavn) · fortjeneste med forklaring</title>
+    <link rel="icon" href="/brand/oviametric/mark.svg" type="image/svg+xml" />
+  </head>
+  <body class="front">
+    <a class="skip" href="#indhold">Gå til indholdet</a>
+
+    <!-- 01 Navigation -->
+    <header class="site-head">
+      <div class="wrap head-row">
+        <a class="home" href="./forside.html">
+          <span class="om-lockup"><svg class="om-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="9" width="11" height="11" fill="currentColor"/></svg><span class="om-word">OviaMetric</span> <span class="om-note">arbejdsnavn</span></span>
+        </a>
+        <nav class="head-nav" aria-label="Hovedmenu">
+          <button type="button" data-menu="produkt" aria-expanded="false">Produkt <span aria-hidden="true">›</span></button>
+          <button type="button" data-menu="integrationer" aria-expanded="false">Integrationer <span aria-hidden="true">›</span></button>
+          <a href="#sammenligning">Sammenligning</a>
+          <a href="#resultat">Regnskab</a>
+          <a href="#pris">Pris</a>
+        </nav>
+        <a class="button head-demo" href="./#/">Åbn demoen <span aria-hidden="true">→</span></a>
+        <button type="button" class="burger" aria-label="Menu" aria-haspopup="dialog"><span></span><span></span></button>
+      </div>
+    </header>
+
+    <main id="indhold" tabindex="-1">
+      <!-- 02 Hero som produktvindue -->
+      <section class="hero wrap" aria-labelledby="hero-title">
+        <div class="hero-head">
+          <h1 id="hero-title">Fortjeneste du kan stole på – til øre, med forklaring.</h1>
+          <div class="hero-side">
+            <p class="hero-lead">Vis, hvad du faktisk tjener, og hvorfor det ændrede sig.</p>
+            <p>Til danske webshops på Shopify. Alle tal her er opdigtede demodata fra butikken Fjordlin, og ingen integration henter data endnu.</p>
+            <p class="actions"><a class="button primary" href="./#/">Åbn demoen <span aria-hidden="true">→</span></a><a class="text-link" href="#sammenligning">Se sammenligningen <span aria-hidden="true">›</span></a></p>
+          </div>
+        </div>
+        <p class="hero-line" aria-live="polite"><span class="square" aria-hidden="true"></span><span id="hero-line-text">Henter demodata…</span></p>
+        <div class="window">
+          <div class="window-bar">
+            <span class="om-lockup"><svg class="om-mark" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><rect x="1" y="1" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="9" width="11" height="11" fill="currentColor"/></svg><span class="label">Overblik</span></span>
+            <span class="label">Fjordlin · demodata</span>
+          </div>
+          <div class="window-body">
+            <ul class="window-side" aria-hidden="true">
+              <li class="current">Overblik</li><li>Sammenligning</li><li>Ordrer</li><li>Produkter</li><li>Annoncer</li><li>Datasundhed</li>
+            </ul>
+            <div class="window-main">
+              <div class="window-tools">
+                <div id="hero-tabs" class="tabs" role="tablist" aria-label="Periode"></div>
+                <div id="hero-metric"></div>
+              </div>
+              <div id="hero-panel" role="tabpanel">
+                <p class="label" id="hero-range"></p>
+                <dl id="hero-kpis" class="kpi-row"></dl>
+                <div class="window-charts">
+                  <div id="hero-chart"></div>
+                  <div class="window-squares"><div id="hero-squares"></div><p class="note" id="hero-legend"></p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 Kilder til regnskabslinjer -->
+      <section class="part" id="kilder" aria-labelledby="kilder-title">
+        <div class="wrap">
+          <div class="part-head">
+            <p class="label">03 · Kilder</p>
+            <h2 id="kilder-title">Fra kilde til regnskabslinje</h2>
+            <p>Hver linje i regnestykket har én kilde. Vælg en kilde, og se beløbet og posterne bag. Status viser ærligt, hvad der findes i dag.</p>
+          </div>
+          <div id="kilder-body" class="part-body"></div>
+        </div>
+      </section>
+
+      <!-- 04 Sammenligning -->
+      <section class="part on-dark" id="sammenligning" aria-labelledby="cmp-title">
+        <div class="wrap">
+          <div class="part-head">
+            <p class="label">04 · Sammenligning</p>
+            <h2 id="cmp-title">Samme dage, samme begivenhed, samme regnestykke</h2>
+            <p>Vælg en periode, og hvad den skal holdes op mod. Det, der ikke er sket eller mangler, står som tekst og aldrig som 0.</p>
+          </div>
+          <div class="choices">
+            <p class="label" id="cmp-a-label">A · periode</p>
+            <div id="cmp-a" class="choice" role="group" aria-labelledby="cmp-a-label"></div>
+            <p class="label" id="cmp-b-label">B · sammenlign med</p>
+            <div id="cmp-b" class="choice" role="group" aria-labelledby="cmp-b-label"></div>
+          </div>
+          <div id="cmp-periods" class="periods" aria-live="polite"></div>
+          <div id="cmp-warnings" class="warnings" aria-live="polite"></div>
+          <div class="cmp-charts">
+            <div id="cmp-chart"></div>
+            <div id="cmp-squares"></div>
+          </div>
+          <div id="cmp-table" class="cmp-table"></div>
+        </div>
+      </section>
+
+      <!-- 05 Profit Bridge -->
+      <section class="part" id="bro" aria-labelledby="bro-title">
+        <div class="wrap">
+          <div class="part-head">
+            <p class="label">05 · Profit Bridge</p>
+            <h2 id="bro-title">Hvorfor ændrede fortjenesten sig?</h2>
+            <p id="bro-lead">Broen deler forskellen mellem to perioder på de poster, den består af.</p>
+          </div>
+          <div id="bro-body" class="part-body bridge-body"></div>
+        </div>
+      </section>
+
+      <!-- 06 ROAS mod POAS -->
+      <section class="part" id="annoncer" aria-labelledby="kanaler-title">
+        <div class="wrap">
+          <div class="part-head">
+            <p class="label">06 · ROAS mod POAS · november</p>
+            <h2 id="kanaler-title">Salg pr. annoncekrone er ikke fortjeneste</h2>
+            <p>ROAS: salg uden moms pr. annoncekrone. POAS: dækningsbidrag (efter vare, fragt, gebyr og pakning) pr. annoncekrone.</p>
+          </div>
+          <div id="kanaler-body" class="part-body ratio-body"></div>
+        </div>
+      </section>
+
+      <!-- 07 Produkter -->
+      <section class="part" id="produkter" aria-labelledby="produkter-title">
+        <div class="wrap">
+          <div class="part-head">
+            <p class="label">07 · Produkter · 30 dage</p>
+            <h2 id="produkter-title">Det mest solgte er ikke altid det, du tjener mest på</h2>
+            <p>Til venstre rækkefølgen efter salg, til højre efter fortjeneste. Vælg et produkt for at følge det.</p>
+          </div>
+          <div id="produkter-body" class="part-body"></div>
+        </div>
+      </section>
+
+      <!-- 08 Resultatopgørelse -->
+      <section class="part" id="resultat" aria-labelledby="resultat-title">
+        <div class="wrap">
+          <div class="part-head">
+            <p class="label">08 · Resultatopgørelse</p>
+            <h2 id="resultat-title">Regnestykket linje for linje</h2>
+            <p>De seneste 30 dage mod de 30 dage før. Udgifter står med minus, og ændringen viser virkningen på fortjenesten.</p>
+          </div>
+          <div id="resultat-body" class="part-body"></div>
+        </div>
+      </section>
+
+      <!-- 09 Tillid -->
+      <section class="part surface" id="tillid" aria-labelledby="tillid-title">
+        <div class="wrap">
+          <div class="part-head">
+            <p class="label">09 · Tillid</p>
+            <h2 id="tillid-title">Hvert tal siger, hvor sikkert det er</h2>
+            <p>Bekræftet, skøn eller mangler. Når noget ikke stemmer, står det på skærmen med en forklaring.</p>
+          </div>
+          <div id="tillid-body" class="part-body"></div>
+        </div>
+      </section>
+
+      <!-- 10 Pris -->
+      <section class="part" id="pris" aria-labelledby="pris-title">
+        <div class="wrap">
+          <div class="part-head">
+            <p class="label">10 · Pris</p>
+            <h2 id="pris-title">Princippet: flere måneder, ikke kun den travle</h2>
+            <p>Prisen skal regnes af gennemsnittet af flere måneders ordrer. Prøv med dine egne tal. Der vises ingen beløb, før prisen er besluttet.</p>
+          </div>
+          <div id="pris-body" class="part-body price"></div>
+        </div>
+      </section>
+
+      <!-- 11 Afslutning -->
+      <section class="part on-dark closing" aria-labelledby="slut-title">
+        <div class="wrap">
+          <p class="label">11</p>
+          <h2 id="slut-title">Åbn demoen, og tryk på et tal.</h2>
+          <p>Du får posterne bag, ned til den enkelte ordre. Demoen kræver ingen konto, og den sender intet.</p>
+          <p class="actions"><a class="button primary" href="./#/">Åbn demoen <span aria-hidden="true">→</span></a><a class="text-link" href="./#/opsaetning">Gå opsætningen igennem <span aria-hidden="true">›</span></a></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      <div class="wrap foot-grid">
+        <div>
+          <span class="om-lockup"><svg class="om-mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="9" width="11" height="11" fill="currentColor"/></svg><span class="om-word">OviaMetric</span></span>
+          <p class="note">Arbejdsnavn. Udkast til forside; demo med fiktive data. Intet gemmes eller sendes.</p>
+        </div>
+        <nav aria-label="Demoens sider">
+          <p class="label">Demoen</p>
+          <ul>
+            <li><a href="./#/">Overblik</a></li>
+            <li><a href="./#/sammenligning">Sammenligning</a></li>
+            <li><a href="./#/ordrer">Ordrer</a></li>
+            <li><a href="./#/produkter">Produkter</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Mere om demoen">
+          <p class="label">Mere</p>
+          <ul>
+            <li><a href="./#/priser">Pris-princippet</a></li>
+            <li><a href="./#/forbindelser">Forbindelser</a></li>
+            <li><a href="./#/vision">Hvad der er planlagt</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+    <noscript><p class="wrap">Tallene på siden kræver JavaScript.</p></noscript>
+    <script type="module" src="/src/front/main.ts"></script>
+  </body>
+</html>
