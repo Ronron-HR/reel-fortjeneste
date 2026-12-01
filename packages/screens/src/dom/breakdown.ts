@@ -17,7 +17,8 @@ function itemRow(item: Item, orderHref: OrderHref | undefined, close: () => void
   return h('li', {}, h('span', {}, label), h('span', { class: 'amount' }, item.value));
 }
 
-function partsBlock(parts: Parts, open: boolean, orderHref: OrderHref | undefined, close: () => void): HTMLElement {
+/** Posterne bag et tal, foldet ud, når de er få. Bruges også af andre ark. */
+export function partsBlock(parts: Parts, open: boolean, orderHref: OrderHref | undefined, close: () => void): HTMLElement {
   return h('details', { class: 'sum-parts', open: open && parts.items.length <= OPEN_LIMIT },
     h('summary', {}, `${parts.title} (${parts.items.length})`),
     parts.items.length === 0 ? h('p', { class: 'muted' }, 'Ingen poster.')

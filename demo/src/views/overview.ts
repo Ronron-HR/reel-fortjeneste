@@ -67,7 +67,7 @@ function figures(context: Context, range: Range, level: Level): { content: Child
   const report = context.report(range);
   if (report.orders.length === 0 && report.adsTotal === 0 && report.fixed === 0) {
     return {
-      content: empty('Ingen ordrer i perioden', 'Vælg en periode mellem 24. sep. og 22. nov. 2026.',
+      content: empty('Ingen ordrer i perioden', `Vælg en periode mellem ${rangeText(context.file.covered.current).replace(' til ', ' og ')}.`,
         h('p', { class: 'state-actions' }, h('a', { class: 'button primary', href: '#/?periode=30' }, 'Vis de seneste 30 dage'),
           h('a', { class: 'button', href: '#/sammenligning' }, 'Sammenlign perioder'))),
     };
@@ -116,11 +116,16 @@ function figures(context: Context, range: Range, level: Level): { content: Child
 }
 
 /** Samme dage året før til den stiplede linje. Udelades, når året før ikke dækker hele perioden. */
-function lastYearSeries(context: Context, range: Range): { label: string; values: number[] } | undefined {
+function lastYearSeries(context: Context, range: Range): { label: string; values: () => number[] } | undefined {
   const before = { from: yearBefore(range.from), to: yearBefore(range.to) };
-  if (!context.covered(before)) return undefined;
-  const values = graphSeries((r) => context.covered(r)!.report, before).map((d) => d.profit);
-  return { label: `Samme dage ${before.to.slice(0, 4)}`, values };
+  const { current, lastYear } = context.file.covered;
+  if (![current, lastYear].some((c) => before.from >= c.from && before.to <= c.to)) return undefined;
+  // Regnes først, når grafen tegnes, så nøgletallene ikke venter på det.
+  let values: number[] | null = null;
+  return {
+    label: `Samme dage ${before.to.slice(0, 4)}`,
+    values: () => (values ??= graphSeries((r) => context.covered(r)!.report, before).map((d) => d.profit)),
+  };
 }
 
 /** Regnestykket bag fortjenesten i en periode, ned til ordrerne. */

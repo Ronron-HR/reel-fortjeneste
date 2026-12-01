@@ -62,6 +62,17 @@ test('hvert tal kan efterregnes: vandfald, kanaler og en dag i grafen', async ({
   await expect(dialog(page).getByRole('heading')).toHaveText('Fortjeneste 22. nov. 2026');
 });
 
+test('et nøgletal åbner regnestykket ned til ordrerne', async ({ page }) => {
+  await page.goto('./#/');
+  await page.getByRole('button', { name: 'Forklar Reel fortjeneste' }).click();
+  const parts = dialog(page).locator('.sum-parts');
+  await parts.locator('summary').click();
+  await expect(parts.locator('.sum-total')).toContainText('5.696,41 kr.');
+  await parts.getByRole('link', { name: /^#1056 / }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('#1056');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('sammenligning: samme periode sidste år, til øre, med refusionsstatus', async ({ page }) => {
   await page.goto('./#/sammenligning');
   await expect(page.locator('[data-test="cmp-profit"]')).toContainText('5.696,41 kr.');

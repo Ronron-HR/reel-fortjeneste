@@ -14,6 +14,7 @@ import { markSimulated, withCostScenario } from './scenario.ts';
 import { clearScenarios, periodFrom, readRules, readScenario, saveRules, tick } from './state.ts';
 import { openSearch } from './search.ts';
 import { endTour, startTour } from './tour.ts';
+import { loadDrag } from './views/kpis.ts';
 import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
 import { ads } from './views/ads.ts';
@@ -180,6 +181,8 @@ async function load() {
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}data.json`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    // Trækbiblioteket hentes, mens siden bygges, så det ikke tager båndbredde fra data.
+    void loadDrag();
     const loaded = (await response.json()) as DemoFile;
     // Browseren får et øjeblik, før siden bygges.
     await nextTask();

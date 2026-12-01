@@ -21,7 +21,7 @@ export function channelsPage(context: Context): Child {
   if (!range) return [title, invalidPeriod()];
   const report = context.report(range);
   if (report.orders.length === 0 && report.adsTotal === 0) {
-    return [title, empty('Ingen annoncer eller ordrer i perioden', 'Vælg en periode mellem 24. sep. og 22. nov. 2026.')];
+    return [title, empty('Ingen annoncer eller ordrer i perioden', `Der er data ${rangeText(context.file.covered.current)}.`)];
   }
   const found = tracking(context.file.checks, range);
   return [

@@ -9,6 +9,8 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230B1424'/%3E%3Cpath d='M4 5h8M4 8h8M4 11h5' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E" />
   </head>
   <body>
+    <!-- Startsiden har ingen menuspalte; afgøres før første visning, så siden ikke hopper. -->
+    <script>document.body.classList.toggle('on-start', location.hash === '');</script>
     <header class="top">
       <div class="bar-top">
         <div class="app-side">

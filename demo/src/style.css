@@ -150,6 +150,7 @@ table, .facts { }
 .key-figures > * + * { margin-top: 8px; }
 .key-figures > .hidden-text { margin: 0; }
 .customise { gap: 8px; }
+.button.customise:disabled { color: var(--text); background: var(--surface); cursor: progress; }
 .edit-help { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* Redigering af nøgletal */
@@ -319,11 +320,13 @@ main p > a.button.primary { color: var(--on-accent); }
 
 /* Ordredetalje */
 .why { margin: 12px 0 8px; padding: 12px 14px; background: var(--negative-soft); border-radius: var(--radius-button); font-size: 14px; line-height: 21px; }
-.summary { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: stretch; padding: 16px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.summary { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: stretch; padding: 12px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .summary > .answer { align-self: center; }
 .summary .headline { font-size: 40px; line-height: 48px; font-weight: 700; letter-spacing: -0.03em; }
 .summary .waterfall { display: flex; flex-direction: column; }
-.summary .canvas.mini-fall { flex: 1; height: auto; min-height: 152px; }
+/* Fast mindstehøjde og løst lærred, så kortet har samme form før og efter, diagrammet er tegnet. */
+.summary .canvas.mini-fall { flex: 1 0 168px; height: auto; }
+.summary .canvas.mini-fall canvas { position: absolute; inset: 0; }
 .columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
 .columns > div > * + * { margin-top: 24px; }
 tr.group th { font-size: 12px; font-weight: 600; color: var(--text-secondary); background: var(--bg); padding-block: 4px; }
@@ -1048,7 +1051,7 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
   .summary { padding: 10px 16px; gap: 6px; }
   .summary .headline { font-size: 30px; line-height: 36px; }
   .summary .why { margin: 6px 0; padding: 10px 12px; }
-  .summary .canvas.mini-fall { min-height: 184px; }
+  .summary .canvas.mini-fall { flex-basis: 184px; }
   .settlement .statement { font-size: 14px; }
   .settlement .statement .total th, .settlement .statement .total td { font-size: 15px; }
   .columns > .side .card .facts { font-size: 14px; }

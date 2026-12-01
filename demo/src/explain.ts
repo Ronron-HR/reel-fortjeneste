@@ -8,6 +8,8 @@ import {
 } from '@reel/engine';
 import { lossGroups, CAUSE_LABEL, type BreakEven, type Forecast, type LossGroup } from './analysis.ts';
 import { metrics } from './advanced.ts';
+import type { Parts } from '@reel/screens';
+import { partsBlock } from '@reel/screens/dom';
 import { h, type Child } from './dom.ts';
 import { icon } from './icons.ts';
 import { kpis } from './model.ts';
@@ -26,6 +28,8 @@ export interface Explanation {
   meaning: string;
   rows: Row[];
   link?: { href: string; text: string };
+  /** Posterne bag tallet, ordre for ordre. */
+  parts?: Parts[];
 }
 
 const plus = (label: string, ore: Ore): Row => ({ label, ore, value: formatKr(ore) });
@@ -237,6 +241,7 @@ export function showExplanation(found: Explanation): void {
     h('p', {}, found.meaning),
     h('dl', { class: 'sum-list' }, found.rows.map((r) =>
       h('div', { class: r.total ? 'total' : '' }, h('dt', {}, r.label), h('dd', { class: 'amount' }, r.value)))),
+    ...(found.parts ?? []).map((parts) => partsBlock(parts, false, (order) => `#/ordre/${order}`, close)),
     found.link ? h('p', {}, h('a', { class: 'more-link', href: found.link.href, onclick: close }, found.link.text)) : '',
   );
   // Klik på baggrunden lukker.

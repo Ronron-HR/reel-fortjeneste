@@ -9,7 +9,7 @@ import { chromium } from '@playwright/test';
 const base = process.env.BASE_URL ?? 'http://localhost:4173/reel-fortjeneste/';
 const out = fileURLToPath(new URL('../demo/public/thumbs/', import.meta.url));
 const views: [name: string, hash: string, target: string][] = [
-  ['overblik', '#/', 'main h1'],
+  ['overblik', '#/', '.key-figures'],
   ['hvorfor-tab', '#/ordre/1056', 'main h1'],
   ['annoncer', '#/annoncer', '.concept-banner'],
 ];

@@ -174,5 +174,8 @@ describe('ordrens linjer', () => {
     expect(orderAdvice(of(1062), facts)).toContain('175,45 kr.');
     expect(orderAdvice(of(1042), facts)).toBeNull();
     for (const order of computed.orders.filter((o) => o.missing.length > 0)) expect(orderAdvice(order, facts)).toBeNull();
+    const returns = (returned: number, sold: number, share: number) => ({ minimum: null, returns: new Map([['hoodie', { sold, returned, share }]]) });
+    expect(orderAdvice(of(1056), returns(1, 26, 38))).toContain('ikke et mønster');
+    expect(orderAdvice(of(1056), returns(5, 26, 192))).toContain('størrelsesguiden');
   });
 });

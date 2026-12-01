@@ -2,12 +2,9 @@
  * Overblikkets nøgletal. Fire vises som udgangspunkt. I redigering kan kort trækkes, flyttes med
  * tastaturet, fjernes og tilføjes. Alle beløb kommer fra motorens rapport.
  */
-import {
-  Accessibility, DragDropManager, Feedback, KeyboardSensor, PointerActivationConstraints, PointerSensor,
-  type DragEndEvent, type DragOverEvent, type DragStartEvent,
-} from '@dnd-kit/dom';
-import { isSortable, Sortable } from '@dnd-kit/dom/sortable';
-import { formatKr, formatTenths, marginTenths, type PeriodReport } from '@reel/engine';
+import type { Sortable } from '@dnd-kit/dom/sortable';
+import { formatKr, formatTenths, marginTenths, type Dataset, type PeriodReport } from '@reel/engine';
+import { amountParts, sourceOf, type AmountKey } from '@reel/screens';
 import { DATA_RANGE, FULL_RANGE } from '../../data/periods.ts';
 import { metrics } from '../advanced.ts';
 import { sparkline } from '../charts.ts';
@@ -21,54 +18,16 @@ import { openKpiPanel } from './kpiPanel.ts';
 
 /** Så længe står "Fortryd" der. */
 export const UNDO_MS = 5000;
-/** Så længe skal fingeren hvile, før et kort tages. Kortere bevægelser ruller siden. */
-export const LONG_PRESS_MS = 300;
 
 /** Gemte valg uden gentagelser og ukendte navne. */
 const selected = (): KpiCard[] => [...new Set(kpiChoice.read())].filter((k): k is KpiCard => (KPI_KEYS as readonly string[]).includes(k));
 
-/** Kun ét trækværktøj ad gangen; det gamle ryddes, når nøgletallene tegnes om. */
-let dragging: DragDropManager | null = null;
-
-function stopDragging(): void {
-  dragging?.destroy();
-  dragging = null;
-}
-
-function dragManager(): DragDropManager {
-  stopDragging();
-  const name = (id: unknown) => fullName(String(id) as KpiCard);
-  const place = (id: unknown) => `plads ${selected().indexOf(String(id) as KpiCard) + 1} af ${selected().length}`;
-  dragging = new DragDropManager({
-    sensors: [
-      PointerSensor.configure({
-        activationConstraints: (event) => (event.pointerType === 'touch'
-          ? [new PointerActivationConstraints.Delay({ value: LONG_PRESS_MS, tolerance: 8 })]
-          : [new PointerActivationConstraints.Distance({ value: 6 })]),
-        // Hele kortet kan trækkes med mus og finger; knapperne på det kan ikke.
-        activatorElements: (source) => [source.element, source.handle],
-        preventActivation: (event) => !!(event.target as Element).closest('.kpi-remove, .kpi-moves'),
-      }),
-      KeyboardSensor,
-    ],
-    plugins: (defaults) => [
-      ...defaults.filter((p) => p !== Accessibility && p !== Feedback),
-      Feedback.configure({ dropAnimation: null }),
-      Accessibility.configure({
-        screenReaderInstructions: { draggable: 'Tryk mellemrum for at tage kortet. Flyt det med piletasterne, slip med mellemrum, eller fortryd med Escape.' },
-        announcements: {
-          dragstart: ({ operation }: DragStartEvent) => `${name(operation.source?.id)} er taget fra ${place(operation.source?.id)}.`,
-          // Den nye plads læses op fra siden selv, når kortene har flyttet sig.
-          dragover: (_: DragOverEvent) => undefined,
-          dragend: ({ operation, canceled }: DragEndEvent) => (canceled
-            ? `Flytningen er annulleret. ${name(operation.source?.id)} står, hvor det stod.`
-            : `${name(operation.source?.id)} er sluppet.`),
-        },
-      }),
-    ],
-  });
-  return dragging;
-}
+/** Trækbiblioteket ligger for sig og hentes samtidig med data, så den første visning ikke venter på mere end højst nødvendigt. */
+let drag: typeof import('./drag.ts') | null = null;
+let fetching: Promise<void> | null = null;
+export const loadDrag = (): Promise<void> => (fetching ??= import('./drag.ts').then((found) => { drag = found; })
+  // Uden biblioteket virker alt andet; næste forsøg henter det igen.
+  .catch(() => { fetching = null; }));
 
 export interface KeyFigures {
   element: HTMLElement;
@@ -108,6 +67,7 @@ export function keyFigures(context: Context, report: PeriodReport, days: Day[], 
   const button = h('button', {
     type: 'button',
     onclick: () => {
+      if (!drag) return void loadDrag().then(() => { if (drag) button.click(); });
       editing = !editing;
       // "Færdig" fjerner også ønsket om redigering fra adressen.
       if (!editing && context.query.has('tilpas')) keepInAddress('/', context.query, { tilpas: '' });
@@ -214,25 +174,34 @@ export function keyFigures(context: Context, report: PeriodReport, days: Day[], 
   function draw() {
     for (const sortable of sortables) sortable.destroy();
     sortables = [];
-    stopDragging();
-    const keys = !editing && limit ? selected().slice(0, limit) : selected();
-    button.className = editing ? 'button primary customise' : 'button customise';
-    button.replaceChildren(icon(editing ? 'check' : 'settings'), editing ? 'Færdig' : 'Tilpas nøgletal');
-    help.hidden = !editing;
+    drag?.stopDragging();
+    // Knappen venter de få øjeblikke, til trækbiblioteket er der. Fejler hentningen, kan der trykkes igen.
+    button.disabled = !drag;
+    if (!drag) {
+      void loadDrag().then(() => {
+        button.disabled = false;
+        if (drag && editing && element.isConnected) draw();
+      });
+    }
+    const active = editing && drag !== null;
+    const keys = !active && limit ? selected().slice(0, limit) : selected();
+    button.className = active ? 'button primary customise' : 'button customise';
+    button.replaceChildren(icon(active ? 'check' : 'settings'), active ? 'Færdig' : 'Tilpas nøgletal');
+    help.hidden = !active;
 
-    if (keys.length === 0 && !editing) {
+    if (keys.length === 0 && !active) {
       cards.replaceChildren(h('div', { class: 'state', 'data-answer': true },
         h('p', {}, h('strong', {}, 'Ingen nøgletal valgt')),
         h('p', {}, 'Tryk på "Tilpas nøgletal" for at tilføje kort, eller nulstil til de fire.'),
         h('button', { type: 'button', class: 'button', onclick: () => write([...DEFAULT_KPIS], 'Nøgletallene er nulstillet') }, 'Nulstil')));
       return;
     }
-    const manager = editing ? dragManager() : null;
+    const manager = active ? drag!.dragManager(selected) : null;
     const built = keys.map((key, i) => {
-      const own = editing ? controls(key, i, keys.length) : null;
-      const element = card(key, report, previous, compare, days, series, own?.element);
+      const own = active ? controls(key, i, keys.length) : null;
+      const element = card(key, report, context.data, previous, compare, days, series, own?.element);
       if (own && manager) {
-        sortables.push(new Sortable({ id: key, index: i, element, handle: own.grip }, manager));
+        sortables.push(new drag!.Sortable({ id: key, index: i, element, handle: own.grip }, manager));
         // Tallene kan ikke åbnes, mens man redigerer, så et træk ikke åbner et panel.
         for (const inner of element.querySelectorAll<HTMLButtonElement>('.value button, .how button')) inner.disabled = true;
       }
@@ -240,12 +209,12 @@ export function keyFigures(context: Context, report: PeriodReport, days: Day[], 
     });
     manager?.monitor.addEventListener('dragover', ({ operation }) => {
       const { source } = operation;
-      if (!source || !isSortable(source)) return;
+      if (!source || !drag!.isSortable(source)) return;
       setTimeout(() => { status.textContent = `${fullName(String(source.id) as KpiCard)} er på plads ${source.index + 1} af ${keys.length}`; });
     });
     manager?.monitor.addEventListener('dragend', ({ operation, canceled }) => {
       const { source } = operation;
-      if (!source || !isSortable(source)) return;
+      if (!source || !drag!.isSortable(source)) return;
       const [from, to] = [source.initialIndex, source.index];
       const byKeyboard = operation.activatorEvent instanceof KeyboardEvent;
       const key = String(source.id) as KpiCard;
@@ -260,10 +229,10 @@ export function keyFigures(context: Context, report: PeriodReport, days: Day[], 
       });
     });
     cards.replaceChildren(h('dl', {
-      class: ['cards', !editing && keys.join() === DEFAULT_KPIS.join() ? 'standard' : '', editing ? 'editing' : ''].join(' ').trim(),
+      class: ['cards', !active && keys.join() === DEFAULT_KPIS.join() ? 'standard' : '', active ? 'editing' : ''].join(' ').trim(),
       'data-answer': true,
     }, built,
-    editing && h('div', { class: 'add-card' }, h('dt', { class: 'hidden-text' }, 'Nyt kort'),
+    active && h('div', { class: 'add-card' }, h('dt', { class: 'hidden-text' }, 'Nyt kort'),
       h('dd', {}, h('button', { type: 'button', 'data-do': 'add', onclick: addPanel }, icon('plus'), h('span', {}, 'Tilføj nøgletal'))))));
   }
 
@@ -283,22 +252,30 @@ function previousText(key: KpiCard, previous: PeriodReport): string {
   return value === null ? '–' : isRatio(key) ? ratioText(value) : formatKr(value);
 }
 
+/** Posterne, hvert af de fire faste nøgletal er summen af. */
+const PARTS: Partial<Record<KpiCard, AmountKey[]>> = { profit: ['profit'], margin: ['profit', 'sales'], sales: ['sales'], expenses: ['expenses'] };
+
 function card(
-  key: KpiCard, report: PeriodReport, previous: PeriodReport | null, compare: boolean, days: Day[],
+  key: KpiCard, report: PeriodReport, data: Dataset, previous: PeriodReport | null, compare: boolean, days: Day[],
   series: (key: KpiCard) => (number | null)[], controls?: HTMLElement,
 ): HTMLElement {
+  /** Forklaringen med posterne ned til ordrerne. De regnes først, når arket åbnes. */
+  const detailed = (explain: () => Explanation) => (): Explanation =>
+    ({ ...explain(), parts: PARTS[key]?.map((amount) => amountParts(amount, sourceOf(report, data))) });
   const now = kpis(report);
   const before = previous && kpis(previous);
   const sim = report.simulated;
   const { label, term } = KPI_NAMES[key];
-  const build = (name: string, value: Child, badge: Child, explain: () => Explanation, extra: Child[], primary = false) =>
-    h('div', { class: primary ? 'card kpi primary' : 'card kpi', 'data-metric': key },
+  const build = (name: string, value: Child, badge: Child, plain: () => Explanation, extra: Child[], primary = false) => {
+    const explain = detailed(plain);
+    return h('div', { class: primary ? 'card kpi primary' : 'card kpi', 'data-metric': key },
       h('dt', {}, label, term && [' ', h('small', {}, `(${term})`)]),
       controls,
       h('dd', { class: 'value', 'data-test': name }, explained(value, label, explain)),
       compare && h('dd', { class: 'change' }, badge, previous && h('span', { class: 'from' }, ' fra ', previousText(key, previous))),
       extra,
       h('dd', { class: 'how' }, explainLink(`${label}, regnestykket`, explain)));
+  };
   const trend = (values: Child) => h('dd', { class: 'trend' }, values);
   const note = (text: Child, name?: string) => h('dd', { class: 'note', 'data-test': name }, text);
   const badge = (current: number | null, old: number | null | undefined, goodWhenUp = true) =>

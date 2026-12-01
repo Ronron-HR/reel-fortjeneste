@@ -69,6 +69,9 @@ export function explainFee(found: OrderResult, method: string, rule: FeeRule | u
   };
 }
 
+/** Så mange returer og så stor en andel (tiendedele procent) skal der til, før det kaldes et mønster. */
+const PATTERN = { returned: 2, tenths: 100 };
+
 export interface AdviceFacts {
   /** Mindste ordre uden moms, der typisk giver overskud. */
   minimum: Ore | null;
@@ -84,9 +87,12 @@ export function orderAdvice(found: OrderResult, facts: AdviceFacts): string | nu
   if (cause === 'refusion') {
     const returned = found.events.slice(1).flatMap((e) => e.lines).find((l) => l.returnedUnits > 0);
     const back = returned && facts.returns.get(returned.productId);
-    return back && back.share !== null
-      ? `${returned.title} kom retur ${back.returned} ud af ${back.sold} gange (${formatTenths(back.share)}) de seneste 30 dage. Tjek beskrivelsen og størrelsesguiden.`
-      : null;
+    if (!back || back.share === null) return null;
+    const counted = `${returned.title}: ${back.returned} af ${back.sold} solgte er kommet retur de seneste 30 dage (${formatTenths(back.share)}).`;
+    // Et råd gives kun, når der er mere end en enkelt sag at bygge det på.
+    return back.returned >= PATTERN.returned && back.share >= PATTERN.tenths
+      ? `${counted} Tjek beskrivelsen og størrelsesguiden.`
+      : `${counted} Det ligner ikke et mønster endnu.`;
   }
   if (cause === 'annoncer') return 'Se, om annoncerne den dag tjener sig hjem, før budgettet skrues op.';
   const net = found.events[0]!.totals.net;

@@ -9,7 +9,7 @@ const inlineStyles: Plugin = {
     handler(html, { bundle }) {
       for (const [file, asset] of Object.entries(bundle ?? {})) {
         if (asset.type !== 'asset' || !file.endsWith('.css')) continue;
-        const tag = new RegExp(`<link rel="stylesheet"[^>]*${file.replace('.', '\.')}"[^>]*>`);
+        const tag = new RegExp(`<link rel="stylesheet"[^>]*${file.replaceAll('.', '\.')}"[^>]*>`);
         if (!tag.test(html)) continue;
         // En funktion, så "$" i stilarket ikke tolkes.
         html = html.replace(tag, () => `<style>${String(asset.source)}</style>`);
@@ -20,8 +20,29 @@ const inlineStyles: Plugin = {
   },
 };
 
+/**
+ * Hovedskriptet hentes, så snart siden har vist sin første tekst, så den ikke står blank imens. Visningen
+ * meldes af browseren selv; uret bruges kun som reserve, hvis der intet vises (fx en fane i baggrunden).
+ */
+const startAfterPaint: Plugin = {
+  name: 'start-after-paint',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html) {
+      const tag = /<script type="module" crossorigin src="([^"]+)"><\/script>/;
+      const found = tag.exec(html);
+      if (!found) return html;
+      const start = `<script>{let on=false;const go=()=>{if(!on){on=true;import('${found[1]}')}};`
+        + `new PerformanceObserver((_,o)=>{o.disconnect();go()}).observe({type:'paint',buffered:true});setTimeout(go,1000)}</script>`;
+      return html.replace(tag, '').replace('</body>', () => `${start}
+  </body>`);
+    },
+  },
+};
+
 export default defineConfig({
   // GitHub Pages udgiver under /<reponavn>/. Ruterne er hash-baserede.
   base: '/reel-fortjeneste/',
-  plugins: [inlineStyles],
+  plugins: [inlineStyles, startAfterPaint],
 });

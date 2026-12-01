@@ -134,7 +134,7 @@ export type ChartMode = 'kr' | 'margin';
 export function dailyChart(options: {
   days: Day[]; mode: ChartMode; simulated: boolean; onMode: (mode: ChartMode) => void;
   /** Fortjenesten de samme dage året før. */
-  compare?: { label: string; values: number[] };
+  compare?: { label: string; values: () => number[] };
   /** Åbner dagens regnestykke: klik med mus eller Enter på grafen. */
   onDay?: (date: string) => void;
 }): HTMLElement {
@@ -176,7 +176,7 @@ export function dailyChart(options: {
       d.excluded > 0 ? line('Ikke regnet med', money(d.excluded)) : null,
       line('Fortjeneste', result(d.profit)),
       line('Margin', marginValue(d.margin)),
-      options.compare && mode === 'kr' ? line(options.compare.label, money(options.compare.values[index]!)) : null,
+      options.compare && mode === 'kr' ? line(options.compare.label, money(options.compare.values()[index]!)) : null,
     ].filter((node): node is HTMLElement => node !== null));
     tooltip.hidden = false;
     const room = plot.clientWidth;
@@ -263,7 +263,7 @@ export function dailyChart(options: {
   });
 
   const beforeLine = () => (options.compare ? [{
-    type: 'line' as const, label: options.compare.label, data: options.compare.values, order: 0.5, borderWidth: 1.5,
+    type: 'line' as const, label: options.compare.label, data: options.compare.values(), order: 0.5, borderWidth: 1.5,
     borderColor: token('--sales'), borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 0,
   }] : []);
 

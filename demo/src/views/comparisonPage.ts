@@ -5,7 +5,7 @@
 import { formatKr, formatTenths, isIsoDate, marginTenths, type PeriodReport, type Range } from '@reel/engine';
 import {
   amountParts, changeSentence, countParts, dayPairs, lengthOf, monthValues, periodProfit, periodState, PRESET_KEYS, PRESET_NAMES,
-  presetPair, productPairs, profitBridge, refundStatus, RETURN_DAYS, signedKr, sourceOf, STATE_TEXT, weekday,
+  presetPair, productPairs, profitBridge, rangeText, refundStatus, RETURN_DAYS, signedKr, sourceOf, STATE_TEXT, weekday,
   type AmountKey, type Breakdown, type BridgeKey, type DayPair, type Pair, type PeriodState, type PresetKey,
 } from '@reel/screens';
 import { delta, figureButton, pairBars, segmented, showBreakdown, tile } from '@reel/screens/dom';
@@ -13,7 +13,7 @@ import { csv, download } from '../advanced.ts';
 import { h, type Child } from '../dom.ts';
 import { change, graphSeries, type Day } from '../model.ts';
 import {
-  dataTable, day, dayYear, folded, keepInAddress, orderLink, plural, rangeText, tag, type Context, type Covered,
+  dataTable, day, dayYear, folded, keepInAddress, orderLink, plural, tag, type Context, type Covered,
 } from '../ui.ts';
 
 const METRICS = [['fortjeneste', 'Fortjeneste'], ['salg', 'Salg'], ['margin', 'Margin'], ['ordrer', 'Ordrer']] as const;
@@ -82,7 +82,7 @@ export function comparisonPage(context: Context, redraw: () => void): Child {
     h('div', { class: 'board compare-board' }, changes(context, a, b), dayChart(context, a, b)),
     products(context, a, b),
     yearChart(context),
-    h('p', { class: 'muted' }, 'Opdigtede data. Året før dækker 24. okt. 2025 til 31. jan. 2026; i år dækker 24. sep. til 22. nov. 2026.'),
+    h('p', { class: 'muted' }, `Opdigtede data. Året før dækker ${rangeText(context.file.covered.lastYear)}; i år dækker ${rangeText(context.file.covered.current)}.`),
   ];
 }
 
