@@ -4,13 +4,15 @@ import { h, type Child } from '../dom.ts';
 import { explainLink, explainProduct } from '../explain.ts';
 import { carrierFrom, link } from '../state.ts';
 import { returnInsight, returnsByProduct } from '../analysis.ts';
+import { productAmount, productParts } from '@reel/screens';
+import { figureButton, showBreakdown } from '@reel/screens/dom';
 import { buildReport } from '@reel/engine';
 import { filtersFrom, matches, productCosts, productSource, productsCsv } from '../advanced.ts';
 import { markSimulated } from '../scenario.ts';
 import { activeFilters, chooseTable, exportTool, filterTool, sourceTag, toolRow } from './tools.ts';
 import {
-  answer, carrierSelect, day, empty, invalidPeriod, keepInAddress, marginValue, marked, money, plural, rangeText, result, sortFrom,
-  sortRows, table, tag, type Column, type Context, type Sort,
+  answer, carrierSelect, day, empty, invalidPeriod, keepInAddress, marginValue, marked, money, orderLink, plural, rangeText, result,
+  sortFrom, sortRows, table, tag, type Column, type Context, type Sort,
 } from '../ui.ts';
 
 const units = (row: { units: number; returnedUnits: number }) =>
@@ -79,12 +81,14 @@ function productList(context: Context, report: PeriodReport): Child {
   const share = (r: ProductRow) => returns.get(r.productId)?.share ?? null;
   const insight = returnInsight(report);
 
+  const earnsLeast = rows.length > 1 ? rows.at(-1)! : null;
   const columns: Column<ProductRow>[] = [
     {
       key: 'produkt', label: 'Produkt', value: (r) => r.title,
       cell: (r) => [r.title,
         differ && r === topRevenue && tag('Højeste omsætning'),
         differ && r === earnsMost && tag('Højeste fortjeneste'),
+        r === earnsLeast && tag(r.after < 0 ? 'Laveste fortjeneste · tab' : 'Laveste fortjeneste'),
         r.incomplete && tag(r.linesWithoutCost > 0 ? `Kostpris mangler på ${plural(r.linesWithoutCost, 'linje', 'linjer')}` : 'Ufuldstændigt', 'tag-missing')],
     },
     { key: 'solgt', label: 'Solgt', value: (r) => r.units, cell: units },
@@ -109,12 +113,36 @@ function productList(context: Context, report: PeriodReport): Child {
       ` · ${sellsMost.title} solgte ${sellsMost.units} stk. · ${rangeText(report)}`]),
     explainLink(earnsMost.title, () => explainProduct(earnsMost)),
     insight && h('p', { class: 'card advice-card', 'data-test': 'return-insight' }, tag('Forslag', 'tag-advice'), ' ', insight),
-    choosableList(context, report, columns, rows),
+    h('section', { class: 'product-table', 'aria-label': 'Fortjeneste pr. produkt' },
+      h('h2', {}, 'Fortjeneste pr. produkt'),
+      choosableList(context, report, columns, rows)),
+    returnsCard(context, report),
+    h('p', { class: 'note-line' }, 'Åbn en vare for at se ordrerne bag tallet.'),
     h('p', { class: 'muted' }, 'Margin er fortjeneste i forhold til salg uden moms. Returandel er den del af de solgte varer, der er kommet retur på lager.',
       report.adsUnallocated > 0
         ? ` Annoncer på dage uden salg (${formatKr(report.adsUnallocated)}) hører ikke til et produkt.`
         : ''),
   ];
+}
+
+/** Hvad returer og refusioner kostede pr. vare: fortjenesten før og efter. */
+function returnsCard(context: Context, report: PeriodReport): Child {
+  const found = report.products.map((row) => ({
+    row,
+    before: row.orders.reduce((a, o) => a + productAmount(row.productId, o.order, 'beforeReturns', report), 0),
+    effect: row.orders.reduce((a, o) => a + productAmount(row.productId, o.order, 'refundEffect', report), 0),
+  })).filter((r) => r.effect !== 0).sort((a, b) => a.effect - b.effect);
+  const open = (row: ProductRow, key: 'beforeReturns' | 'refundEffect' | 'after') => () => showBreakdown({
+    title: row.title, meaning: 'Varens egen andel af hver ordre i perioden.', rows: [], parts: [productParts(row, key, report)],
+  }, orderLink(context));
+  return h('section', { class: 'card returns', 'data-test': 'returns-cost' },
+    h('h2', {}, 'Tab efter returer'),
+    found.length === 0 ? h('p', { class: 'muted' }, 'Ingen returer eller refusioner i perioden.')
+      : h('ul', {}, found.map(({ row, before, effect }) => h('li', {},
+        h('strong', {}, row.title),
+        h('span', {}, 'Før returer ', figureButton(formatKr(before), `fortjeneste før returer, ${row.title}`, open(row, 'beforeReturns'))),
+        h('span', { class: 'loss' }, 'Returer ', figureButton(formatKr(effect), `virkningen af returer, ${row.title}`, open(row, 'refundEffect'))),
+        h('span', {}, 'Efter ', figureButton(formatKr(row.after), `fortjeneste efter returer, ${row.title}`, open(row, 'after')))))));
 }
 
 /** Værktøjer og tabel. Standardkolonnerne er `base`; kostposter og datagrundlag vælges til. */

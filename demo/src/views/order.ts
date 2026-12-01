@@ -106,7 +106,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
     after.replaceChildren(...rows.after);
     const open = details.querySelector('details')?.open ?? false;
     details.replaceChildren(...[allocation(next, open)].filter((n): n is HTMLElement => !!n));
-    side.replaceChildren(...[timeline(next), about(next, shipment, context)].filter((n): n is HTMLElement => !!n));
+    side.replaceChildren(...[sourcesCard(next), timeline(next), about(next, shipment, context)].filter((n): n is HTMLElement => !!n));
   }
   draw();
 
@@ -336,6 +336,22 @@ function allocation(found: OrderResult, open: boolean): HTMLElement | null {
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Vare'), columns.map(([label]) => h('th', { scope: 'col' }, label)))),
       h('tbody', {}, lines.map((line) => h('tr', {}, h('th', { scope: 'row' }, line.title), cells(line)))),
       h('tfoot', {}, h('tr', {}, h('th', { scope: 'row' }, 'Sum'), cells(total)))));
+}
+
+/** Kun for en ordre med manglende data: hvor hvert beløb kommer fra, og hvad der mangler. */
+function sourcesCard(found: OrderResult): HTMLElement | null {
+  if (found.missing.length === 0) return null;
+  const { order } = found;
+  const of = (value: Known) => (value.ore === null ? missingTag() : sourceKind([value]));
+  const item = (label: string, value: Child) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
+  return h('section', { class: 'card', 'data-test': 'order-sources' },
+    h('h2', {}, 'Datagrundlag'),
+    h('dl', { class: 'facts' },
+      item('Kundens betaling', order.source),
+      item('Kostpris', order.lines.some((l) => l.unitCost.ore === null) ? missingTag() : sourceKind(order.lines.map((l) => l.unitCost))),
+      item('Fragt', of(order.costs.shipping)),
+      item('Betalingsgebyr', of(order.costs.paymentFee)),
+      item('Margin', '–')));
 }
 
 function timeline(found: OrderResult): HTMLElement | null {

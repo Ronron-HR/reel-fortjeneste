@@ -8,7 +8,7 @@ import {
 } from '@dnd-kit/dom';
 import { isSortable, Sortable } from '@dnd-kit/dom/sortable';
 import { formatKr, formatTenths, marginTenths, type PeriodReport } from '@reel/engine';
-import { FULL_RANGE } from '../../data/periods.ts';
+import { DATA_RANGE, FULL_RANGE } from '../../data/periods.ts';
 import { metrics } from '../advanced.ts';
 import { sparkline } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
@@ -85,7 +85,8 @@ export function keyFigures(context: Context, report: PeriodReport, days: Day[], 
   document.querySelector<HTMLDialogElement>('dialog.kpi-panel')?.close();
   // Regneeksemplet sammenlignes ikke med noget; det skal kunne efterregnes for sig.
   const compare = context.period.key !== 'facit';
-  const range = compare ? previousRange(report, FULL_RANGE.from) : null;
+  // Rækker perioden forbi sidste datadag, ville de manglende dage ligne et fald.
+  const range = compare && report.to <= DATA_RANGE.to ? previousRange(report, FULL_RANGE.from) : null;
   const previous = range && context.report(range);
   // Dagstallene til de valgfrie kurver regnes først, når et kort skal bruge dem.
   let daily: PeriodReport[] | null = null;

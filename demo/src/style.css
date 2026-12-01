@@ -528,6 +528,22 @@ section.card.price-example { display: grid; grid-template-columns: minmax(0, 3fr
   .setup-step h2 { font-size: 24px; line-height: 30px; }
 }
 
+/* Tab-analyse og produkter */
+.tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 24px; }
+.tiles.three .tile p { margin: 4px 0 0; font-size: 13px; }
+.product-table > * + * { margin-top: 12px; }
+.product-table h2 { margin: 0; }
+.returns > * + * { margin-top: 12px; }
+.returns h2 { margin: 0; }
+.returns ul { list-style: none; padding: 0; }
+.returns li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: 4px 24px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+.state-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+main p.state-actions > a { text-decoration: none; }
+@media (max-width: 640px) {
+  .tiles.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .returns li { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Overblik */
 .view-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 main > div > .heading + .view-row { margin-top: 16px; }

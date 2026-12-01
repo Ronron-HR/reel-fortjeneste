@@ -1,11 +1,13 @@
 /** "Tab-analyse": hvorfor ordrer gav tab, samlet pr. årsag, med et konkret forslag til hver. */
 import { formatKr, type PeriodOrder, type PeriodReport } from '@reel/engine';
+import { countParts } from '@reel/screens';
+import { showBreakdown, tile } from '@reel/screens/dom';
 import { CAUSE_LABEL, lossGroups, otherReasons, suggestion, typicalCostShare, type LossGroup } from '../analysis.ts';
 import { h, type Child } from '../dom.ts';
-import { explained, explainLosses } from '../explain.ts';
+import { explained, explainLosses, explainOrder, showExplanation } from '../explain.ts';
 import { lossOrders } from '../model.ts';
 import { link } from '../state.ts';
-import { answer, day, empty, invalidPeriod, money, plural, rangeText, result, tag, type Context } from '../ui.ts';
+import { answer, day, empty, invalidPeriod, money, orderLink, plural, rangeText, result, tag, type Context } from '../ui.ts';
 import { minimumCard } from './overview.ts';
 
 export function losses(context: Context): Child {
@@ -25,6 +27,7 @@ export function losses(context: Context): Child {
         explained(h('span', { class: 'loss amount', 'data-test': 'loss-total' }, formatKr(found.total)),
           'samlet tab', () => explainLosses(report))],
       `${rangeText(report)}. Hver ordre står ét sted: ved den post, der trak mest ned.`),
+    found.count > 0 && stats(context, report, found.count, found.total),
     h('div', { class: 'groups' },
       found.groups.map((group, i) => card(group, report, query, i === 0)),
       found.unknown.length > 0 && unknownCard(found.unknown, report, query)),
@@ -34,6 +37,23 @@ export function losses(context: Context): Child {
       'Se alle tabsordrer i listen')),
   ];
 }
+
+/** Antal, samlet tab og det største tab. Hvert tal kan åbnes ned til ordren. */
+function stats(context: Context, report: PeriodReport, count: number, total: number): HTMLElement {
+  const orders = lossOrders(report);
+  const worst = [...orders].sort((a, b) => a.totals.after - b.totals.after)[0]!;
+  const open = () => showExplanation(explainLosses(report));
+  return h('dl', { class: 'tiles three', 'data-test': 'loss-stats' },
+    tile({ label: 'Ordrer med tab', value: String(count), name: 'loss-count', change: note(`af ${report.orders.filter((o) => o.hasSale).length} ordrer`),
+      open: () => showBreakdown({ title: 'Ordrer med tab', meaning: 'Ordrer, hvor udgifterne var større end salget.', rows: [],
+        parts: [countParts('Ordrer med tab', orders)] }, orderLink(context)) }),
+    tile({ label: 'Samlet tab', value: formatKr(0 - total), name: 'loss-sum', tone: 'loss', change: note('før faste udgifter'), open }),
+    tile({ label: 'Største tab', value: formatKr(worst.totals.after), name: 'loss-worst', tone: 'loss',
+      change: h('p', {}, h('a', { class: 'more-link', href: link(`/ordre/${worst.result.order.number}`, context.query) }, `Åbn ordre #${worst.result.order.number}`)),
+      open: () => showExplanation(explainOrder(worst.result)) }));
+}
+
+const note = (text: string) => h('p', { class: 'muted' }, text);
 
 /** Rabat og høj kostpris på tabsordrerne. En ordre kan stå begge steder; grupperne ovenfor ændres ikke. */
 function contributing(context: Context, report: PeriodReport): Child {

@@ -180,3 +180,30 @@ test('ordre: hver linje kan efterregnes, tabsordren får et forslag, og listen s
   await expect(page.locator('.list tbody tr', { hasText: '#1062' }).locator('.why-short')).toHaveText('Lille ordre: fragt, gebyr og pakning 61,90 kr.');
   await noHorizontalScroll(page);
 });
+
+test('produkter, tab-analyse og datagrundlag: nye nøgletal, returer og kilder', async ({ page }) => {
+  await page.goto('./#/produkter');
+  await expect(page.getByRole('heading', { name: 'Fortjeneste pr. produkt' })).toBeVisible();
+  await expect(page.locator('.list tbody tr').last()).toContainText('Laveste fortjeneste · tab');
+  await expect(page.locator('[data-test="returns-cost"] li')).toHaveCount(2);
+  await noHorizontalScroll(page);
+  await page.goto('./#/tab');
+  await expect(page.locator('[data-test="loss-count"] .tile-value')).toHaveText('10');
+  await expect(page.locator('[data-test="loss-sum"] .tile-value')).toHaveText('−129,43 kr.');
+  await expect(page.locator('[data-test="loss-worst"] .tile-value')).toHaveText('−55,59 kr.');
+  await page.locator('[data-test="loss-worst"]').getByRole('link', { name: 'Åbn ordre #1056' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('#1056');
+  await page.goto('./#/ordre/1071');
+  await expect(page.locator('[data-test="order-sources"]')).toContainText('KostprisMangler');
+  await noHorizontalScroll(page);
+});
+
+test('en periode ud over sidste datadag sammenlignes ikke, og en tom periode viser en vej videre', async ({ page }) => {
+  await page.goto('./#/?periode=egen&fra=2026-11-01&til=2026-11-30');
+  await expect(page.getByText('data går til og med 22. nov., så der sammenlignes ikke')).toBeVisible();
+  await expect(page.locator('.kpi .badge')).toHaveText(Array(4).fill('Intet at sammenligne'));
+  await page.goto('./#/?periode=egen&fra=2027-01-01&til=2027-01-31');
+  await expect(page.locator('main .state')).toContainText('Ingen ordrer i perioden');
+  await page.getByRole('link', { name: 'Vis de seneste 30 dage' }).click();
+  await expect(page.locator('[data-test="after-fixed"]')).toHaveText('5.696,41 kr.');
+});

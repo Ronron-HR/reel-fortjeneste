@@ -44,6 +44,7 @@ export function overview(context: Context, startTour: () => void, redraw: () => 
 
 /** Hvad ændringerne i nøgletallene sammenlignes med. */
 function previousText(range: Range): string {
+  if (range.to > DATA_RANGE.to) return `data går til og med ${day(DATA_RANGE.to)}, så der sammenlignes ikke`;
   const previous = previousRange(range, FULL_RANGE.from);
   return previous ? `ændring mod ${rangeText(previous)}` : 'historikken rækker ikke til en forrige periode';
 }
@@ -65,7 +66,11 @@ function figures(context: Context, range: Range, level: Level): { content: Child
   const { query } = context;
   const report = context.report(range);
   if (report.orders.length === 0 && report.adsTotal === 0 && report.fixed === 0) {
-    return { content: empty('Ingen ordrer i perioden', 'Vælg en periode mellem 24. sep. og 22. nov. 2026.') };
+    return {
+      content: empty('Ingen ordrer i perioden', 'Vælg en periode mellem 24. sep. og 22. nov. 2026.',
+        h('p', { class: 'state-actions' }, h('a', { class: 'button primary', href: '#/?periode=30' }, 'Vis de seneste 30 dage'),
+          h('a', { class: 'button', href: '#/sammenligning' }, 'Sammenlign perioder'))),
+    };
   }
   const days = graphSeries(context.report, range);
   const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
@@ -171,7 +176,7 @@ function channelCard(context: Context, report: PeriodReport): Child {
 
 /** Det enkle niveaus ene forklaring: hvad flyttede fortjenesten siden perioden før? */
 function explanationCard(context: Context, report: PeriodReport): HTMLElement {
-  const previous = previousRange(report, FULL_RANGE.from);
+  const previous = report.to > DATA_RANGE.to ? null : previousRange(report, FULL_RANGE.from);
   const before = previous && context.report(previous);
   return h('section', { class: 'card explanation', 'data-test': 'simple-explanation' },
     h('h2', {}, 'Hvad skete der?'),
@@ -183,7 +188,7 @@ function explanationCard(context: Context, report: PeriodReport): HTMLElement {
           type: 'button', class: 'link',
           onclick: () => showBreakdown(profitBreakdown(context, report), orderLink(context)),
         }, 'Se regnestykket ned til ordrerne'))]
-      : h('p', {}, 'Historikken rækker ikke til en forrige periode at sammenligne med.'));
+      : h('p', {}, 'Data dækker ikke både perioden og en forrige periode, så der er intet at sammenligne med.'));
 }
 
 /** Momsen står kun her, ikke i vandfaldet. Refusioner nævnes kun, når der er nogen. */

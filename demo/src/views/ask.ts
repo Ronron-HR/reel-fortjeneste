@@ -19,7 +19,7 @@ export function ask(context: Context): Child {
   if (!period.range) return [title, banner, invalidPeriod()];
   const range: Range = period.range;
   const report = context.report(range);
-  const previous = previousRange(range, FULL_RANGE.from);
+  const previous = range.to > DATA_RANGE.to ? null : previousRange(range, FULL_RANGE.from);
   const facts: Facts = {
     report, previous: previous && context.report(previous), month: context.report(monthToDate(DATA_RANGE.to)),
     goal: goal.read(), computed: context.computed,
