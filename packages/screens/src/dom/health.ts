@@ -27,7 +27,7 @@ export function healthBox(checks: readonly Check[], options: {
           h('p', {}, check.what),
           check.fix && h('p', { class: 'health-fix' }, h('strong', {}, 'Sådan retter du det: '), check.fix),
           shown.length > 0 && h('ul', {}, shown.map((item) => h('li', {},
-            h('span', {}, item.order !== undefined ? h('a', { href: options.orderHref(item.order) }, item.label) : item.label),
+            h('span', {}, item.order !== undefined ? h('a', { href: options.orderHref(item.order) ?? undefined }, item.label) : item.label),
             h('span', {}, item.value)))),
           check.items.length > SHOWN && h('button', {
             type: 'button', class: 'link',

@@ -5,14 +5,15 @@
 import type { Breakdown, Item, Parts } from '../breakdown.ts';
 import { h, type Child } from './h.ts';
 
-export type OrderHref = (order: number) => string;
+/** null = ordren har ingen side. */
+export type OrderHref = (order: number) => string | null;
 
 /** Så mange poster vises, før gruppen foldes sammen. */
 const OPEN_LIMIT = 12;
 
 function itemRow(item: Item, orderHref: OrderHref | undefined, close: () => void): HTMLElement {
-  const label = item.order !== undefined && orderHref
-    ? h('a', { href: orderHref(item.order), onclick: close }, item.label) : item.label;
+  const href = item.order !== undefined && orderHref ? orderHref(item.order) : null;
+  const label = href ? h('a', { href, onclick: close }, item.label) : item.label;
   return h('li', {}, h('span', {}, label), h('span', { class: 'amount' }, item.value));
 }
 

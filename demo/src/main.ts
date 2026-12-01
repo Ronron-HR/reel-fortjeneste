@@ -18,6 +18,7 @@ import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
 import { ads } from './views/ads.ts';
 import { ask } from './views/ask.ts';
+import { comparisonPage } from './views/comparisonPage.ts';
 import { connections } from './views/connections.ts';
 import { customers } from './views/customers.ts';
 import { daily } from './views/daily.ts';
@@ -106,6 +107,7 @@ function draw() {
   else if (section === '') content = overview(context, tour, render);
   else if (section === 'forbindelser') content = connections();
   else if (section === 'indstillinger') content = settings(context, render);
+  else if (section === 'sammenligning' && !id) content = comparisonPage(context, render);
   else if (section === 'ordrer' && !id) content = orders(context);
   else if (section === 'tab' && !id) content = losses(context);
   else if (section === 'rapporter' && !id) content = reports(context);

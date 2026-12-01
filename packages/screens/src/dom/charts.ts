@@ -27,8 +27,8 @@ export function pairBars(rows: readonly BarPair[]): HTMLElement {
     return h('span', { class: `pair-bar ${side}` },
       h('span', { class: value < 0 ? 'fill below' : 'fill', style: `top:${top}%;height:${height}%` }));
   };
-  // Hver n'te dato skrives, så navnene ikke løber sammen.
-  const every = Math.max(1, Math.ceil(rows.length / 8));
+  // Op til tolv navne skrives alle; ellers hver n'te, så de ikke løber sammen.
+  const every = rows.length <= 12 ? 1 : Math.ceil(rows.length / 5);
   return h('div', { class: 'pairs-chart', 'aria-hidden': 'true' },
     h('div', { class: 'pair-plot' },
       h('span', { class: 'zero', style: `top:${(high / span) * 100}%` }),

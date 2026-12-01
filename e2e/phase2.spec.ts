@@ -1,0 +1,100 @@
+/** Datasundhed, niveauer og de nye skærme. De forventede beløb er de samme, som enhedstestene holder op mod facit. */
+import { expect, test as base, type Page } from '@playwright/test';
+
+// Enhver konsolfejl, sidefejl eller fejlet forespørgsel fælder testen.
+const test = base.extend<{ problems: string[] }>({
+  problems: [async ({ page }, use) => {
+    const problems: string[] = [];
+    page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problems.push(m.text()));
+    page.on('pageerror', (error) => problems.push(error.message));
+    page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+    await use(problems);
+    expect(problems).toEqual([]);
+  }, { auto: true }],
+});
+
+const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
+  () => document.documentElement.scrollWidth - document.documentElement.clientWidth), page.url()).toBeLessThanOrEqual(0);
+const dialog = (page: Page) => page.getByRole('dialog');
+
+test('datasundhed står øverst på overblikket og forklarer, hvordan fejlen rettes', async ({ page, isMobile }) => {
+  await page.goto('./#/');
+  const health = page.locator('[data-test="health"]');
+  await expect(health.locator('[data-test="health-summary"]')).toHaveText('1 passer ikke, 2 skal tjekkes, 2 i orden');
+  const above = async () => (await health.boundingBox())!.y < (await page.locator('.cards').boundingBox())!.y;
+  expect(await above()).toBe(true);
+  if (isMobile) await health.locator('summary.health-head').click();
+  const orders = health.locator('li[data-check="orders"]');
+  await expect(orders).toHaveAttribute('data-status', 'wrong');
+  await orders.locator('summary').click();
+  await expect(orders).toContainText('Sådan retter du det:');
+  await expect(orders).toContainText('69 af 70 ordrer stemmer');
+  await expect(orders).toContainText('Eksempeldata. Planlagt integration.');
+  await noHorizontalScroll(page);
+});
+
+test('to niveauer: Enkel viser få tal og en forklaring, og valget huskes', async ({ page }) => {
+  await page.goto('./#/');
+  await page.getByRole('button', { name: 'Enkel' }).click();
+  await expect(page.locator('.chart, .statements, .channels-card')).toHaveCount(0);
+  const explanation = page.locator('[data-test="simple-explanation"]');
+  await expect(explanation).toContainText('Fortjenesten er 677,51 kr. lavere end perioden 24. sep. til 23. okt. 2026.');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Enkel' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.kpi')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Avanceret' }).click();
+  await expect(page.locator('.chart')).toHaveCount(1);
+  await noHorizontalScroll(page);
+});
+
+test('hvert tal kan efterregnes: vandfald, kanaler og en dag i grafen', async ({ page }) => {
+  await page.goto('./#/');
+  await page.locator('.step-figures > summary').click();
+  await page.getByRole('button', { name: 'Forklar varekøb: −7.213,00 kr.' }).click();
+  await expect(dialog(page).locator('.sum-total').first()).toContainText('7.213,00 kr.');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Forklar fortjeneste efter annoncer, Meta: 590,80 kr.' }).click();
+  await expect(dialog(page)).toContainText('Annoncer dag for dag');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.chart canvas[data-drawn="true"]')).toHaveCount(1);
+  await page.locator('.chart .plot').focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog(page).getByRole('heading')).toHaveText('Fortjeneste 22. nov. 2026');
+});
+
+test('sammenligning: samme periode sidste år, til øre, med refusionsstatus', async ({ page }) => {
+  await page.goto('./#/sammenligning');
+  await expect(page.locator('[data-test="cmp-profit"]')).toContainText('5.696,41 kr.');
+  await expect(page.locator('[data-test="cmp-profit"]')).toContainText('B: 6.685,41 kr.');
+  await expect(page.locator('[data-test="change-total"]')).toHaveText('−989,00 kr.');
+  await expect(page.locator('[data-test="compare-status"]')).toContainText('Ikke på lige vilkår endnu');
+  await expect(page.locator('[data-refunds="done"]')).toContainText('Refunderingerne for B er færdige.');
+  await page.getByRole('button', { name: /^Forklar reel fortjeneste:/ }).click();
+  await expect(dialog(page)).toContainText('Periode B: Reel fortjeneste, post for post');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Byt om' }).click();
+  await expect(page.locator('[data-test="change-total"]')).toHaveText('+989,00 kr.');
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Eksportér' }).click();
+  expect((await file).suggestedFilename()).toBe('reel-fortjeneste-sammenligning-2025-10-24-2026-10-24.csv');
+  await noHorizontalScroll(page);
+});
+
+test('sammenligning: det, der ikke er sket, er "Ikke begyndt" og aldrig 0', async ({ page }) => {
+  await page.goto('./#/sammenligning');
+  await page.getByRole('button', { name: 'Black Week' }).click();
+  await expect(page.locator('[data-test="cmp-profit"] .tile-value')).toHaveText('Ikke begyndt');
+  await expect(page.locator('[data-test="cmp-profit"]')).toContainText('B: 3.266,77 kr.');
+  await expect(page.locator('[data-test="changes"]')).toContainText('Der er intet at sammenligne');
+  await page.getByRole('button', { name: 'Året til dato' }).click();
+  await expect(page.locator('[data-test="cmp-profit"] .tile-value')).toHaveText('Ingen data');
+  await page.goto('./#/sammenligning?valg=egen&a-fra=2026-11-10&a-til=2026-11-01');
+  await expect(page.getByRole('alert')).toContainText('Ugyldig periode');
+  await page.getByLabel('Startdato').first().fill('2026-11-02');
+  await page.getByLabel('Slutdato').first().fill('2026-11-08');
+  await page.getByLabel('Startdato').last().fill('2025-11-03');
+  await page.getByLabel('Slutdato').last().fill('2025-11-09');
+  await page.getByRole('button', { name: 'Anvend sammenligning' }).click();
+  await expect(page.locator('[data-test="cmp-profit"]')).toContainText('119,00 kr.');
+  await noHorizontalScroll(page);
+});

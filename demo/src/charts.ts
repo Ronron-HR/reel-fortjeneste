@@ -151,7 +151,11 @@ export function dailyChart(options: {
     onkeydown: (event: Event) => {
       const { key } = event as KeyboardEvent;
       if (key === 'Escape') return hide();
-      if (key === 'Enter' && selected !== null) return options.onDay?.(days[selected]!.date);
+      if (key === 'Enter') {
+        // Ellers ville samme tryk ramme lukkeknappen i det nye ark.
+        event.preventDefault();
+        return options.onDay?.(days[selected ?? days.length - 1]!.date);
+      }
       if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
       event.preventDefault();
       const next = (selected ?? days.length) + (key === 'ArrowLeft' ? -1 : 1);
