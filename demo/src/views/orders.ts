@@ -1,4 +1,5 @@
 import { formatKr, marginTenths, perUnit, type Order, type PeriodOrder, type PeriodReport } from '@reel/engine';
+import { whyOrder } from '@reel/screens';
 import { shipmentOf } from '../../data/carriers.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
@@ -36,7 +37,9 @@ const COLUMNS: Column<PeriodOrder>[] = [
     cell: (o) => [items(o),
       o.refundsInPeriod > 0 && tag(o.hasSale ? 'Refunderet' : 'Kun refusion i perioden'),
       o.refundsOutside > 0 && tag('Refusion uden for perioden'),
-      missingTags(o.result.missing)],
+      missingTags(o.result.missing),
+      // Hvorfor ordren endte, som den gjorde. Regnet på hele ordren.
+      h('small', { class: 'why-short' }, whyOrder(o.result).short)],
   },
   {
     key: 'fragt', label: 'Fragtfirma', value: (o) => shipmentOf(sourceOrder(o))?.carrier ?? null,

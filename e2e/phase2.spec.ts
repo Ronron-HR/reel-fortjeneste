@@ -98,3 +98,22 @@ test('sammenligning: det, der ikke er sket, er "Ikke begyndt" og aldrig 0', asyn
   await expect(page.locator('[data-test="cmp-profit"]')).toContainText('119,00 kr.');
   await noHorizontalScroll(page);
 });
+
+test('ordre: hver linje kan efterregnes, tabsordren får et forslag, og listen siger hvorfor', async ({ page }) => {
+  await page.goto('./#/ordre/1062');
+  await expect(page.locator('[data-test="suggestion"]')).toContainText('Ordrer under 175,45 kr. uden moms giver typisk tab.');
+  await page.getByRole('button', { name: 'Forklar annoncer: −31,02 kr.' }).click();
+  await expect(dialog(page)).toContainText('Dagens annonceudgift');
+  await expect(dialog(page)).toContainText('Ordrens andel');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Forklar moms:/ }).click();
+  await expect(dialog(page)).toContainText('femtedel');
+  await page.keyboard.press('Escape');
+  await page.goto('./#/ordre/1056');
+  await expect(page.locator('.order-title')).toContainText('Delvist refunderet');
+  await page.goto('./#/ordre/1042');
+  await expect(page.locator('[data-test="suggestion"]')).toBeHidden();
+  await page.goto('./#/ordrer');
+  await expect(page.locator('.list tbody tr', { hasText: '#1062' }).locator('.why-short')).toHaveText('Lille ordre: fragt, gebyr og pakning 61,90 kr.');
+  await noHorizontalScroll(page);
+});

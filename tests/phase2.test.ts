@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildReport, computeDataset, type Range } from '@reel/engine';
 import {
-  averageOrders, campaignRows, changeSentence, channelBreakdown, channelRows, dayPairs, monthValues, monthVolumes,
-  periodProfit, presetPair, productPairs, profitBridge, tracking, type ChannelFigure,
+  averageOrders, campaignRows, changeSentence, channelBreakdown, channelRows, dayPairs, explainAdShare, explainCost, explainVat,
+  monthValues, monthVolumes, orderAdvice, periodProfit, presetPair, productPairs, profitBridge, tracking, type ChannelFigure,
 } from '@reel/screens';
 import { buildDemoFile } from '../demo/data/file.ts';
 import { DATA_RANGE, FACIT_RANGE, FULL_RANGE, LAST_7_DAYS, LAST_YEAR_RANGE } from '../demo/data/periods.ts';
@@ -148,5 +148,31 @@ describe('prisprincippet uden priser', () => {
   it('datafilen rummer ingen priser', () => {
     expect(file.pricing.price).toBeNull();
     expect(file.pricing.averagingMonths).toBeNull();
+  });
+});
+
+describe('ordrens linjer', () => {
+  const of = (number: number) => computed.orders.find((o) => o.order.number === number)!;
+
+  it('dagens annonceandele summerer til dagens udgift på alle salgsdage', () => {
+    for (const order of computed.orders) {
+      const sameDay = computed.orders.filter((o) => o.order.date === order.order.date);
+      const spend = current.adSpend.filter((a) => a.date === order.order.date).reduce((s, a) => s + a.ore, 0);
+      expect(explainAdShare(order, sameDay, spend).parts![0]!.total.ore).toBe(spend);
+    }
+  });
+
+  it('moms og kostpris stemmer med motorens ordreresultat', () => {
+    expect(explainVat(of(1056)).rows.at(-1)!.ore).toBe(6_000);
+    expect(explainVat(of(1042)).rows.at(-1)!.ore).toBe(7_500);
+    const order = of(1042);
+    expect(explainCost(order, order.order.lines[0]!.id).rows.at(-1)!.ore).toBe(order.events[0]!.totals.cogs);
+  });
+
+  it('forslag kun ved tab, og aldrig når data mangler', () => {
+    const facts = { minimum: 17_545, returns: new Map() };
+    expect(orderAdvice(of(1062), facts)).toContain('175,45 kr.');
+    expect(orderAdvice(of(1042), facts)).toBeNull();
+    for (const order of computed.orders.filter((o) => o.missing.length > 0)) expect(orderAdvice(order, facts)).toBeNull();
   });
 });

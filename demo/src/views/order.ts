@@ -1,8 +1,13 @@
 /** Ordredetaljen: svaret først, så en afregning i tre grupper ned til "Fortjeneste på ordren". */
 import { formatKr, isEstimate, marginTenths, parseKr, sumTotals, type Known, type OrderResult, type Ore } from '@reel/engine';
+import { explainAdShare, explainCost, explainFee, explainVat, orderAdvice, type AdviceFacts, type Breakdown } from '@reel/screens';
+import { figureButton, showBreakdown } from '@reel/screens/dom';
 import { shipmentOf } from '../../data/carriers.ts';
 import { methodOf } from '../../data/payments.ts';
-import { otherReasons, typicalCostShare, whyLoss } from '../analysis.ts';
+import { breakEvenOrder, otherReasons, returnsByProduct, typicalCostShare, whyLoss } from '../analysis.ts';
+import { assignCustomers } from '../../data/concept.ts';
+import { DATA_RANGE } from '../../data/periods.ts';
+import { DEMO_RULES } from '../../data/rules.ts';
 import { waterfallChart } from '../charts.ts';
 import { explainLink, explainOrder } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
@@ -10,9 +15,9 @@ import { orderWaterfall } from '../model.ts';
 import { isSimulated } from '../scenario.ts';
 import { sourceKind } from '../advanced.ts';
 import { sourceTag } from './tools.ts';
-import { link, readScenario, setScenario } from '../state.ts';
+import { link, readRules, readScenario, setScenario } from '../state.ts';
 import {
-  day, dayYear, empty, marginValue, marked, MISSING_LABEL, missingTags, money, result, simTag, tag, tone, type Context,
+  day, dayYear, empty, marginValue, marked, MISSING_LABEL, missingTags, money, orderLink, result, simTag, tag, tone, type Context,
 } from '../ui.ts';
 
 /** `current` genberegner data, så en simulering slår igennem uden at tegne indtastningsfeltet om. */
@@ -26,6 +31,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
   const original = context.source.orders.find((o) => o.id === order.id)!;
   const shipment = shipmentOf(original);
   const summary = h('div', { class: 'summary', 'data-tour': 'svar' });
+  const suggestion = h('p', { class: 'suggestion', 'data-test': 'suggestion' });
   const before = h('tbody', {});
   const returns = h('tbody', {});
   const after = h('tbody', {});
@@ -57,8 +63,10 @@ export function orderDetail(number: string, context: Context, current: () => Con
   const costs = original.lines.map((line) => {
     const title = `Kostpris, ${line.title}`;
     if (line.unitCost.ore !== null) {
+      const amount = figureButton(minus(line.unitCost.ore * line.quantity), title.toLowerCase(),
+        () => showBreakdown(explainCost(found, line.id), orderLink(context)));
       return { lineId: line.id, editor: null, element: h('tbody', {}, row(title,
-        [minus(line.unitCost.ore * line.quantity), sources && sourceTag(sourceKind([line.unitCost]))], 'part')) };
+        [amount, sources && sourceTag(sourceKind([line.unitCost]))], 'part')) };
     }
     const editor = editableRow({
       id: `cost-${line.id}`, title, action: 'Tilføj kostpris', label: `Tilføj kostpris, ${line.title}`,
@@ -71,9 +79,24 @@ export function orderDetail(number: string, context: Context, current: () => Con
   });
 
   const typical = typicalCostShare(context.computed.orders);
+  const month = context.report(DATA_RANGE);
+  const facts: AdviceFacts = { minimum: breakEvenOrder(month)?.minimum ?? null, returns: returnsByProduct(month) };
+  /** Gør et beløb til en knap med regnestykket bag. */
+  const explainFigure: Figure = (value, label, build) => figureButton(value, label, () => showBreakdown(build(), orderLink(context)));
   function draw() {
-    const next = current().computed.orders.find((o) => o.order.id === order.id)!;
-    const rows = statementRows(next, sources);
+    const computed = current().computed;
+    const next = computed.orders.find((o) => o.order.id === order.id)!;
+    const sameDay = computed.orders.filter((o) => o.order.date === next.order.date);
+    const spend = current().data.adSpend.filter((a) => a.date === next.order.date).reduce((a, x) => a + x.ore, 0);
+    const rows = statementRows(next, sources, {
+      vat: (value) => explainFigure(value, 'moms', () => explainVat(next)),
+      ads: (value) => explainFigure(value, 'annoncer', () => explainAdShare(next, sameDay, spend)),
+      fee: (value) => explainFigure(value, 'betalingsgebyr', () => explainFee(next, methodOf(next.order),
+        (readRules() ?? DEMO_RULES).fees[methodOf(next.order)])),
+    });
+    const advice = orderAdvice(next, facts);
+    suggestion.hidden = !advice;
+    suggestion.replaceChildren(h('strong', {}, 'Forslag: '), advice ?? '');
     summary.replaceChildren(verdict(next, typical),
       waterfallChart(orderWaterfall(next), { label: 'Fra kundens betaling til fortjeneste', mini: true }));
     before.replaceChildren(...rows.before);
@@ -83,7 +106,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
     after.replaceChildren(...rows.after);
     const open = details.querySelector('details')?.open ?? false;
     details.replaceChildren(...[allocation(next, open)].filter((n): n is HTMLElement => !!n));
-    side.replaceChildren(...[timeline(next), about(next, shipment)].filter((n): n is HTMLElement => !!n));
+    side.replaceChildren(...[timeline(next), about(next, shipment, context)].filter((n): n is HTMLElement => !!n));
   }
   draw();
 
@@ -91,19 +114,26 @@ export function orderDetail(number: string, context: Context, current: () => Con
   const missingCost = costs.find((c) => c.editor)?.editor;
   if (context.query.get('tilfoej') === 'kostpris' && missingCost) requestAnimationFrame(() => missingCost.open());
 
+  const refunded = sumTotals(found.events.map((e) => e.totals));
+  const state = found.missing.length > 0 ? 'Mangler data'
+    : refunded.refundGross === 0 ? null : refunded.refundGross >= refunded.paidGross ? 'Refunderet' : 'Delvist refunderet';
   return [
     h('p', {}, h('a', { href: link('/ordrer', context.query) }, 'Tilbage til ordrer')),
-    h('h1', {}, `Ordre #${order.number} · ${day(order.date)}`),
+    h('div', { class: 'order-title' }, h('h1', {}, `Ordre #${order.number} · ${day(order.date)}`), state && tag(state, 'tag-missing')),
     summary,
+    suggestion,
     h('div', { class: 'columns' },
       h('div', {},
-        sourceSwitch,
-        h('table', { class: 'statement', 'aria-label': 'Afregning' },
-          before, costs.map((c) => c.element), returns, shipping.element, after),
+        h('section', { class: 'card settlement' },
+          h('div', { class: 'card-head' }, h('h2', {}, 'Regnestykket'), sourceSwitch),
+          h('table', { class: 'statement', 'aria-label': 'Afregning' },
+            before, costs.map((c) => c.element), returns, shipping.element, after)),
         details),
       side),
   ];
 }
+
+type Figure = (value: Node, label: string, build: () => Breakdown) => HTMLElement;
 
 /** Svaret øverst. Er noget ukendt, påstås der hverken gevinst eller tab. */
 function verdict(found: OrderResult, typical: number): HTMLElement {
@@ -141,7 +171,7 @@ function minus(ore: Ore): HTMLElement {
 const missingTag = () => tag('Mangler', 'tag-missing');
 
 /** De rækker, der tegnes om. Kostpriser og fragt har deres egne afsnit, så indtastningen bevares. */
-function statementRows(found: OrderResult, advanced: boolean) {
+function statementRows(found: OrderResult, advanced: boolean, explain: Record<'vat' | 'ads' | 'fee', (value: Node) => HTMLElement>) {
   const { order, events } = found;
   const totals = sumTotals(events.map((e) => e.totals));
   const sim = isSimulated(order);
@@ -149,8 +179,8 @@ function statementRows(found: OrderResult, advanced: boolean) {
   const charge = order.shippingCharge;
   const excluded = events[0]!.lines.filter((l) => l.heldOut > 0).map((l) => l.title).join(' og ');
   const cost = (label: Child, ore: Ore | null) => row(label, ore === null ? missingTag() : minus(ore), 'part');
-  const known = (label: Child, value: Known) => row(label,
-    [value.ore === null ? missingTag() : isEstimate(value) ? [tag('Skøn'), ' ', minus(value.ore)] : minus(value.ore),
+  const known = (label: Child, value: Known, show: (value: Node) => Node = (node) => node) => row(label,
+    [value.ore === null ? missingTag() : isEstimate(value) ? [tag('Skøn'), ' ', show(minus(value.ore))] : show(minus(value.ore)),
       advanced && sourceTag(sourceKind([value]))], 'part');
   const returnFreight = events.reduce((a, e) => a + (e.refund?.returnShipping?.ore ?? 0), 0);
 
@@ -167,7 +197,7 @@ function statementRows(found: OrderResult, advanced: boolean) {
     ...(totals.refundGross > 0 ? [row('Refunderet til kunden', minus(totals.refundGross), 'part')] : []),
     row(totals.refundGross > 0 ? 'Kunden betalte efter refusion' : 'Kunden betalte', money(totals.paidGross - totals.refundGross), 'sum'),
     group('Moms'),
-    row('Moms (25 %)', minus(totals.vat), 'part'),
+    row('Moms (25 %)', explain.vat(minus(totals.vat)), 'part'),
     // Uden linjen går regnestykket ikke op for øjet, når et salg holdes ude.
     ...(totals.heldOut > 0 ? [row(`Ikke regnet med, ${excluded}`, minus(totals.heldOut), 'part')] : []),
     totals.heldOut > 0
@@ -181,10 +211,10 @@ function statementRows(found: OrderResult, advanced: boolean) {
   const after = [
     ...(returnFreight > 0 ? [cost(['Returfragt', h('small', {}, 'Fragt for returvaren (demodata)')], returnFreight)] : []),
     known(['Betalingsgebyr', h('small', {}, isEstimate(order.costs.paymentFee)
-      ? `${methodOf(order)}, efter reglen i Indstillinger` : `${methodOf(order)} (demodata)`)], order.costs.paymentFee),
+      ? `${methodOf(order)}, efter reglen i Indstillinger` : `${methodOf(order)} (demodata)`)], order.costs.paymentFee, explain.fee),
     known('Emballage', order.costs.packaging),
     known('Pluk og pak', order.costs.pickPack),
-    cost('Annoncer', totals.ads),
+    row('Annoncer', explain.ads(minus(totals.ads)), 'part'),
     row('Udgifter i alt', marked(minus(totals.variable + totals.ads), sim), 'sum'),
     row(found.missing.length > 0 ? 'Fortjeneste på ordren (ufuldstændig)' : 'Fortjeneste på ordren',
       marked(result(totals.after, found.missing.length > 0), sim), 'sum total'),
@@ -312,7 +342,7 @@ function timeline(found: OrderResult): HTMLElement | null {
   if (found.events.length < 2) return null;
   const sim = isSimulated(found.order);
   const title = new Map(found.order.lines.map((l) => [l.id, l.title]));
-  return h('section', {},
+  return h('section', { class: 'card' },
     h('h2', {}, 'Forløb'),
     h('ol', { class: 'timeline' }, found.events.map((event) => h('li', {},
       h('div', {}, h('strong', {}, dayYear(event.date)), ' ', event.kind === 'sale' ? 'Salg' : 'Refusion'),
@@ -325,15 +355,22 @@ function timeline(found: OrderResult): HTMLElement | null {
     h('p', { class: 'muted' }, 'Hver post tæller i den periode, hvor den er dateret.'));
 }
 
-function about(found: OrderResult, shipment: ReturnType<typeof shipmentOf>): HTMLElement {
+function about(found: OrderResult, shipment: ReturnType<typeof shipmentOf>, context: Context): HTMLElement {
   const { order, missing } = found;
+  const campaign = context.file.attribution.campaigns.find((c) => c.id === context.file.attribution.orders[order.id]);
+  // Opdigtede kundenumre: hvilket køb i rækken er det?
+  const ids = assignCustomers(context.raw.orders);
+  const customer = ids.get(order.id)!;
+  const earlier = context.raw.orders.filter((o) => ids.get(o.id) === customer && (o.date < order.date || (o.date === order.date && o.number <= order.number))).length;
   const units = order.lines.reduce((a, l) => a + l.quantity, 0);
   const item = (label: string, value: Child) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
-  return h('section', {},
+  return h('section', { class: 'card' },
     h('h2', {}, 'Om ordren'),
     h('dl', { class: 'facts' },
       item('Dato', dayYear(order.date)),
       item('Varer', `${units} stk.`),
+      item('Kunde', [`Nr. ${customer} · ${earlier}. køb `, tag('Eksempel')]),
+      item('Annoncekanal', [campaign ? `${campaign.channel} ` : 'Ingen ', tag('Eksempel')]),
       item('Fragt til kunden', order.shippingCharge.status === 'free' ? 'Gratis' : order.shippingCharge.status === 'charged' ? 'Betalt af kunden' : 'Mangler'),
       item('Betalingsmetode', [`${methodOf(order)} `, tag('Demodata')]),
       shipment && item('Fragtfirma', [`${shipment.carrier}, pakke ${shipment.parcel} `, tag('Demodata')]),
