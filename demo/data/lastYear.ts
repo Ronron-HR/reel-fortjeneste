@@ -14,7 +14,7 @@ const SALE = { from: '2025-12-27', to: '2026-01-31' };
 const FIRST_NUMBER_END = 800;
 
 /** Kostprisen i 2025, før 1. jan. 2026, hvor 2026-priserne gælder. */
-const COSTS_2025: Record<string, number> = {
+export const COSTS_2025: Record<string, number> = {
   't-shirt': 9000, hoodie: 6900, stroemper: 2800, kasket: 3800, sweatshirt: 15200, mulepose: 2000,
 };
 const history = (productId: string): CostPeriod[] =>
