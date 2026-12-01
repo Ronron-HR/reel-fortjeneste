@@ -3,6 +3,8 @@ import './style.css';
 import '@reel/screens/screens.css';
 import './om/tokens.css';
 import './om/overview.css';
+// Studio-designet ligger sidst og styrer farver, skrift og form på alle skærme.
+import './studio/studio.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
 import { DATA_RANGE } from '../data/periods.ts';
@@ -21,6 +23,7 @@ import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
 import { ads } from './views/ads.ts';
 import { ask } from './views/ask.ts';
+import { campaignPage } from './views/campaign.ts';
 import { channelsPage } from './views/channelsPage.ts';
 import { comparisonPage } from './views/comparisonPage.ts';
 import { connections } from './views/connections.ts';
@@ -97,16 +100,16 @@ function draw() {
   // Uden adresse vises startsiden. Alle direkte links går uden om den.
   const landing = location.hash === '';
   document.body.classList.toggle('on-start', landing);
-  // Overblik har det nye designsprog (OviaMetric, arbejdsnavn); de øvrige skærme er uændrede.
+  // Overblik har sin egen opbygning (klassen "om"); farver og skrift er de samme som på de øvrige skærme.
   const om = !landing && section === '';
   document.documentElement.classList.toggle('om', om);
-  document.title = om ? 'Overblik · OviaMetric (arbejdsnavn)' : TITLE;
+  document.title = om ? 'Overblik · OviaMetric' : section === 'kampagne' ? 'Kampagne · OviaMetric' : TITLE;
   // Kom-i-gang-listen krydser af, når siden er set.
   if (section === 'tab') tick({ tab: true });
   if (section === 'indstillinger' && query.get('sektion') === 'regler') tick({ rules: true });
   drawMenus(sectionOf(section), query, find);
   // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
-  const timeless = ['forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning'].includes(section);
+  const timeless = ['forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne'].includes(section);
   periodSlot.replaceChildren(...(landing || timeless ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/';
@@ -117,6 +120,7 @@ function draw() {
   if (landing) content = start(context, tour);
   else if (section === '') content = overview(context, tour, render);
   else if (section === 'forbindelser') content = connections();
+  else if (section === 'kampagne' && !id) content = campaignPage(context, render);
   else if (section === 'indstillinger') content = settings(context, render);
   else if (section === 'sammenligning' && !id) content = comparisonPage(context, render);
   else if (section === 'kanaler' && !id) content = channelsPage(context);

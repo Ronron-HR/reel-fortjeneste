@@ -1,4 +1,4 @@
-/** Menuerne: fem sider og fanen "Koncept" øverst, tandhjul til det øvrige. På smalle skærme fire sider og "Mere" nederst. */
+/** Menuerne: seks sider og fanen "Koncept" øverst, tandhjul til det øvrige. På smalle skærme fire sider og "Mere" nederst. */
 import { h, type Child } from './dom.ts';
 import { icon, type IconName } from './icons.ts';
 import { link } from './state.ts';
@@ -11,6 +11,7 @@ export interface Page {
 
 export const MAIN: Page[] = [
   { path: '/', label: 'Overblik', icon: 'overview' },
+  { path: '/kampagne', label: 'Kampagne', icon: 'campaign' },
   { path: '/ordrer', label: 'Ordrer', icon: 'orders' },
   { path: '/produkter', label: 'Produkter', icon: 'products' },
   { path: '/tab', label: 'Tab-analyse', icon: 'losses' },

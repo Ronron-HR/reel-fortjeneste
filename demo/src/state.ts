@@ -117,7 +117,7 @@ function save(kind: Kind, next: Scenario): void {
 }
 
 /** Et valg, der kun gemmes i brugerens browser. Virker også uden lagring, indtil siden lukkes. */
-function saved<T>(name: string, fallback: T, valid: (value: unknown) => value is T) {
+export function saved<T>(name: string, fallback: T, valid: (value: unknown) => value is T) {
   const key = `reel-fortjeneste:${name}`;
   let cached: T | undefined;
   return {

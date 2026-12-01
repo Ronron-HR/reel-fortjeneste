@@ -107,6 +107,7 @@ function step(context: Context, current: number, actions: (next: string, back?: 
     h('p', {}, 'Overblikket viser fortjenesten, og Datasundhed viser, hvad der ikke stemmer endnu. Sporingen er planlagt og kører ikke.'),
     h('p', {}, h('a', { class: 'button primary', href: '#/' }, 'Gå til overblikket')),
     dataTable('setup-next', ['Næste skridt', 'Hvor'], [
+      { head: 'Undersøg en periode, du allerede har kørt', cells: [h('a', { href: '#/kampagne?trin=1' }, 'Kampagne')] },
       { head: 'Tilføj manglende kostpris', cells: [h('a', { href: '#/ordrer?vis=mangler' }, 'Ordrer med manglende data')] },
       { head: 'Sammenlign med sidste år', cells: [h('a', { href: '#/sammenligning' }, 'Sammenligning')] },
     ]),

@@ -20,14 +20,14 @@ const METRICS = [['fortjeneste', 'Fortjeneste'], ['salg', 'Salg'], ['margin', 'M
 type Metric = (typeof METRICS)[number][0];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'];
 
-interface Side {
+export interface Side {
   range: Range;
   state: PeriodState;
   /** Kun når data dækker hele perioden. */
   found: Covered | null;
 }
 
-function sideOf(context: Context, range: Range): Side {
+export function sideOf(context: Context, range: Range): Side {
   const state = periodState(range, context.file.today, [context.file.covered.current, context.file.covered.lastYear]);
   return { range, state, found: state === 'data' ? context.covered(range) : null };
 }
@@ -118,9 +118,9 @@ function periodCard(a: Side, b: Side, swapped: boolean, go: (v: Record<string, s
 }
 
 /** Hvad man skal vide, før tallene læses: ikke begyndt, manglende data og refusioner, der stadig kan komme. */
-function status(context: Context, a: Side, b: Side): Child {
+export function status(context: Context, a: Side, b: Side, names: readonly [string, string] = ['A', 'B']): Child {
   const lines: Child[] = [];
-  for (const [name, side] of [['A', a], ['B', b]] as const) {
+  for (const [name, side] of [[names[0], a], [names[1], b]] as const) {
     if (side.state === 'not-started') lines.push(h('li', {}, h('strong', {}, `Periode ${name} er ikke begyndt. `), `Den starter ${dayYear(side.range.from)}.`));
     else if (side.state === 'ongoing') lines.push(h('li', {}, h('strong', {}, `Periode ${name} er ikke afsluttet. `), `Data går til og med ${dayYear(context.file.today)}.`));
     else if (side.state === 'missing') lines.push(h('li', {}, h('strong', {}, `Periode ${name} har ikke data hele vejen. `), 'Derfor vises ingen tal for den.'));
@@ -146,22 +146,32 @@ const reports = (a: Side, b: Side) => [a.found?.report ?? null, b.found?.report 
 const missingText = (s: Side) => (s.state === 'data' ? 'Ingen data' : STATE_TEXT[s.state]);
 
 /** Regnestykket for et tal i begge perioder, ned til ordrerne. */
-function both(title: string, key: AmountKey, a: Side, b: Side, value: (r: PeriodReport) => number): Breakdown {
-  const sides = ([['A', a], ['B', b]] as const).filter(([, s]) => s.found);
+export function both(
+  title: string, key: AmountKey, a: Side, b: Side, value: (r: PeriodReport) => number,
+  names: readonly [string, string] = ['Periode A', 'Periode B'],
+): Breakdown {
+  const named = [[names[0], a], [names[1], b]] as const;
   return {
     title, meaning: 'Tallet i hver periode og posterne bag det.',
-    rows: ([['A', a], ['B', b]] as const).map(([name, s]) => ({
-      label: `Periode ${name}, ${rangeText(s.range)}`, value: s.found ? formatKr(value(s.found.report)) : missingText(s),
+    rows: named.map(([name, s]) => ({
+      label: `${name}, ${rangeText(s.range)}`, value: s.found ? formatKr(value(s.found.report)) : missingText(s),
     })),
-    parts: sides.map(([name, s]) => {
+    parts: named.filter(([, s]) => s.found).map(([name, s]) => {
       const parts = amountParts(key, sourceOf(s.found!.report, s.found!.data));
-      return { ...parts, title: `Periode ${name}: ${parts.title}` };
+      return { ...parts, title: `${name}: ${parts.title}` };
     }),
   };
 }
 
+/** Beløbet bag hver post i "Hvad ændrede sig?". Nøglerne er de samme som regnestykkets. */
+export const STEP_AMOUNT: Record<BridgeKey, (r: PeriodReport) => number> = {
+  sales: (r) => r.totals.net, cogs: (r) => r.totals.cogs, shipping: (r) => r.totals.shipping,
+  fees: (r) => r.totals.paymentFee + r.totals.packaging + r.totals.pickPack, ads: (r) => r.adsTotal, fixed: (r) => r.fixed,
+  heldOut: (r) => r.totals.heldOut,
+};
+
 /** Kun ordrer fra i år har en ordreside; ordrer fra året før står uden link. */
-const currentOrder = (context: Context) => (order: number) =>
+export const currentOrder = (context: Context) => (order: number) =>
   (context.data.orders.some((o) => o.number === order) ? orderLink(context)(order) : null);
 
 function tiles(context: Context, a: Side, b: Side): HTMLElement {
@@ -227,17 +237,11 @@ function changes(context: Context, a: Side, b: Side): HTMLElement {
   }
   const steps = profitBridge(now, before);
   const total = periodProfit(now) - periodProfit(before);
-  const keys: Record<BridgeKey, AmountKey> = { sales: 'sales', cogs: 'cogs', shipping: 'shipping', fees: 'fees', ads: 'ads', fixed: 'fixed', heldOut: 'heldOut' };
-  const stepAmount: Record<BridgeKey, (r: PeriodReport) => number> = {
-    sales: (r) => r.totals.net, cogs: (r) => r.totals.cogs, shipping: (r) => r.totals.shipping,
-    fees: (r) => r.totals.paymentFee + r.totals.packaging + r.totals.pickPack, ads: (r) => r.adsTotal, fixed: (r) => r.fixed,
-    heldOut: (r) => r.totals.heldOut,
-  };
   return card(
     h('p', { class: 'muted' }, `Fra ${formatKr(periodProfit(before))} (B) til ${formatKr(periodProfit(now))} (A) i fortjeneste`),
     h('ul', { class: 'bridge' }, steps.map((step) => h('li', {}, h('span', {}, step.label),
       h('span', { class: `amount ${step.effect > 0 ? 'gain' : 'loss'}` }, figureButton(signedKr(step.effect), step.label.toLowerCase(),
-        () => showBreakdown(both(step.label, keys[step.key], a, b, stepAmount[step.key]), currentOrder(context))))))),
+        () => showBreakdown(both(step.label, step.key, a, b, STEP_AMOUNT[step.key]), currentOrder(context))))))),
     h('p', { class: 'bridge-total' }, h('span', {}, 'Samlet ændring'),
       h('span', { class: `amount ${total > 0 ? 'gain' : total < 0 ? 'loss' : ''}`, 'data-test': 'change-total' }, signedKr(total))),
     h('p', { class: 'summary-line' }, changeSentence(now, before, 'periode B')));

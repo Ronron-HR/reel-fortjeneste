@@ -54,7 +54,7 @@ export function daily(context: Context, redraw: () => void): Child {
         h('div', { class: 'screen' },
           h('p', { class: 'phone-date' }, dayName(date)),
           h('div', { class: 'notification', 'data-test': 'notification' },
-            h('p', { class: 'app' }, h('span', { class: 'app-icon', 'aria-hidden': 'true' }), 'Reel fortjeneste', h('span', {}, 'Eksempel')),
+            h('p', { class: 'app' }, h('span', { class: 'app-icon', 'aria-hidden': 'true' }), 'OviaMetric', h('span', {}, 'Eksempel')),
             h('p', {}, h('strong', { 'data-answer': true }, found.headline)),
             found.status && h('p', {}, found.status)))),
       h('article', { class: 'card mail', 'aria-label': 'Dagsrapport' },

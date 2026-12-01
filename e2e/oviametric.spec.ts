@@ -229,7 +229,7 @@ test('overblik har det nye design; de øvrige skærme er uændrede, og broen sum
   await page.goto('./#/ordrer');
   await expect(page.locator('html.om')).toHaveCount(0);
   await expect(page.locator('.om-lockup').locator('visible=true')).toHaveCount(0);
-  await expect(page.locator('.brand')).toHaveText('Reel fortjeneste');
+  await expect(page.locator('.brand')).toHaveText('OviaMetric');
 });
 
 test('overblik: periode B kan skiftes til sidste år, og nøgletal og bro følger med', async ({ page }) => {

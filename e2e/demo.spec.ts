@@ -606,18 +606,15 @@ test('ukendte adresser har forklarende tilstande', async ({ page }) => {
 test('startsiden viser før og efter fra demobutikken, og tallene passer med overblikket', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'Shopify viser hvad du sælger. Reel fortjeneste viser hvad du tjener.');
+    'Se, om din kampagne gav mere fortjeneste end sidste år – og hvor forskellen blev af.');
   const line = page.locator('.compare-line');
   await expect(line).toHaveText('Kunderne betalte: 27.527,50 kr. Reelt tilbage: 5.696,41 kr.');
   await expect(page.getByText('Fiktive data.', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('Demobutik · fiktive data')).toBeVisible();
   await expect(page.locator('.menu-top, .menu-bottom, #period summary').locator('visible=true')).toHaveCount(0);
   await answerOnFirstScreen(page);
-  // Kun det, der findes i dag, er en grund. Resten står som "På vej".
-  await expect(page.locator('.reason h3')).toHaveText(
-    ['Dansk moms regnet rigtigt', 'Hele regnestykket pr. ordre', 'Ærlig om skøn og manglende data']);
+  // Det, der ikke findes endnu, står som "På vej".
   await expect(page.locator('.coming')).toContainText('På vej: MobilePay, Klarna, Shipmondo, e-conomic og drift i EU');
-  await expect(page.locator('.reasons')).not.toContainText(/i EU|MobilePay/);
   await page.getByText('Hvor blev resten af?').click();
   await expect(page.locator('.where li')).toHaveCount(4);
   await noHorizontalScroll(page);
@@ -768,7 +765,7 @@ test('fragtfirma vises på ordren og kan filtreres på ordrer og produkter', asy
 
 test('topbaren har appnavn og en butiksvælger, der ikke er et dødt klik', async ({ page }) => {
   await page.goto('./#/ordrer');
-  await expect(page.locator('.brand')).toHaveText('Reel fortjeneste');
+  await expect(page.locator('.brand')).toHaveText('OviaMetric');
   const store = page.locator('.store');
   await store.locator('summary').click();
   await expect(store).toContainText('Demobutik med fiktive data');
@@ -1045,14 +1042,14 @@ test('produkter viser returandel og fortjeneste efter returer', async ({ page })
 test('navigation: fem sider og "Koncept" øverst, eller fire og "Mere"; resten ligger i en menu', async ({ page, isMobile }) => {
   await page.goto('./#/');
   if (isMobile) {
-    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Ordrer', 'Produkter', 'Tab-analyse']);
+    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Kampagne', 'Ordrer', 'Produkter']);
     await expect(page.locator('.menu-bottom summary')).toHaveText('Mere');
     await page.locator('.menu-bottom summary').click();
-    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Rapporter', /^Koncept\s*Demodata$/, 'Vision', 'Forbindelser', 'Indstillinger']);
+    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Tab-analyse', 'Rapporter', /^Koncept\s*Demodata$/, 'Vision', 'Forbindelser', 'Indstillinger']);
     await noHorizontalScroll(page);
     await page.locator('.menu-bottom .menu a', { hasText: 'Rapporter' }).click();
   } else {
-    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Ordrer', 'Produkter', 'Tab-analyse', 'Rapporter', /^Koncept\s*Demodata$/]);
+    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Kampagne', 'Ordrer', 'Produkter', 'Tab-analyse', 'Rapporter', /^Koncept\s*Demodata$/]);
     await page.locator('.gear summary').click();
     await expect(page.locator('.gear .menu a')).toHaveText(['Indstillinger', 'Forbindelser']);
     await page.keyboard.press('Escape');
@@ -1099,7 +1096,7 @@ test('søg overalt: Ctrl+K og søgeikonet finder ordrer, produkter, sider og nø
   await expect(page.locator('.kpi')).toHaveCount(4);
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: 'Søg' });
-  await expect(dialog.locator('.hit')).toHaveCount(7);
+  await expect(dialog.locator('.hit')).toHaveCount(8);
   await dialog.getByRole('searchbox', { name: 'Søg' }).fill('1056');
   await expect(dialog.getByRole('status')).toHaveText('1 resultat');
   await page.keyboard.press('Enter');
@@ -1241,19 +1238,17 @@ test('tabeller: filtre, kolonner, sortering, kilder og eksport er altid til råd
   await expect(page).toHaveURL(/kilder=1/);
 });
 
-test('startsiden viser de tre stærkeste skærmbilleder med ærlig status', async ({ page }) => {
+test('startsiden har designets afsnit i rækkefølge og siger ærligt, hvad der ikke virker', async ({ page }) => {
   await page.goto('./');
-  const features = page.locator('.features li');
-  await expect(features.locator('h3')).toHaveText(['Overblik', 'Hvorfor tab', 'Annoncer']);
-  await expect(features.nth(1)).toContainText('planlagt i appen');
-  await expect(features.nth(2)).toContainText('Koncept');
-  for (const image of await features.locator('img').all()) {
-    await image.scrollIntoViewIfNeeded();
-    await expect.poll(() => image.evaluate((e: HTMLImageElement) => e.complete && e.naturalWidth)).toBe(760);
-  }
+  await expect(page.locator('.s-front h2')).toHaveText([
+    'Mere salg end sidste år. Tjente du også mere?', /^Hvorfor blev dækningsbidraget 842,02\skr\. mindre\?$/,
+    'Hver ordre bliver til en linje, du kan læse.', 'Følg tråden ind i regnskabet.',
+  ]);
+  await expect(page.locator('.s-foot')).toContainText('ikke alle forbindelser er bygget');
+  await expect(page.locator('.s-foot')).toContainText('ikke prøvet i en rigtig butik');
   await noHorizontalScroll(page);
-  await features.nth(1).getByRole('link').click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tab-analyse');
+  await page.getByRole('link', { name: 'Åbn ordre #1042' }).click();
+  await expect(orderResult(page)).toContainText('129,00 kr.');
 });
 
 test('uden tilvalg vises ingen fagudtryk uden forklaring', async ({ page }) => {
