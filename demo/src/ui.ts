@@ -74,7 +74,7 @@ export function changeBadge(tenths: number | null, options: { goodWhenUp: boolea
   const text = options.points ? size.replace(' %', ' pp') : size;
   if (tenths === 0) return h('span', { class: 'badge flat' }, `Uændret ${text}`);
   const up = tenths > 0;
-  return h('span', { class: `badge ${up === options.goodWhenUp ? 'good' : 'bad'}`, title: options.points ? 'pp = procentpoint: forskellen mellem to procenttal' : undefined },
+  return h('span', { class: `badge ${up === options.goodWhenUp ? 'good' : 'bad'}`, 'data-direction': up ? 'up' : 'down', title: options.points ? 'pp = procentpoint: forskellen mellem to procenttal' : undefined },
     icon(up ? 'up' : 'down'),
     h('span', { class: 'hidden-text' }, up ? 'op ' : 'ned '), text);
 }

@@ -2,14 +2,16 @@
 import { adEfficiency, feeComparison, formatKr, isEstimate, type PeriodReport, type Range } from '@reel/engine';
 import {
   amountParts, changeSentence, channelBreakdown, channelRows, dataHealth, LEVEL_NAMES, LEVELS, perKroneText, profitBridge,
-  signedKr, SIMPLE_MAX, sourceOf, yearBefore, type AmountKey, type Breakdown, type ChannelFigure, type ChannelRow, type Level,
+  signedKr, SIMPLE_MAX, sourceOf, yearBefore, type AmountKey, type Breakdown, type BridgeKey, type ChannelFigure, type ChannelRow,
+  type Level,
 } from '@reel/screens';
-import { figureButton, healthBox, segmented, showBreakdown } from '@reel/screens/dom';
+import { bridgeChart, figureButton, healthBox, segmented, showBreakdown } from '@reel/screens/dom';
 import { methodOf } from '../../data/payments.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { breakEvenOrder, monthForecast, monthToDate, warnings } from '../analysis.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { dailyChart, waterfallChart, type ChartMode } from '../charts.ts';
+import { nextTask } from '../task.ts';
 import { explainAds, explained, explainFees, explainForecast, explainLink, explainMinimum, explainQuality } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
 import { feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange } from '../model.ts';
@@ -95,6 +97,7 @@ function figures(context: Context, range: Range, level: Level): { content: Child
         onDay: (date) => showBreakdown(profitBreakdown(context, { from: date, to: date }), orderHref),
         onMode: (next) => keepInAddress('/', query, { graf: next === 'margin' ? next : '' }),
       })),
+    bridgeCard(context, report),
     h('section', { class: 'card', 'data-tour': 'fald' },
       h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
       waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
@@ -113,6 +116,36 @@ function figures(context: Context, range: Range, level: Level): { content: Child
       comparison(context, report)),
   ];
   return { content, customise: numbers.button };
+}
+
+/** Profit Bridge mod perioden før. Udelades, når der ikke er en forrige periode at regne fra. */
+function bridgeCard(context: Context, report: PeriodReport): Child {
+  const range = context.period.key === 'facit' || report.to > DATA_RANGE.to ? null : previousRange(report, FULL_RANGE.from);
+  if (!range) return null;
+  const before = context.report(range);
+  const steps = profitBridge(report, before);
+  const open = (key: BridgeKey) => {
+    const step = steps.find((s) => s.key === key)!;
+    const now = amountParts(key, sourceOf(report, context.data));
+    const then = amountParts(key, sourceOf(before, context.data));
+    showBreakdown({
+      title: step.label, meaning: 'Beløbet i de to perioder og forskellens virkning på fortjenesten.',
+      rows: [{ label: rangeText(range), value: then.total.value }, { label: rangeText(report), value: now.total.value },
+        { label: 'Virkning på fortjenesten', value: signedKr(step.effect), total: true }],
+      parts: [{ ...now, title: `${now.title}, ${rangeText(report)}` }, { ...then, title: `${then.title}, ${rangeText(range)}` }],
+    }, orderLink(context));
+  };
+  const end = (label: Range, own: PeriodReport) => ({ label: `${day(label.from)} – ${day(label.to)}`, ore: kpis(own).profit });
+  const body = h('div', { class: 'bridge-holder' });
+  // Broen ligger under første skærm og bygges, når nøgletallene er vist.
+  void nextTask().then(() => body.replaceChildren(
+    bridgeChart({ start: end(range, before), end: end(report, report), steps, action: 'Se posterne bag', onSelect: open })));
+  return h('section', { class: 'card bridge-card', 'data-test': 'profit-bridge' },
+    h('div', {},
+      h('h2', {}, 'Hvorfor ændrede fortjenesten sig?', report.simulated && [' ', simTag()]),
+      h('p', { class: 'label' }, `Profit Bridge · ${rangeText(range)} → ${rangeText(report)}`)),
+    body,
+    h('p', { class: 'muted' }, 'Tryk på en årsag for posterne ned til ordrerne. Trinene summerer til forskellen, til øre.'));
 }
 
 /** Samme dage året før til den stiplede linje. Udelades, når året før ikke dækker hele perioden. */

@@ -1,6 +1,8 @@
 import '@fontsource-variable/inter';
 import './style.css';
 import '@reel/screens/screens.css';
+import './om/tokens.css';
+import './om/overview.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
 import { DATA_RANGE } from '../data/periods.ts';
@@ -36,6 +38,7 @@ import { setupPage } from './views/setupPage.ts';
 import { start } from './views/start.ts';
 import { vision } from './views/vision.ts';
 
+const TITLE = document.title;
 const view = document.querySelector<HTMLElement>('#view')!;
 const periodSlot = document.querySelector<HTMLElement>('#period')!;
 const banner = document.querySelector<HTMLElement>('#simulation')!;
@@ -94,6 +97,10 @@ function draw() {
   // Uden adresse vises startsiden. Alle direkte links går uden om den.
   const landing = location.hash === '';
   document.body.classList.toggle('on-start', landing);
+  // Overblik har det nye designsprog (OviaMetric, arbejdsnavn); de øvrige skærme er uændrede.
+  const om = !landing && section === '';
+  document.documentElement.classList.toggle('om', om);
+  document.title = om ? 'Overblik · OviaMetric (arbejdsnavn)' : TITLE;
   // Kom-i-gang-listen krydser af, når siden er set.
   if (section === 'tab') tick({ tab: true });
   if (section === 'indstillinger' && query.get('sektion') === 'regler') tick({ rules: true });
