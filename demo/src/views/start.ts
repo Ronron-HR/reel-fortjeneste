@@ -8,6 +8,7 @@ import {
   type AmountKey, type BridgeKey,
 } from '@reel/screens';
 import { showBreakdown } from '@reel/screens/dom';
+import { pilot } from '../pilot/state.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
 import { explained, explainKpi } from '../explain.ts';
@@ -31,6 +32,7 @@ export function start(context: Context, startTour: () => void): Child {
         h('p', {}, 'Se, hvad butikken tjente. Skift periode, undersøg en vare, og hent din egen kopi af rapporten.'),
         h('p', { class: 's-actions' },
           h('a', { class: 'button primary large', href: '#/' }, 'Se demoen'),
+          h('a', { class: 'button large', href: '#/start' }, 'Kom i gang'),
           h('button', { type: 'button', class: 'button large', onclick: startTour }, 'Vis rundtur')))),
     h('div', { class: 's-foot' },
       h('p', {}, h('strong', {}, 'OviaMetric'), ' · Udviklet af OviaSpecs · OviaMetric er et arbejdsnavn.'),
@@ -70,10 +72,13 @@ function hero(context: Context): HTMLElement {
   });
   return h('section', { class: 's-hero', 'aria-labelledby': 's-title' },
     h('div', { class: 's-hero-head' },
-      h('h1', { id: 's-title' }, 'Se, om din kampagne gav mere fortjeneste end sidste år – og hvor forskellen blev af.'),
+      h('h1', { id: 's-title' }, 'Se, hvad din webshop tjener, og hvorfor det ændrer sig.'),
       h('div', { class: 's-lead' },
-        h('p', {}, 'Til danske Shopify-ejere, der skal beslutte, om en kampagne er værd at gentage.'),
-        h('p', { class: 's-actions' }, h('a', { class: 'button primary', href: '#/kampagne' }, 'Undersøg en kampagne')))),
+        h('p', {}, 'Til danske Shopify-ejere. Sammenlign med sidste måned og sidste år, se hvilke tal der er sikre, og hvad du bør undersøge.'),
+        h('p', { class: 'muted' }, 'Start med din seneste kampagne: gav den mere fortjeneste end sidste år, og hvor blev forskellen af?'),
+        h('p', { class: 's-actions' },
+          h('a', { class: 'button primary', href: '#/start', 'data-test': 'kom-i-gang-forside' }, pilot().onboarding === 'i-gang' ? 'Fortsæt opsætningen' : 'Kom i gang'),
+          h('a', { class: 'button', href: '#/kampagne' }, 'Undersøg en kampagne')))),
     h('div', { class: 's-answer-row' },
       h('p', { class: 'compare-line', 'data-answer': true },
         h('span', { class: 'side-before' }, 'Kunderne betalte: ',

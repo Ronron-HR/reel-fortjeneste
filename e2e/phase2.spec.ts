@@ -18,7 +18,7 @@ const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
 const dialog = (page: Page) => page.getByRole('dialog');
 
 test('datasundhed står øverst på overblikket og forklarer, hvordan fejlen rettes', async ({ page, isMobile }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const health = page.locator('[data-test="health"]');
   await expect(health.locator('[data-test="health-summary"]')).toHaveText('1 passer ikke, 2 skal tjekkes, 2 i orden');
   const above = async () => (await health.boundingBox())!.y < (await page.locator('.cards').boundingBox())!.y;
@@ -34,7 +34,7 @@ test('datasundhed står øverst på overblikket og forklarer, hvordan fejlen ret
 });
 
 test('to niveauer: Enkel viser få tal og en forklaring, og valget huskes', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await page.getByRole('button', { name: 'Enkel' }).click();
   await expect(page.locator('.chart, .statements, .channels-card')).toHaveCount(0);
   const explanation = page.locator('[data-test="simple-explanation"]');
@@ -48,7 +48,7 @@ test('to niveauer: Enkel viser få tal og en forklaring, og valget huskes', asyn
 });
 
 test('hvert tal kan efterregnes: vandfald, kanaler og en dag i grafen', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await page.locator('.step-figures > summary').click();
   await page.getByRole('button', { name: 'Forklar varekøb: −7.213,00 kr.' }).click();
   await expect(dialog(page).locator('.sum-total').first()).toContainText('7.213,00 kr.');
@@ -63,7 +63,7 @@ test('hvert tal kan efterregnes: vandfald, kanaler og en dag i grafen', async ({
 });
 
 test('et nøgletal åbner regnestykket ned til ordrerne', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await page.getByRole('button', { name: 'Forklar Reel fortjeneste' }).click();
   const parts = dialog(page).locator('.sum-parts');
   await parts.locator('summary').click();
@@ -210,10 +210,10 @@ test('produkter, tab-analyse og datagrundlag: nye nøgletal, returer og kilder',
 });
 
 test('en periode ud over sidste datadag sammenlignes ikke, og en tom periode viser en vej videre', async ({ page }) => {
-  await page.goto('./#/?periode=egen&fra=2026-11-01&til=2026-11-30');
+  await page.goto('./#/noegletal?periode=egen&fra=2026-11-01&til=2026-11-30');
   await expect(page.getByText('data går til og med 22. nov., så der sammenlignes ikke')).toBeVisible();
   await expect(page.locator('.kpi .badge')).toHaveText(Array(4).fill('Intet at sammenligne'));
-  await page.goto('./#/?periode=egen&fra=2027-01-01&til=2027-01-31');
+  await page.goto('./#/noegletal?periode=egen&fra=2027-01-01&til=2027-01-31');
   await expect(page.locator('main .state')).toContainText('Ingen ordrer i perioden');
   await page.getByRole('link', { name: 'Vis de seneste 30 dage' }).click();
   await expect(page.locator('[data-test="after-fixed"]')).toHaveText('5.696,41 kr.');

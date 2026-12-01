@@ -86,7 +86,7 @@ async function answerOnFirstScreen(page: Page, selector = '[data-answer]') {
 }
 
 test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligning', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await expect(page.getByText('Demobutik · fiktive data')).toBeVisible();
   await expect(page.locator('#period summary')).toHaveText('30 dage');
   await expect(page.locator('.kpi dt')).toHaveText(['Reel fortjeneste', 'Profitmargin', 'Salg uden moms', 'Udgifter i alt']);
@@ -120,7 +120,7 @@ test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligni
 });
 
 test('vandfaldet går fra salg uden moms til reel fortjeneste', async ({ page, isMobile }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const chart = page.getByRole('list', { name: 'Fra salg uden moms til reel fortjeneste' });
   await expect(chart.locator('.name')).toHaveText(['Salg uden moms', 'Varekøb', 'Fragt', 'Gebyrer, emballage, pluk/pak',
     'Annoncer', 'Faste udgifter', 'Ikke regnet med', 'Reel fortjeneste']);
@@ -135,7 +135,7 @@ test('vandfaldet går fra salg uden moms til reel fortjeneste', async ({ page, i
 });
 
 test('vandfaldene har tooltip ved mus, tryk og tastatur', async ({ page, isMobile }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const fall = page.locator('.waterfall').first();
   await fall.scrollIntoViewIfNeeded();
   await drawn(page, '.canvas.fall');
@@ -170,7 +170,7 @@ test('vandfaldene har tooltip ved mus, tryk og tastatur', async ({ page, isMobil
 });
 
 test('graf pr. dag: søjler, tabsdage, tooltip med mus, tryk og tastatur', async ({ page, isMobile }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const chart = page.locator('.chart');
   await chart.scrollIntoViewIfNeeded();
   await drawn(page, '.canvas.daily');
@@ -207,7 +207,7 @@ test('graf pr. dag: søjler, tabsdage, tooltip med mus, tryk og tastatur', async
 });
 
 test('linjen kan skiftes til profitmargin, med egen akse, og valget holder efter genindlæsning', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const chart = page.locator('.chart');
   await expect(chart.locator('canvas')).toHaveCount(1);
   await chart.getByRole('button', { name: 'Profitmargin i %' }).click();
@@ -224,20 +224,20 @@ test('linjen kan skiftes til profitmargin, med egen akse, og valget holder efter
 });
 
 test('fodnoten nævner kun refusion, når der er en, og skelner ældre salg', async ({ page }) => {
-  await page.goto('#/?periode=facit');
+  await page.goto('#/noegletal?periode=facit');
   await expect(page.locator('.footnote')).toHaveText('Kunderne betalte 975,00 kr. Momsen heraf er 195,00 kr.');
-  await page.goto('#/?periode=7');
+  await page.goto('#/noegletal?periode=7');
   await expect(page.locator('.footnote')).toContainText('Der er refunderet 450,00 kr. for salg fra før perioden. Momsen efter refusion er');
 });
 
 test('uden fuld historik vises ingen sammenligning', async ({ page }) => {
-  await page.goto('#/?periode=egen&fra=2026-10-01&til=2026-10-30');
+  await page.goto('#/noegletal?periode=egen&fra=2026-10-01&til=2026-10-30');
   await expect(page.locator('.badge')).toHaveText(Array(4).fill('Intet at sammenligne'));
   await expect(page.getByText('historikken rækker ikke til en forrige periode')).toBeVisible();
 });
 
 test('"Vis regneeksempel" viser facit', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await page.getByRole('link', { name: 'Vis regneeksempel' }).click();
   await expect(periodResult(page)).toHaveText('199,00 kr.');
   await expect(afterFixed(page)).toHaveText('119,00 kr.');
@@ -315,7 +315,7 @@ test('fragt 39 → 59 på #1042 slår igennem i ordre, produkt og periode, og nu
   await page.reload();
   await expect(orderResult(page)).toContainText('129,00 kr.');
   await expect(page.getByText('Simuleret', { exact: true })).toHaveCount(0);
-  await page.goto('#/?periode=facit');
+  await page.goto('#/noegletal?periode=facit');
   await expect(periodResult(page)).toHaveText('199,00 kr.');
   await expect(afterFixed(page)).toHaveText('119,00 kr.');
 });
@@ -328,7 +328,7 @@ test('simuleringen kan nulstilles fra topbaren, og ugyldig indtastning ændrer i
   await editShipping(page, '200');
   await expect(orderResult(page)).toContainText('Du tabte 32,00 kr.');
   await expect(row(page, /^Fortjeneste på ordren/)).toContainText('−32,00 kr. · tab');
-  await page.goto('#/?periode=facit');
+  await page.goto('#/noegletal?periode=facit');
   await page.getByRole('button', { name: 'Nulstil' }).click();
   await expect(periodResult(page)).toHaveText('199,00 kr.');
   await expect(page.getByRole('status')).toHaveCount(0);
@@ -399,7 +399,7 @@ test('kolonneoverskrifter sorterer', async ({ page, isMobile }) => {
 });
 
 test('periodevælgeren i toppen opdaterer hele visningen, også egen og ugyldig periode', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const thirty = await afterFixed(page).innerText();
   await choosePeriod(page, '7 dage');
   await expect(page.getByText('16. nov. til 22. nov. 2026 · ændring mod 9. nov. til 15. nov. 2026')).toBeVisible();
@@ -421,12 +421,12 @@ test('periodevælgeren i toppen opdaterer hele visningen, også egen og ugyldig 
   await own('2026-11-20', '2026-11-07');
   await expect(page.getByRole('alert')).toContainText('Ugyldig periode');
   await expect(periodResult(page)).toHaveCount(0);
-  await page.goto('#/?periode=egen&fra=2025-01-01&til=2025-01-31');
+  await page.goto('#/noegletal?periode=egen&fra=2025-01-01&til=2025-01-31');
   await expect(page.getByText('Ingen ordrer i perioden', { exact: true })).toBeVisible();
 });
 
 test('periodemenuen lukker med Escape og passer på skærmen', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await page.locator('#period summary').click();
   await expect(page.locator('#period .menu')).toBeVisible();
   await noHorizontalScroll(page);
@@ -435,7 +435,7 @@ test('periodemenuen lukker med Escape og passer på skærmen', async ({ page }) 
 });
 
 test('"Kræver din opmærksomhed" linker til de relevante ordrer', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await expect(page.locator('.attention li')).toHaveCount(3);
   await page.getByRole('link', { name: '10 ordrer gav tab' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tab-analyse');
@@ -452,7 +452,7 @@ test('"Kræver din opmærksomhed" linker til de relevante ordrer', async ({ page
 });
 
 test('"Tilføj kostpris" åbner feltet, regner ordren færdig og kan nulstilles', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await page.getByRole('link', { name: /1 ordre har salg, der ikke er regnet med, fordi kostprisen mangler \(350,00 kr\. uden moms\)/ }).click();
   const input = page.getByRole('textbox', { name: 'Tilføj kostpris, Sweatshirt' });
   await expect(input).toBeFocused();
@@ -568,7 +568,7 @@ test('5-sekunderstest: hver skærms svar ses uden scroll', async ({ page }) => {
     await answerOnFirstScreen(page);
   }
   // Alle fire nøgletal og deres ændring ses uden scroll.
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await page.reload();
   for (const name of ['after-fixed', 'margin', 'sales', 'expenses']) await answerOnFirstScreen(page, `[data-test="${name}"]`);
   for (let i = 0; i < 4; i++) await answerOnFirstScreen(page, `.kpi:nth-of-type(${i + 1}) .badge`);
@@ -696,7 +696,7 @@ test('rundturen fremhæver otte elementer ét ad gangen', async ({ page }) => {
 });
 
 test('rundturen kan lukkes når som helst: Luk, Escape og ved at gå et andet sted hen', async ({ page }) => {
-  await page.goto('./#/?periode=facit');
+  await page.goto('./#/noegletal?periode=facit');
   const open = () => page.getByRole('button', { name: 'Vis rundtur' }).click();
   const tour = page.getByRole('dialog');
   await open();
@@ -715,7 +715,7 @@ test('rundturen kan lukkes når som helst: Luk, Escape og ved at gå et andet st
 });
 
 test('Forbindelser viser ærlig status uden logoer', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await menu(page, 'Forbindelser').click();
   const entry = (name: string) => page.locator('.connections li', { has: page.locator('strong', { hasText: new RegExp(`^${name}$`) }) });
   await expect(page.locator('.connections li strong')).toHaveText(['Shopify', 'Shipmondo', 'Webshipper', 'Vipps MobilePay',
@@ -801,7 +801,7 @@ test('topbarens dele ligger ikke oven i hinanden', async ({ page }) => {
 });
 
 test('facitperioden viser ingen sammenligning, og regneeksemplet er en sekundær knap', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const example = page.getByRole('link', { name: 'Vis regneeksempel' });
   await expect(example).not.toHaveClass(/primary/);
   await expect(page.locator('.kpi .badge')).toHaveCount(4);
@@ -813,7 +813,7 @@ test('facitperioden viser ingen sammenligning, og regneeksemplet er en sekundær
 });
 
 test('gebyrkortet siger forskellen i én sætning, og regnestykket viser gebyret pr. metode', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const fees = page.locator('[data-test="fee-insight"]');
   await expect(fees.locator('.headline')).toHaveText('MobilePay koster dig 4,82 kr. mere pr. ordre end kort.');
   await expect(fees).toContainText('Opdigtede satser');
@@ -825,7 +825,7 @@ test('gebyrkortet siger forskellen i én sætning, og regnestykket viser gebyret
   expect(ore).toBe(67859);
   await expect(row(page, /^Betalingsgebyrer \(heraf skøn\)/)).toContainText('−678,59 kr.');
   // Regneeksemplet har faktiske gebyrer, så der er intet at sammenligne.
-  await page.goto('./#/?periode=facit');
+  await page.goto('./#/noegletal?periode=facit');
   await expect(fees).toHaveCount(0);
   await page.goto('./#/ordre/1042');
   await expect(settlement(page)).toContainText('Kort (demodata)');
@@ -834,12 +834,12 @@ test('gebyrkortet siger forskellen i én sætning, og regnestykket viser gebyret
 });
 
 test('annoncekortet viser salg pr. krone og grænsen, også i facitugen', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const ads = page.locator('[data-test="ads-efficiency"]');
   await expect(ads.locator('.headline')).toHaveText(
     'Dine annoncer giver 6,35 kr. i salg pr. krone. Under 2,30 kr. taber du penge på annoncerne.');
   await expect(ads).toContainText('I perioden ligger du over grænsen.');
-  await page.goto('./#/?periode=facit');
+  await page.goto('./#/noegletal?periode=facit');
   await expect(ads.locator('.headline')).toHaveText(
     'Dine annoncer giver 5,20 kr. i salg pr. krone. Under 2,23 kr. taber du penge på annoncerne.');
 });
@@ -870,7 +870,7 @@ base('viser loading og fejl, og kan prøve igen', async ({ page }) => {
     await held;
     await route.fulfill({ status: 500, body: 'fejl' });
   });
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await expect(page.getByText('Henter demodata…')).toBeVisible();
   release();
   await expect(page.getByRole('alert')).toContainText('Demodata kunne ikke hentes.');
@@ -899,7 +899,7 @@ test('indstillinger: en regel udfylder kun det, data mangler, og kan nulstilles'
   await expect(page.locator('[data-test="fee-insight"]')).toContainText('ingen ordrer betalt med MobilePay med kendt gebyr');
   await expect(page.getByText('Ufuldstændigt: data mangler på 22 ordrer')).toBeVisible();
   await expect(page.locator('[data-test="ads-efficiency"]')).toContainText('Hvor grænsen går, kan ikke afgøres');
-  await page.goto('./#/?periode=facit');
+  await page.goto('./#/noegletal?periode=facit');
   await expect(afterFixed(page)).toHaveText('119,00 kr.');
   await menu(page, 'Indstillinger').click();
   await page.getByLabel('Emballage pr. ordre').fill('abc');
@@ -927,11 +927,11 @@ test('hver tabsordre forklarer tabet øverst; ordrer med overskud gør ikke', as
 });
 
 test('overblikket viser mindste ordre med overskud, når der er ordrer nok', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const card = page.locator('[data-test="minimum-order"]');
   await expect(card).toContainText('mindst 175,45 kr. uden moms (219,32 kr. med moms)');
   await expect(card).toContainText('Gennemsnit af 68 ordrer');
-  await page.goto('./#/?periode=facit');
+  await page.goto('./#/noegletal?periode=facit');
   await expect(page.locator('[data-test="ads-efficiency"]')).toBeVisible();
   await expect(card).toHaveCount(0);
 });
@@ -955,7 +955,7 @@ test('tab-analysen grupperer tabene, og grupperne summerer til totalen', async (
 });
 
 test('forklar tallet: nøgletal åbner et panel med mening, regnestykke og link', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await page.getByRole('button', { name: 'Forklar Reel fortjeneste' }).click();
   const panel = page.getByRole('dialog', { name: 'Reel fortjeneste' });
   await expect(panel).toContainText('Det, du har tilbage af salget');
@@ -976,7 +976,7 @@ test('forklar tallet: nøgletal åbner et panel med mening, regnestykke og link'
 });
 
 test('månedsmål: fremdrift og prognose mærket som skøn, gemt i browseren', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const card = page.locator('[data-test="goal"]');
   await expect(card).toContainText('Du har ikke sat et mål endnu');
   await expect(card.locator('[data-test="forecast"]')).toContainText('Skøn Med samme tempo ender november på ca.');
@@ -991,7 +991,7 @@ test('månedsmål: fremdrift og prognose mærket som skøn, gemt i browseren', a
   await expect(card.getByRole('progressbar')).toHaveAttribute('aria-valuenow', /^\d+$/);
   await page.reload();
   await expect(card.locator('.goal-line')).toContainText('af 8.000,00 kr.');
-  await page.goto('./#/?periode=facit');
+  await page.goto('./#/noegletal?periode=facit');
   await expect(card.locator('.goal-line')).toContainText('af 8.000,00 kr.');
   await noHorizontalScroll(page);
 });
@@ -1040,7 +1040,7 @@ test('produkter viser returandel og fortjeneste efter returer', async ({ page })
 });
 
 test('navigation: fem sider og "Koncept" øverst, eller fire og "Mere"; resten ligger i en menu', async ({ page, isMobile }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   if (isMobile) {
     await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Kampagne', 'Ordrer', 'Produkter']);
     await expect(page.locator('.menu-bottom summary')).toHaveText('Mere');
@@ -1067,7 +1067,7 @@ test('navigation: fem sider og "Koncept" øverst, eller fire og "Mere"; resten l
 });
 
 test('kom i gang: fremdrift følger det, man gør, og listen kan lukkes for altid', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const list = page.getByRole('region', { name: 'Kom i gang' });
   const steps = list.locator('[data-test="steps"]');
   await expect(steps).toHaveText('0/4');
@@ -1092,7 +1092,7 @@ test('kom i gang: fremdrift følger det, man gør, og listen kan lukkes for alti
 });
 
 test('søg overalt: Ctrl+K og søgeikonet finder ordrer, produkter, sider og nøgletal', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await expect(page.locator('.kpi')).toHaveCount(4);
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: 'Søg' });
@@ -1145,7 +1145,7 @@ test('alle sider har en tom tilstand, og en fejl giver aldrig en blank skærm', 
 });
 
 test('tallene tæller kun op første gang efter indlæsning', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await expect(afterFixed(page)).toHaveText('5.696,41 kr.');
   await menu(page, 'Ordrer').click();
   await menu(page, 'Overblik').click();
@@ -1154,7 +1154,7 @@ test('tallene tæller kun op første gang efter indlæsning', async ({ page }) =
 });
 
 test('sammenligning, kilder, annoncer pr. kanal og eksport af regnestykket kan nås fra overblikket', async ({ page }) => {
-  await page.goto('./#/?periode=facit');
+  await page.goto('./#/noegletal?periode=facit');
   await details(page, 'Sammenlign perioder').click();
   const compare = page.locator('[data-test="compare"]');
   await compare.getByLabel('Sammenlign med').selectOption('sidsteaar');
@@ -1260,7 +1260,7 @@ test('uden tilvalg vises ingen fagudtryk uden forklaring', async ({ page }) => {
     expect(text.match(jargon)?.[0], hash).toBeUndefined();
   }
   // "Bidrag" står kun med forklaring ved siden af.
-  await page.goto('./#/?regnestykke=1');
+  await page.goto('./#/noegletal?regnestykke=1');
   await expect(page.getByRole('row', { name: /Bidrag før annoncer/ })).toContainText('Tilbage efter vare, fragt, gebyr og pakning');
 });
 
@@ -1280,7 +1280,7 @@ test('bundmenuen har højst fem punkter, og ingen menutekst brydes ved 320 px', 
     }
   };
   // Beløbene på overblikket står også på én linje, og toppen fylder én række.
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   for (const amount of await page.locator('.kpi .value .amount').all()) {
     expect((await amount.boundingBox())!.height, await amount.textContent() ?? '').toBeLessThan(45);
   }

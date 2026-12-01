@@ -4,6 +4,7 @@ import {
 } from '@reel/engine';
 import { DEMO_RULES, factsOf } from '../../data/rules.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
+import { resetButton } from '../pilot/onboarding.ts';
 import { h, type Child } from '../dom.ts';
 import { explainLink, explainQuality } from '../explain.ts';
 import { adEfficiency, formatKr, formatTenths, parseKr } from '@reel/engine';
@@ -98,6 +99,10 @@ export function settings(context: Context, changed: () => void): Child {
 
   return [
     h('h1', {}, 'Indstillinger'),
+    h('section', { class: 'card setting', id: 'opsaetning', 'data-test': 'setup-reset' },
+      h('h2', {}, 'Opsætning og demodata'),
+      h('p', { class: 'muted' }, 'Gennemgå opsætningen igen, ret kostpriser og udgifter, eller nulstil alt, demoen husker i denne browser.'),
+      h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/start' }, 'Opsætning →'), ' ', h('a', { class: 'more-link', href: '#/omkostninger' }, 'Omkostninger →'), ' ', resetButton(changed))),
     goalSection(changed),
     warningSection(context, changed),
     h('h2', { class: 'section-title', id: 'regler' }, 'Omkostningsregler'),

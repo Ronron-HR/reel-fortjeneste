@@ -65,6 +65,8 @@ export interface CashPlan {
   pending: CashFlow[];
   upcoming: CashFlow[];
   weeks: { from: IsoDate; to: IsoDate; inflow: Ore; outflow: Ore; end: Ore }[];
+  /** Forventet saldo dag for dag frem i tiden. */
+  ahead: { date: IsoDate; ore: Ore }[];
   lowest: { date: IsoDate; ore: Ore };
   nextVat: { label: string; due: IsoDate; ore: Ore; soFar: boolean };
   /** Gennemsnitlig udbetaling og udgift pr. uge de seneste fire uger, som skønnet bygger på. */
@@ -170,6 +172,7 @@ export function cashPlan(data: Dataset, input: CashInput, today: IsoDate, method
   upcoming.sort((a, b) => a.date.localeCompare(b.date));
 
   const weeks: CashPlan['weeks'] = [];
+  const ahead: CashPlan['ahead'] = [];
   let end = balance;
   let lowest = { date: today, ore: balance };
   for (let n = 0; n < options.weeks; n++) {
@@ -181,19 +184,20 @@ export function cashPlan(data: Dataset, input: CashInput, today: IsoDate, method
     const out = upcoming.filter((f) => f.date >= start && f.date <= stop);
     const inflow = known + expected;
     const outflow = out.reduce((a, f) => a - f.ore, 0);
-    // Dag for dag, så et lavpunkt midt i ugen ses.
+    // Dag for dag, så et lavpunkt midt i ugen ses. Resten af ugens indbetaling lægges på sidste dag.
+    const share = Math.floor(inflow / 7);
     let day = end;
     for (let d = start; d <= stop; d = addDays(d, 1)) {
-      day += Math.round(inflow / 7) + out.filter((f) => f.date === d).reduce((a, f) => a + f.ore, 0);
+      day += (d === stop ? inflow - share * 6 : share) + out.filter((f) => f.date === d).reduce((a, f) => a + f.ore, 0);
+      ahead.push({ date: d, ore: day });
       if (day < lowest.ore) lowest = { date: d, ore: day };
     }
-    end += inflow - outflow;
+    end = day;
     weeks.push({ from: start, to: stop, inflow, outflow, end });
-    if (end < lowest.ore) lowest = { date: stop, ore: end };
   }
   const next = vats.find((v) => v.due > today)!;
   return {
-    today, balance, computed, unexplained: options.own === null ? null : options.own - computed, history: trail, pending, upcoming, weeks, lowest,
+    today, balance, computed, unexplained: options.own === null ? null : options.own - computed, history: trail, pending, upcoming, weeks, ahead, lowest,
     nextVat: { label: next.label, due: next.due, ore: next.estimate, soFar: next.to > today }, weekly,
   };
 }

@@ -7,6 +7,9 @@ import { explained, explainKpi } from '../explain.ts';
 import { icon } from '../icons.ts';
 import { previousRange } from '../model.ts';
 import { link } from '../state.ts';
+import { contribution, periodProfit } from '@reel/screens';
+import { delta } from '../pilot/dashboard.ts';
+import { resolve, short } from '../pilot/shared.ts';
 import { empty, marginValue, plural, rangeText, result, tag, type Context } from '../ui.ts';
 
 export function reports(context: Context): Child {
@@ -41,8 +44,22 @@ export function reports(context: Context): Child {
       h('div', { class: 'recommendation' }, h('h3', {}, 'Ugens anbefaling'), h('p', { 'data-test': 'advice' }, found.advice)),
       week.incomplete && h('p', { class: 'muted' },
         `Ufuldstændigt: ${plural(week.coverage.missing, 'varelinje', 'varelinjer')} mangler kostpris, og salget tæller ikke som fortjeneste.`)),
+    monthlyMail(context),
     h('div', { class: 'send' },
       h('button', { type: 'button', class: 'button', disabled: true, 'aria-describedby': 'send-note' }, icon('mail'), 'Send til mig'),
       h('p', { class: 'muted', id: 'send-note' }, 'Kommer, når appen er i drift')),
   ];
+}
+
+/** Månedsrapporten: samme mail, men for måneden til nu mod forrige måned og samme måned sidste år. Intet sendes. */
+function monthlyMail(context: Context): HTMLElement {
+  const [mom, yoy] = [resolve(context, 'maaned'), resolve(context, 'samme-maaned')];
+  const now = mom.a!.found!.report;
+  const line = (label: string, value: (r: typeof now) => number) => h('div', {}, h('dt', {}, label),
+    h('dd', {}, formatKr(value(now)), ' ', ...[mom, yoy].flatMap((x) => (x.b?.found ? [h('small', {}, delta(value(now), value(x.b.found.report), true), ` mod ${x.names[1]}`), ' '] : []))));
+  return h('article', { class: 'card mail', 'aria-label': 'Forhåndsvisning af månedsrapporten', 'data-test': 'monthly-mail' },
+    h('header', {}, h('p', { class: 'muted' }, 'Fra: OviaMetric'), h('h2', {}, `Din måned til nu, ${short(mom.a!.range)}`)),
+    h('dl', { class: 'facts mail-facts' },
+      line('Salg uden moms', (r) => r.totals.net), line('Dækningsbidrag', contribution), line('Resultat før skat', periodProfit)),
+    h('p', { class: 'muted' }, tag('Eksempel'), ' Månedsrapporten sammenligner med forrige måned og samme måned sidste år. Den sendes ikke i demoen.'));
 }

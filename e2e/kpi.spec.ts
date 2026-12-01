@@ -36,7 +36,7 @@ async function centre(page: Page, key: string) {
 }
 
 test('knappen står ved rundturen; kortene får greb og kryds, og "Færdig" lukker redigeringen', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await expect(page.locator('.heading .actions > *')).toHaveText(['Vis rundtur', 'Tilpas nøgletal', 'Vis regneeksempel']);
   await expect(page.locator('.kpi-grip, .kpi-remove, .add-card')).toHaveCount(0);
   await edit(page);
@@ -64,7 +64,7 @@ test('knappen står ved rundturen; kortene får greb og kryds, og "Færdig" lukk
 
 test('træk med mus flytter et kort, og pladsen huskes efter genindlæsning', async ({ page, isMobile }) => {
   test.skip(isMobile, 'mus findes kun på computer');
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await edit(page);
   const from = await centre(page, 'profit');
   const to = await centre(page, 'sales');
@@ -83,7 +83,7 @@ test('træk med mus flytter et kort, og pladsen huskes efter genindlæsning', as
 
 test('med fingeren ruller en strygning siden, mens et langt tryk tager kortet', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'berøring findes kun på mobil');
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await edit(page);
   const session = await page.context().newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', point?: { x: number; y: number }) =>
@@ -118,7 +118,7 @@ test('med fingeren ruller en strygning siden, mens et langt tryk tager kortet', 
 });
 
 test('træk med tastaturet: mellemrum, piletast og mellemrum; Escape fortryder, og skærmlæseren får besked på dansk', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await edit(page);
   const grip = button(page, 'Træk Reel fortjeneste');
   await expect(grip).toHaveAttribute('aria-roledescription', 'flytbart kort');
@@ -145,7 +145,7 @@ test('træk med tastaturet: mellemrum, piletast og mellemrum; Escape fortryder, 
 });
 
 test('panelet viser alle nøgletal i grupper med forklaring, tal og kontakt, og kan søges i', async ({ page, isMobile }) => {
-  await page.goto('./#/?periode=facit');
+  await page.goto('./#/noegletal?periode=facit');
   await edit(page);
   await button(page, 'Tilføj nøgletal').click();
   const dialog = panel(page);
@@ -188,7 +188,7 @@ test('panelet viser alle nøgletal i grupper med forklaring, tal og kontakt, og 
 });
 
 test('færdige forslag sætter et helt sæt, og valget huskes', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await edit(page);
   await button(page, 'Tilføj nøgletal').click();
   const preset = (name: string) => panel(page).getByRole('button', { name, exact: true });
@@ -213,7 +213,7 @@ test('færdige forslag sætter et helt sæt, og valget huskes', async ({ page })
 
 test('fortryd: "Kort fjernet" står i 5 sekunder og sætter kortet tilbage på sin plads', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-28T10:00:00Z') });
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await edit(page);
   // Uret står stille, så kun testen flytter tiden; netforsinkelse tæller ikke med i de 5 sekunder.
   await page.clock.pauseAt(new Date('2026-11-28T11:00:00Z'));
@@ -256,7 +256,7 @@ test('fortryd: "Kort fjernet" står i 5 sekunder og sætter kortet tilbage på s
 test('alle kort har samme kurve og højde; en dag uden tal er et hul, ikke 0', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('reel-fortjeneste:noegletal', JSON.stringify(
     ['profit', 'margin', 'sales', 'expenses', 'mer', 'breakeven', 'cm1', 'cm2', 'cm3', 'aov', 'perorder'])));
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await expect(page.locator('.kpi .spark canvas')).toHaveCount(11);
   const heights = await page.locator('.kpi').evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().height)));
   expect(new Set(heights).size, heights.join(',')).toBe(1);
@@ -281,7 +281,7 @@ test('gemte valg fra den forrige version virker stadig', async ({ page }) => {
     localStorage.setItem('reel-fortjeneste:noegletal', JSON.stringify(['cm3', 'sales', 'findes-ikke', 'sales']));
     localStorage.setItem('reel-fortjeneste:tilstand', JSON.stringify('avanceret'));
   });
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await expect(labels(page)).toHaveText(['Efter annoncer (CM3)', 'Salg uden moms']);
   await edit(page);
   await button(page, 'Fjern Efter annoncer (CM3)').click();
@@ -293,7 +293,7 @@ test('gemte valg fra den forrige version virker stadig', async ({ page }) => {
 });
 
 test('redigeringen overlever, at skærmen skifter bredde, og "Færdig" lukker den også efter genindlæsning', async ({ page }) => {
-  await page.goto('./#/?tilpas=1');
+  await page.goto('./#/noegletal?tilpas=1');
   await expect(button(page, 'Færdig')).toBeVisible();
   await button(page, 'Tilføj nøgletal').click();
   const size = page.viewportSize()!;

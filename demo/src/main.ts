@@ -5,11 +5,15 @@ import './om/tokens.css';
 import './om/overview.css';
 // Studio-designet ligger sidst og styrer farver, skrift og form på alle skærme.
 import './studio/studio.css';
+import './studio/pilot.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
-import { DATA_RANGE } from '../data/periods.ts';
+import { DATA_RANGE, FULL_RANGE } from '../data/periods.ts';
 import type { DemoFile } from '../data/file.ts';
 import { DEMO_RULES, withRules } from '../data/rules.ts';
+import { applyCostBook, applyExtras } from '@reel/screens';
+import { pilot } from './pilot/state.ts';
+import { worldFor } from './pilot/world.ts';
 import { byCarrier } from './model.ts';
 import { countUp } from './count.ts';
 import { nextTask } from './task.ts';
@@ -40,6 +44,13 @@ import { settings } from './views/settings.ts';
 import { setupPage } from './views/setupPage.ts';
 import { start } from './views/start.ts';
 import { vision } from './views/vision.ts';
+import { cashPage } from './pilot/cash.ts';
+import { comparePage } from './pilot/compare.ts';
+import { costsPage } from './pilot/costsPage.ts';
+import { dashboard } from './pilot/dashboard.ts';
+import { metaPage } from './pilot/meta.ts';
+import { onboarding } from './pilot/onboarding.ts';
+import { trendsPage } from './pilot/trends.ts';
 
 const TITLE = document.title;
 const view = document.querySelector<HTMLElement>('#view')!;
@@ -47,11 +58,15 @@ const periodSlot = document.querySelector<HTMLElement>('#period')!;
 const banner = document.querySelector<HTMLElement>('#simulation')!;
 
 let source: Dataset | null = null;
+/** "Til startsiden" viser forsiden, også efter en færdig opsætning. */
+let landingRequested = false;
 let file: DemoFile | null = null;
 
 function contextFor(query: URLSearchParams): Context {
   // Først reglerne på det, data mangler; derefter brugerens simuleringer.
-  const base = withRules(source!, readRules() ?? DEMO_RULES);
+  const own = pilot();
+  const rules = readRules() ?? DEMO_RULES;
+  const base = applyExtras(applyCostBook(withRules(source!, rules), own.costs), own.expenses.extras, FULL_RANGE);
   const data = withCostScenario(withShippingScenario(base, readScenario('fragt')), readScenario('kostpris'));
   const computed = computeDataset(data);
   const report: Context['report'] = (range, carrier) => markSimulated(
@@ -63,12 +78,15 @@ function contextFor(query: URLSearchParams): Context {
     if (within(range, file!.covered.current)) return { report: report(range), data, computed };
     if (!within(range, file!.covered.lastYear)) return null;
     if (!before) {
-      const earlier = withRules(file!.lastYear, readRules() ?? DEMO_RULES, file!.covered.lastYear);
+      const earlier = applyExtras(applyCostBook(withRules(file!.lastYear, rules, file!.covered.lastYear), own.costs), own.expenses.extras, file!.covered.lastYear);
       before = { data: earlier, computed: computeDataset(earlier) };
     }
     return { report: buildReport(before.computed, range, before.data), ...before };
   };
-  return { data, raw: source!, source: base, computed, query, period: periodFrom(query), report, file: file!, covered };
+  const world = () => worldFor({
+    file: file!, source: source!, rules, book: own.costs, extras: own.expenses.extras, shipping: readScenario('fragt'), costs: readScenario('kostpris'),
+  });
+  return { data, raw: source!, source: base, computed, query, period: periodFrom(query), report, file: file!, covered, world };
 }
 
 function route() {
@@ -97,29 +115,42 @@ function draw() {
   if (!source) return;
   const { path, section, id, query } = route();
   const context = contextFor(query);
+  // Efter en færdig opsætning åbner appen direkte på overblikket.
+  if (location.hash === '' && pilot().onboarding === 'faerdig' && !landingRequested) history.replaceState(null, '', '#/');
   // Uden adresse vises startsiden. Alle direkte links går uden om den.
   const landing = location.hash === '';
   document.body.classList.toggle('on-start', landing);
-  // Overblik har sin egen opbygning (klassen "om"); farver og skrift er de samme som på de øvrige skærme.
-  const om = !landing && section === '';
+  // "Alle nøgletal" er det gamle, tætte overblik og har sin egen opbygning (klassen "om").
+  const om = !landing && section === 'noegletal';
   document.documentElement.classList.toggle('om', om);
-  document.title = om ? 'Overblik · OviaMetric' : section === 'kampagne' ? 'Kampagne · OviaMetric' : TITLE;
+  const TITLES: Record<string, string> = {
+    '': 'Overblik', noegletal: 'Alle nøgletal', kampagne: 'Kampagne', sammenlign: 'Sammenlign', udvikling: 'Udvikling', meta: 'Annoncer',
+    likviditet: 'Likviditet', omkostninger: 'Omkostninger', start: 'Opsætning',
+  };
+  document.title = !landing && section in TITLES ? `${TITLES[section]} · OviaMetric` : TITLE;
   // Kom-i-gang-listen krydser af, når siden er set.
   if (section === 'tab') tick({ tab: true });
   if (section === 'indstillinger' && query.get('sektion') === 'regler') tick({ rules: true });
   drawMenus(sectionOf(section), query, find);
   // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
-  const timeless = ['forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne'].includes(section);
+  const timeless = ['', 'forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne', 'sammenlign', 'udvikling', 'meta', 'likviditet', 'omkostninger', 'start'].includes(section);
   periodSlot.replaceChildren(...(landing || timeless ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
-    location.hash = '/';
+    location.hash = '/noegletal';
     startTour(tourSteps(contextFor(new URLSearchParams()).report(DATA_RANGE)));
   };
 
   let content: Child;
   if (landing) content = start(context, tour);
-  else if (section === '') content = overview(context, tour, render);
-  else if (section === 'forbindelser') content = connections();
+  else if (section === '') content = dashboard(context, render);
+  else if (section === 'noegletal') content = overview(context, tour, render);
+  else if (section === 'sammenlign') content = comparePage(context, render);
+  else if (section === 'udvikling') content = trendsPage(context, render);
+  else if (section === 'meta') content = metaPage(context, render);
+  else if (section === 'likviditet') content = cashPage(context, render);
+  else if (section === 'omkostninger') content = costsPage(context, render);
+  else if (section === 'start') content = onboarding(context, render);
+  else if (section === 'forbindelser') content = connections(render);
   else if (section === 'kampagne' && !id) content = campaignPage(context, render);
   else if (section === 'indstillinger') content = settings(context, render);
   else if (section === 'sammenligning' && !id) content = comparisonPage(context, render);
@@ -212,6 +243,7 @@ async function load() {
 document.querySelector('#about')?.addEventListener('click', (event) => {
   event.preventDefault();
   endTour();
+  landingRequested = true;
   history.pushState(null, '', location.pathname);
   render();
   window.scrollTo(0, 0);

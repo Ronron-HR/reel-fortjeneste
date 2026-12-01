@@ -14,14 +14,14 @@ export function tourSteps(report: PeriodReport): TourStep[] {
   const own = !kpiChoice.read().join().startsWith(DEFAULT_KPIS.slice(0, 2).join());
   return [
     own ? {
-      path: '/', target: '[data-tour="noegletal"]', title: 'Dine nøgletal',
+      path: '/noegletal', target: '[data-tour="noegletal"]', title: 'Dine nøgletal',
       text: 'Her står de nøgletal, du har valgt. "Tilpas nøgletal" tilføjer, fjerner og flytter kort.',
     } : {
-      path: '/', target: '.kpi:nth-of-type(-n+2)', title: 'Reel fortjeneste og margin',
+      path: '/noegletal', target: '.kpi:nth-of-type(-n+2)', title: 'Reel fortjeneste og margin',
       text: 'De vigtigste nøgletal først: hvad du har tilbage, hvor stor en del af salget det er, og om det går op eller ned. Med "Tilpas nøgletal" vælger du selv.',
     },
     {
-      path: '/', target: '[data-tour="fald"]', title: 'Fra salg til fortjeneste',
+      path: '/noegletal', target: '[data-tour="fald"]', title: 'Fra salg til fortjeneste',
       text: 'Salget er uden dansk moms. Hvert trin er en udgift, fx fragt eller gebyr til MobilePay og kort, og det sidste er det, der er tilbage.',
     },
     {

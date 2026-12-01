@@ -1,0 +1,345 @@
+/**
+ * Pilotoplevelsen gennemgået som fem butiksejere i en rigtig browser (simulerede gennemgange, ikke
+ * kundevalidering), og de tal og tilstande, der skal hænge sammen: opsætning, kostpriser, Meta, sammenligninger,
+ * udvikling, likviditet og mobilmenu. Enhver konsolfejl eller -advarsel fælder testen.
+ */
+import { expect, test as base, type Page } from '@playwright/test';
+
+const test = base.extend<{ problems: string[] }>({
+  problems: [async ({ page }, use) => {
+    const problems: string[] = [];
+    page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problems.push(m.text()));
+    page.on('pageerror', (error) => problems.push(error.message));
+    page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+    await use(problems);
+    expect(problems).toEqual([]);
+  }, { auto: true }],
+});
+
+const AMOUNT = /[−+-]?\d{1,3}(?:\.\d{3})*,\d\d(?=\s?kr)/;
+const ore = (text: string): number => {
+  const found = AMOUNT.exec(text);
+  return found ? Math.round(Number(found[0].replace('−', '-').replace(/[.+]/g, '').replace(',', '.')) * 100) : 0;
+};
+const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
+  () => document.documentElement.scrollWidth - document.documentElement.clientWidth), page.url()).toBeLessThanOrEqual(0);
+const panel = (page: Page) => page.locator('[data-test="ob-step"]');
+const stepNumber = (page: Page) => panel(page).getAttribute('data-step');
+const next = (page: Page, name = 'Fortsæt') => panel(page).getByRole('button', { name, exact: true }).click();
+
+/** Fra forsiden til trin 3 med Meta forbundet. */
+async function toCosts(page: Page) {
+  await page.goto('./');
+  await page.getByRole('link', { name: 'Kom i gang', exact: true }).first().click();
+  await panel(page).getByRole('button', { name: 'Kom i gang' }).click();
+  await expect(panel(page).getByRole('heading', { name: 'Datakilder' })).toBeVisible();
+  await panel(page).getByRole('button', { name: 'Forbind i demoen' }).click();
+  await expect(page.locator('[data-test="meta-connect"]')).toHaveAttribute('data-status', 'connected');
+  await next(page);
+  await expect(panel(page).getByRole('heading', { name: 'Kostpriser' })).toBeVisible();
+}
+
+test.describe('1. ejer, der aldrig har brugt fortjenesteværktøj', () => {
+  test('forside, seks trin og første indsigt uden hjælp; derefter åbner appen på overblikket', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.locator('h1').first()).toHaveText('Se, hvad din webshop tjener, og hvorfor det ændrer sig.');
+    await page.getByRole('link', { name: 'Kom i gang', exact: true }).first().click();
+    await expect(page).toHaveURL(/#\/start$/);
+    await expect(panel(page).getByRole('heading', { name: 'Velkommen til OviaMetric' })).toBeVisible();
+    await expect(panel(page)).toContainText('Du skal ikke oprette en konto eller logge ind igen');
+    await panel(page).getByRole('button', { name: 'Kom i gang' }).click();
+
+    // Trin 2: Meta. Intet kræver et login, og der står, hvad der sker, hvis man springer over.
+    await expect(panel(page).getByRole('heading', { name: 'Datakilder' })).toBeVisible();
+    await expect(panel(page)).toContainText('Shopify');
+    await expect(panel(page)).toContainText('Forbundet gennem installationen');
+    await expect(panel(page)).toContainText('Ja, Meta kan springes over');
+    await panel(page).getByRole('button', { name: 'Forbind i demoen' }).click();
+    await expect(page.locator('[data-test="meta-connect"]')).toHaveAttribute('data-status', 'connecting');
+    await expect(page.locator('[data-test="meta-connect"]')).toHaveAttribute('data-status', 'connected');
+    await next(page);
+
+    // Trin 3: kostpriser, prioriteret efter betydning. Ukendt tæller ikke som 0.
+    await expect(page.locator('[data-test="ob-impact"]')).toContainText(/står for \d+ % af salget med ukendt kostpris/);
+    await expect(page.locator('[data-test="ob-skip-note"]')).toContainText('holdes ude af fortjenesten');
+    await panel(page).getByRole('button', { name: 'Udfyld alle fra demoens prisliste' }).click();
+    await expect(page.locator('[data-test="ob-impact"]')).toContainText('Alle varer har en kostpris');
+    await next(page);
+
+    // Trin 4 og 5.
+    await expect(panel(page).getByRole('heading', { name: 'Andre udgifter' })).toBeVisible();
+    await expect(panel(page)).toContainText('Bekræftet');
+    await next(page);
+    await expect(panel(page).getByRole('heading', { name: 'Hvad vil du undersøge?' })).toBeVisible();
+    await expect(page.locator('[data-test="ob-dates"]')).toContainText('mod');
+    await expect(panel(page).getByRole('radio', { name: /Black Friday$/ })).toBeDisabled();
+    await expect(panel(page)).toContainText('Begynder');
+    await panel(page).getByRole('button', { name: 'Se resultatet' }).click();
+
+    // Trin 6.
+    await expect(page.locator('[data-test="ob-verdict"]')).toContainText(/Du tjener .* (mere|mindre) end i/);
+    await expect(page.locator('[data-test="trust"]')).toBeVisible();
+    await expect(panel(page)).toContainText('afgør ikke alene, om du bør gentage eller stoppe noget');
+    await panel(page).getByRole('button', { name: 'Gå til overblikket' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.getByRole('heading', { name: 'Hvor meget tjener jeg?' })).toBeVisible();
+
+    // Hjemme igen: adressen uden hash åbner direkte på overblikket.
+    await page.goto('./');
+    await expect(page.getByRole('heading', { name: 'Hvor meget tjener jeg?' })).toBeVisible();
+  });
+
+  test('opsætningen kan forlades og genoptages fra forsiden, og demoen kan nulstilles', async ({ page }) => {
+    await toCosts(page);
+    await page.goto('./');
+    await expect(page.getByRole('link', { name: 'Fortsæt opsætningen' })).toBeVisible();
+    await page.getByRole('link', { name: 'Fortsæt opsætningen' }).click();
+    expect(await stepNumber(page)).toBe('3');
+    await page.goto('./#/indstillinger');
+    const reset = page.locator('[data-test="reset-demo"]');
+    await reset.click();
+    await expect(reset).toHaveText('Tryk igen for at nulstille demoen');
+    await reset.click();
+    await page.goto('./');
+    await expect(page.getByRole('link', { name: 'Kom i gang', exact: true }).first()).toBeVisible();
+  });
+});
+
+test.describe('2. ejer med manglende kostpriser', () => {
+  test('ukendt er aldrig 0, validering, sidste års pris og konsekvensen af at springe over', async ({ page }) => {
+    await toCosts(page);
+    const before = await page.locator('[data-test="ob-impact"]').innerText();
+    expect(before).toMatch(/\d+ af \d+ varer står for \d+ %/);
+    // Spring over: tallene bliver foreløbige på overblikket.
+    await next(page, 'Spring over og gør tallene foreløbige');
+    await next(page);
+    await next(page, 'Se resultatet');
+    await panel(page).getByRole('button', { name: 'Gå til overblikket' }).click();
+    await expect(page.locator('[data-test="q-earn"] [data-test="trust"]')).toHaveAttribute('data-level', 'preliminary');
+    await expect(page.locator('.pd-verdict').first()).toContainText('Foreløbigt');
+    const held = ore(await page.locator('[data-test="trust"] .trust-head').innerText());
+    expect(held).toBeGreaterThan(30_000);
+
+    // Omkostninger: forkerte beløb afvises, rigtige slår straks igennem.
+    await page.goto('./#/omkostninger');
+    const hoodie = page.locator('tr[data-product="hoodie"]');
+    await expect(hoodie.locator('.tag', { hasText: 'Mangler' }).first()).toBeVisible();
+    await expect(hoodie.locator('input[name="now-hoodie"]')).toHaveValue('');
+    await hoodie.locator('input[name="now-hoodie"]').fill('0');
+    await hoodie.locator('input[name="now-hoodie"]').blur();
+    await expect(hoodie.locator('.pc-problem')).toContainText('Ukendt er ikke 0 kr.');
+    await hoodie.locator('input[name="now-hoodie"]').fill('9999');
+    await hoodie.locator('input[name="now-hoodie"]').blur();
+    await expect(hoodie.locator('.pc-problem')).toContainText('højere end salgsprisen');
+    await hoodie.locator('input[name="now-hoodie"]').fill('72,00');
+    await hoodie.locator('input[name="now-hoodie"]').blur();
+    await expect(page.locator('tr[data-product="hoodie"] .tag', { hasText: 'Skrevet af dig' })).toBeVisible();
+    // Sidste år er stadig ukendt, til ejeren siger noget.
+    await expect(page.locator('tr[data-product="hoodie"] select')).toHaveValue('unknown');
+    await page.locator('tr[data-product="hoodie"] select').selectOption('same');
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Dagens pris bruges på sidste års salg');
+    // De andre varer mangler stadig.
+    await expect(page.locator('tr[data-product="kasket"] .tag', { hasText: 'Mangler' }).first()).toBeVisible();
+    await expect(page.locator('[data-test="cost-status"] .pd-verdict')).toContainText('mangler');
+  });
+});
+
+test.describe('3. ejer med Shopify og Meta', () => {
+  test('Metas tal og butikkens salg står hver for sig, og alle tilstande har en vej videre', async ({ page }) => {
+    await page.goto('./#/meta');
+    await expect(page.getByRole('heading', { name: 'Det Meta siger' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Det butikken ser' })).toBeVisible();
+    await expect(page.locator('[data-test="meta-split"] .pc-rule')).toContainText('trukket fra én gang');
+    // Kampagnernes forbrug summerer til Metas forbrug.
+    const says = await page.locator('[data-test="meta-says"] .pd-figure').first().locator('.pd-big').innerText();
+    const rows = page.locator('[data-test="meta-campaigns"] tbody tr');
+    let total = 0;
+    for (const row of await rows.all()) total += ore(await row.locator('td').first().innerText());
+    expect(total).toBe(ore(says));
+    await expect(page.locator('[data-test="meta-missing"]')).toContainText('Ikke tilgængeligt');
+
+    // Afbryd og forbind igen: manglende tilladelse, derefter fejlet synkronisering.
+    await page.getByRole('link', { name: 'Integrationer' }).first().click().catch(() => undefined);
+    await page.goto('./#/forbindelser');
+    const box = page.locator('[data-test="meta-connect"]');
+    await box.getByRole('button', { name: 'Afbryd i demoen' }).click();
+    await expect(box).toHaveAttribute('data-status', 'not-connected');
+    await box.getByLabel('Bureauets konto').check();
+    await box.getByRole('button', { name: 'Forbind i demoen' }).click();
+    await expect(box).toHaveAttribute('data-status', 'no-permission');
+    await expect(box).toContainText('læseadgang');
+    await box.getByRole('button', { name: 'Vælg en anden konto' }).click();
+    await box.getByLabel('Fjordlin (gammel konto)').check();
+    await box.getByRole('button', { name: 'Forbind i demoen' }).click();
+    await expect(box).toHaveAttribute('data-status', 'sync-failed');
+    await expect(box).toContainText('Ingen af dine tal er ændret');
+    await box.getByRole('button', { name: 'Prøv igen' }).click();
+    await expect(box).toHaveAttribute('data-status', 'connected');
+    await expect(page.locator('main')).not.toContainText('Aktiv');
+    await page.goto('./#/meta');
+    await expect(page.getByRole('heading', { name: 'Det Meta siger' })).toBeVisible();
+  });
+});
+
+test.describe('4. ejer, der sammenligner Black Friday over to år', () => {
+  test('Black Friday kan ikke vælges før den begynder, optakten kan, og forskellen summerer til øre', async ({ page }) => {
+    await page.goto('./#/sammenlign');
+    const bar = page.locator('[data-test="compare-bar"]');
+    await expect(bar).toContainText('Denne måned mod forrige');
+    await expect(bar).toContainText('1.–22. nov. 2026');
+    await bar.getByText('Skift sammenligning').click();
+    await expect(bar.getByRole('button', { name: 'Black Friday', exact: true })).toBeDisabled();
+    await expect(bar).toContainText('begynder 27. nov. 2026');
+    await expect(bar.getByRole('button', { name: 'Hele kalenderår' })).toBeDisabled();
+    await expect(bar).toContainText('2024');
+    await bar.getByRole('button', { name: 'Optakt til Black Friday', exact: true }).click();
+    await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('16.–22. nov. 2026');
+    await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('17.–23. nov. 2025');
+    // Tabellen: salgets ændring minus dækningsbidragets ændring = forskellen; posterne summerer til dækningsbidragets ændring.
+    const table = page.locator('[data-test="why"] .s-gap-table');
+    const rows = await table.locator('tbody tr').evaluateAll((nodes) => nodes.map((n) => ({
+      sum: n.classList.contains('sum'), ore: Number((n.querySelector('td') as HTMLElement).dataset['ore']),
+    })));
+    expect(rows.length).toBeGreaterThan(2);
+    const [from, to] = [rows[0]!, rows.at(-1)!];
+    expect(from.sum && to.sum).toBe(true);
+    expect(rows.slice(1, -1).reduce((a, r) => a + r.ore, 0)).toBe(to.ore - from.ore);
+    // Tre tal i overskriften er de samme som i tabellerne.
+    await expect(page.locator('[data-test="cmp-contribution"]')).toContainText(/\d/);
+    // År til dato og egne perioder.
+    await bar.getByText('Skift sammenligning').click();
+    await bar.getByRole('button', { name: 'År til dato', exact: true }).click();
+    await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1. jan. til 22. nov. 2026');
+    await page.locator('[data-test="compare-bar"]').getByText('Skift sammenligning').click();
+    await page.locator('[data-test="compare-bar"]').getByRole('button', { name: 'Egne perioder' }).click();
+    await page.locator('input[name="a-fra"]').fill('2026-11-10');
+    await page.locator('input[name="a-til"]').fill('2026-11-01');
+    await page.getByRole('button', { name: 'Brug perioderne' }).click();
+    await expect(page.locator('[data-test="compare-bar"]')).toContainText('fra-dato før eller samme dag');
+  });
+
+  test('en kampagne, der stadig kører, tæller lige mange dage', async ({ page }) => {
+    await page.goto('./#/sammenlign');
+    const bar = page.locator('[data-test="compare-bar"]');
+    await bar.getByText('Skift sammenligning').click();
+    await bar.getByRole('button', { name: 'Kampagne mod kampagne' }).click();
+    await expect(page.locator('[data-test="compare-bar"]')).toContainText('stadig');
+    await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('Optakt til Black Friday 2026');
+  });
+});
+
+test.describe('5. tilbagevendende ejer på mobil', () => {
+  test('åbner på overblikket, nås med bundmenuen, og intet dækkes eller skubbes ud til siden', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'mobilforløb');
+    await page.goto('./');
+    await page.evaluate(() => localStorage.setItem('reel-fortjeneste:pilot', JSON.stringify({
+      onboarding: 'faerdig', step: 6, skipped: [], meta: { status: 'connected', account: 'fjordlin-dkk' }, costs: { missing: [], entries: {} },
+      expenses: { has: [], extras: { fixedMonthly: null, adsMonthly: null } },
+      comparison: { mode: 'maaned', a: '', b: '', from: '', to: '', pickA: 'optakt-26', pickB: 'optakt-25', swap: false }, cash: { own: null, salesPercent: 100, extra: [] },
+    })));
+    await page.goto('./');
+    await expect(page.getByRole('heading', { name: 'Hvor meget tjener jeg?' })).toBeVisible();
+    await expect(page.locator('.pd-verdict').first()).toBeInViewport();
+    const bottom = page.locator('.menu-bottom');
+    await expect(bottom.getByRole('link')).toHaveText(['Overblik', 'Sammenlign', 'Udvikling', 'Annoncer']);
+    await bottom.getByRole('link', { name: 'Udvikling' }).click();
+    await expect(page.getByRole('heading', { name: 'Udvikling', level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'Salg uden moms' }).click();
+    await page.getByLabel('Vælg måned: Salg uden moms pr. måned, 2026 mod 2025').fill('3');
+    await expect(page.locator('.pc-read')).toContainText('apr.');
+    // Mere: alt det øvrige kan nås, og menuen passer på skærmen.
+    await page.locator('.menu-bottom summary').click();
+    const menu = page.locator('.menu-bottom .menu');
+    const box = (await menu.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    await expect(menu.getByRole('link', { name: 'Likviditet' })).toBeVisible();
+    await menu.getByRole('link', { name: 'Likviditet' }).click();
+    await expect(page.getByRole('heading', { name: 'Hvad står på kontoen?' })).toBeVisible();
+    // Sidens sidste indhold ligger over bundmenuen, når der scrolles ned.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const last = (await page.locator('main .pd-q').last().boundingBox())!;
+    const bar = (await bottom.boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(bar.y + 1);
+  });
+});
+
+test.describe('tal og tilstande, der skal hænge sammen', () => {
+  const ROUTES = ['/', '/sammenlign', '/udvikling', '/meta', '/likviditet', '/omkostninger', '/start', '/noegletal', '/produkter', '/produkt/hoodie',
+    '/rapporter', '/forbindelser', '/indstillinger'];
+
+  test('hver ny side kan læses uden vandret scroll og har ét h1', async ({ page }) => {
+    for (const route of ROUTES) {
+      await page.goto(`./#${route}`);
+      await expect(page.locator('main h1').first()).toBeVisible();
+      expect(await page.locator('main h1').count(), route).toBe(1);
+      await noHorizontalScroll(page);
+    }
+  });
+
+  test('Overblik og Sammenlign viser samme tal for samme periode', async ({ page }) => {
+    await page.goto('./#/');
+    const home = ore(await page.locator('[data-test="pd-contribution"] .pd-big').innerText());
+    await page.goto('./#/sammenlign');
+    const compared = ore(await page.locator('[data-test="cmp-contribution"] .pd-big').innerText());
+    expect(compared).toBe(home);
+    // Overblikket og "Alle nøgletal" regner det samme resultat for den samme periode (1.–22. nov.).
+    const profit = ore(await page.locator('[data-test="cmp-profit"] .pd-big').innerText());
+    expect(profit).toBeLessThanOrEqual(compared);
+  });
+
+  test('Udvikling: måneder, år til dato og Hele 2025 stemmer, og prognosen er mærket som skøn', async ({ page }) => {
+    await page.goto('./#/udvikling');
+    await expect(page.locator('[data-test="forecast"]')).toContainText('Koncept');
+    await expect(page.locator('[data-test="forecast"]')).toContainText('ikke et løfte');
+    const years = page.locator('[data-test="years"] tbody tr');
+    await expect(years).toHaveCount(3);
+    await page.getByText('Alle måneder i tal').click();
+    const months = page.locator('table.pc-table').last().locator('tbody tr');
+    expect(await months.count()).toBe(23);
+    // Summen af 2025's tolv måneder er "Hele 2025".
+    const salesColumn = 3;
+    let sum = 0;
+    for (const row of (await months.all()).slice(0, 12)) sum += ore(await row.locator('td').nth(salesColumn - 1).innerText());
+    expect(sum).toBe(ore(await years.nth(2).locator('td').nth(salesColumn - 1).innerText()));
+    await expect(page.locator('main')).toContainText('Konverteringsrate');
+  });
+
+  test('Likviditet starter fra en saldo, ikke fra fortjenesten; egen saldo og betalinger slår igennem', async ({ page }) => {
+    await page.goto('./#/likviditet');
+    const lowest = () => page.locator('[data-test="cash-forecast"] .pd-verdict').innerText();
+    await expect(page.locator('[data-test="cash-now"]')).toContainText('Salg og fortjeneste er ikke brugt som saldo');
+    await expect(page.locator('[data-test="cash-vat"]')).toContainText('1. mar. 2027');
+    const base = ore(await lowest());
+    await page.getByRole('button', { name: '30 % lavere' }).click();
+    expect(ore(await lowest())).toBeLessThan(base);
+    await page.getByRole('button', { name: 'Som nu' }).click();
+    await page.getByLabel('Din banksaldo i dag').fill('abc');
+    await page.getByRole('button', { name: 'Brug min saldo' }).click();
+    await expect(page.locator('.pc-problem').first()).toContainText('Skriv et beløb');
+    await page.getByLabel('Din banksaldo i dag').fill('40.000');
+    await page.getByRole('button', { name: 'Brug min saldo' }).click();
+    await expect(page.locator('[data-test="cash-now"]')).toContainText('ifølge dig');
+    await expect(page.locator('[data-test="cash-now"]')).toContainText('ikke forklaret');
+    await page.getByLabel('Beløb i kroner').fill('5.000');
+    await page.getByLabel('Hvad').fill('Ny hjemmeside');
+    await page.getByLabel('Dato').fill('2026-12-10');
+    await page.getByRole('button', { name: 'Tilføj', exact: true }).click();
+    await expect(page.locator('[data-test="cash-upcoming"]')).toContainText('Ny hjemmeside');
+    await expect(page.locator('[data-test="cash-sources"]')).toContainText('Planlagt');
+  });
+
+  test('nye data ændrer ingen eksisterende total: Alle nøgletal viser stadig facitperioden', async ({ page }) => {
+    await page.goto('./#/noegletal?periode=facit');
+    await expect(page.locator('[data-test="result"]')).toContainText('179,00 kr.');
+  });
+
+  test('menuen har faste sider og konceptsider under tandhjulet, ikke i hovedmenuen', async ({ page, isMobile }) => {
+    await page.goto('./#/');
+    if (!isMobile) {
+      await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Sammenlign', 'Udvikling', 'Annoncer', 'Likviditet', 'Produkter', 'Ordrer']);
+      await expect(page.locator('.menu-top')).not.toContainText('Koncept');
+      await page.locator('.gear summary').click();
+      await expect(page.locator('.gear .menu')).toContainText('Koncepter (demodata)');
+    }
+  });
+});

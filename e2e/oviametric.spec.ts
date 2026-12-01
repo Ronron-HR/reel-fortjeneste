@@ -209,7 +209,7 @@ test('menuen: store menuer på computer, fuld skærm på mobil, og Esc lukker', 
 });
 
 test('overblik har det nye design; de øvrige skærme er uændrede, og broen summerer', async ({ page, isMobile }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await expect(page.locator('html.om')).toHaveCount(1);
   await expect(page.locator('.om-lockup').locator('visible=true')).toHaveText('OviaMetric');
   await expect(page.locator('[data-test="after-fixed"]')).toHaveText('5.696,41 kr.');
@@ -233,7 +233,7 @@ test('overblik har det nye design; de øvrige skærme er uændrede, og broen sum
 });
 
 test('overblik: periode B kan skiftes til sidste år, og nøgletal og bro følger med', async ({ page }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const bar = page.locator('[data-test="compare-bar"]');
   await expect(bar.getByRole('button', { name: 'Perioden før' })).toHaveAttribute('aria-pressed', 'true');
   await bar.getByRole('button', { name: 'Samme dage sidste år' }).click();
@@ -243,7 +243,7 @@ test('overblik: periode B kan skiftes til sidste år, og nøgletal og bro følge
   expect(effects.reduce((a, t) => a + ore(t), 668541)).toBe(569641);
   await expect(page.locator('[data-test="after-fixed"]')).toHaveText('5.696,41 kr.');
   await noHorizontalScroll(page);
-  await page.goto('./#/?periode=egen&fra=2026-09-24&til=2026-10-23&mod=aar');
+  await page.goto('./#/noegletal?periode=egen&fra=2026-09-24&til=2026-10-23&mod=aar');
   await expect(page.getByText('året før mangler data for hele perioden')).toBeVisible();
   await expect(page.locator('[data-test="profit-bridge"]')).toHaveCount(0);
 });

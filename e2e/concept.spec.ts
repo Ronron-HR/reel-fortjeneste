@@ -19,12 +19,12 @@ const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
   () => document.documentElement.scrollWidth - document.documentElement.clientWidth), page.url()).toBeLessThanOrEqual(0);
 
 test('hver konceptside er mærket øverst, nås fra "Koncept" og læses i alle perioder uden vandret scroll', async ({ page, isMobile }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   const tab = page.locator(isMobile ? '.menu-bottom .concept-entry' : '.menu-top .concept-tab');
   await expect(tab.locator('.tab-badge')).toHaveText('Demodata');
   for (const [path, title] of CONCEPT) {
     // Fanen (på mobil under "Mere") fører til den første konceptside; de andre ligger som underfaner.
-    await page.goto('./#/');
+    await page.goto('./#/noegletal');
     if (isMobile) await page.locator('.menu-bottom summary').click();
     await tab.click();
     await page.getByRole('navigation', { name: 'Konceptsider' }).getByRole('link', { name: title, exact: true }).click();
@@ -42,7 +42,7 @@ test('hver konceptside er mærket øverst, nås fra "Koncept" og læses i alle p
 });
 
 test('annoncer og kunder stemmer med overblikkets "Tilbage efter annoncer"', async ({ page }) => {
-  await page.goto('./#/?regnestykke=1');
+  await page.goto('./#/noegletal?regnestykke=1');
   await expect(page.locator('[data-test="result"]')).toHaveText('6.016,41 kr.');
   await page.goto('./#/annoncer');
   await expect(page.locator('[data-test="after-ads"]')).toHaveText('6.016,41 kr.');
@@ -123,7 +123,7 @@ test('rabat og kostpris nævnes ved siden af den største årsag', async ({ page
 });
 
 test('lokal lagring er tydelig; indsigtskortene står side om side på mobil', async ({ page, isMobile }) => {
-  await page.goto('./#/');
+  await page.goto('./#/noegletal');
   await expect(page.locator('.goal .local-note')).toHaveText('Gemmes kun i denne browser i demoen');
   await expect(page.locator('.checklist .local-note')).toBeVisible();
   const tops = await page.locator('.insights > *').evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().top)));

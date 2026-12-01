@@ -1,6 +1,9 @@
 /** "Forbindelser": de datakilder, appen er bygget til, med ærlig status. Ingen logoer, kun navne. */
 import { h, type Child } from '../dom.ts';
-import { answer, tag } from '../ui.ts';
+import { metaConnect } from '../pilot/metaConnect.ts';
+import { META_SYNCED } from '../../data/pilot.ts';
+import { answer, dayYear, tag } from '../ui.ts';
+import { pilot } from '../pilot/state.ts';
 
 /** Shopify får først "Aktiv", når installationen er prøvet i en rigtig butik. */
 export type Status = 'Bygget · afventer test' | 'Demodata' | 'Planlagt';
@@ -53,13 +56,19 @@ export const CONNECTIONS: { group: string; sources: Source[] }[] = [
 
 const CLASS: Record<Status, string> = { 'Bygget · afventer test': 'tag-active', Demodata: 'tag-demo', Planlagt: 'tag-planned' };
 
-export function connections(): Child {
+export function connections(redraw: () => void = () => undefined): Child {
   const all = CONNECTIONS.flatMap((g) => g.sources);
   const count = (status: Status) => all.filter((s) => s.status === status).length;
   return [
     h('h1', {}, 'Forbindelser'),
     answer('Bygget til de systemer danske webshops bruger',
       `${count('Bygget · afventer test')} bygget og afventer test, ${count('Demodata')} med demodata, ${count('Planlagt')} planlagt. Demoen henter intet fra nogen af dem.`),
+    h('section', { class: 'pc-q-connect', 'data-test': 'demo-connections' },
+      h('h2', {}, 'Dine forbindelser i demoen'),
+      h('p', { class: 'muted' }, 'Intet her er forbundet til noget rigtigt. Shopify er forbundet gennem installationen i den rigtige app; Meta vælges her med opdigtede konti.'),
+      h('p', { class: 'pc-status' }, h('span', {}, 'Shopify'), tag('Forbundet i demoen', 'tag-active')),
+      metaConnect(redraw),
+      pilot().meta.status === 'connected' ? h('p', { class: 'muted' }, `Sidst opdateret ${dayYear(META_SYNCED.date)} kl. ${META_SYNCED.time} (opdigtet).`) : null),
     h('div', { class: 'connections' }, CONNECTIONS.map(({ group, sources }) =>
       h('section', {},
         h('h2', {}, group),

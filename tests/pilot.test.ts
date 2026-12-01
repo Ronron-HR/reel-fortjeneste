@@ -223,9 +223,18 @@ describe('likviditet', () => {
     expect(base.nextVat).toMatchObject({ due: '2027-03-01', soFar: true });
     expect(base.nextVat.ore).toBeGreaterThan(0);
   });
+  it('viser en butik, der tjener penge, men kommer tæt på bunden: positiv saldo hele vejen, og et lavpunkt langt under i dag', () => {
+    const base = plan();
+    expect(Math.min(...base.history.map((d) => d.ore))).toBeGreaterThan(0);
+    expect(base.lowest.ore).toBeGreaterThan(0);
+    expect(base.lowest.ore).toBeLessThan(base.balance * 0.6);
+  });
   it('har et lavpunkt, og lavere salg giver en lavere slutsaldo', () => {
     const [base, weak] = [plan(), plan(null, 80)];
     expect(base.weeks).toHaveLength(15);
+    expect(base.ahead).toHaveLength(15 * 7);
+    expect(base.ahead.at(-1)!.ore).toBe(base.weeks.at(-1)!.end);
+    expect(Math.min(...base.ahead.map((d) => d.ore))).toBe(base.lowest.ore);
     expect(base.lowest.ore).toBeLessThanOrEqual(base.balance);
     expect(weak.weeks.at(-1)!.end).toBeLessThan(base.weeks.at(-1)!.end);
   });

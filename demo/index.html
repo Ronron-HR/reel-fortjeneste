@@ -12,7 +12,7 @@
     <!-- Startsiden har ingen menuspalte; afgøres før første visning, så siden ikke hopper. -->
     <script>
       document.body.classList.toggle('on-start', location.hash === '');
-      document.documentElement.classList.toggle('om', /^#\/($|\?)/.test(location.hash));
+      document.documentElement.classList.toggle('om', /^#\/noegletal($|\?)/.test(location.hash));
     </script>
     <header class="top">
       <div class="bar-top">
@@ -30,8 +30,8 @@
           <nav class="menu-top" data-menu aria-label="Hovedmenu"></nav>
           <nav class="menu-extra" aria-label="Flere visninger"></nav>
         </div>
-        <nav class="front-links" aria-label="Sider"><a href="#/kampagne">Kampagne</a><a href="#/produkter">Produktøkonomi</a><a href="#/rapporter">Rapporter</a><a href="#/forbindelser">Integrationer</a><a href="#/priser">Priser</a></nav>
-        <details class="dropdown front-menu"><summary>Menu</summary><div class="menu"><ul><li><a href="#/kampagne">Kampagne</a></li><li><a href="#/produkter">Produktøkonomi</a></li><li><a href="#/rapporter">Rapporter</a></li><li><a href="#/forbindelser">Integrationer</a></li><li><a href="#/priser">Priser</a></li></ul></div></details>
+        <nav class="front-links" aria-label="Sider"><a href="#/sammenlign">Sammenlign</a><a href="#/udvikling">Udvikling</a><a href="#/meta">Annoncer</a><a href="#/likviditet">Likviditet</a><a href="#/priser">Priser</a></nav>
+        <details class="dropdown front-menu"><summary>Menu</summary><div class="menu"><ul><li><a href="#/sammenlign">Sammenlign</a></li><li><a href="#/udvikling">Udvikling</a></li><li><a href="#/meta">Annoncer</a></li><li><a href="#/likviditet">Likviditet</a></li><li><a href="#/priser">Priser</a></li></ul></div></details>
         <a class="skip-start" href="#/">Gå til demoen</a>
         <div id="tools" class="tools"></div>
         <div id="period"></div>

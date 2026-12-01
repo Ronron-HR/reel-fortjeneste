@@ -1,0 +1,99 @@
+/**
+ * Udvikling: måned for måned og år for år. Det, der er sket, står adskilt fra det, der er skønnet. Prognosen
+ * er et skøn med et spænd og siger, hvad den bygger på.
+ */
+import { formatKr, formatTenths, type Ore } from '@reel/engine';
+import { FORECAST_SPREAD, forecast, monthly, seasons, years, type Figures, type Month } from '@reel/screens';
+import { segmented } from '@reel/screens/dom';
+import { h, type Child } from '../dom.ts';
+import { keepInAddress, tag, type Context } from '../ui.ts';
+import { seasonStrip, trendChart } from './charts.ts';
+import { delta } from './dashboard.ts';
+import { short } from './shared.ts';
+
+const SHORT = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const LONG = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
+
+const METRICS = [
+  ['dækningsbidrag', 'Dækningsbidrag', (f: Figures) => f.contribution],
+  ['resultat', 'Resultat før skat', (f: Figures) => f.profit],
+  ['salg', 'Salg uden moms', (f: Figures) => f.sales],
+  ['annoncer', 'Annoncer', (f: Figures) => f.ads],
+  ['ordrer', 'Ordrer', (f: Figures) => f.orders],
+] as const;
+type Key = (typeof METRICS)[number][0];
+
+const quantity = (key: Key) => key === 'ordrer';
+
+export function trendsPage(context: Context, redraw: () => void): Child {
+  const w = context.world();
+  const key: Key = METRICS.find(([k]) => k === context.query.get('maal'))?.[0] ?? 'dækningsbidrag';
+  const [, name, value] = METRICS.find(([k]) => k === key)!;
+  const months = monthly(w.report, w.range);
+  const y = years(w.report, w.today);
+  const at = (year: number) => Array.from({ length: 12 }, (_, i) => months.find((m) => m.year === year && m.month === i + 1));
+  const series = (year: number) => at(year).map((m) => (m ? value(m) : null));
+  const fmt = (n: number) => (quantity(key) ? `${n} ordrer` : formatKr(n));
+  const picker = segmented('Mål', METRICS.map(([k, label]) => [k, label] as const), key, (next) => {
+    keepInAddress('/udvikling', context.query, { maal: next === 'dækningsbidrag' ? '' : next });
+    redraw();
+  });
+
+  const summary = (label: string, a: { range: { from: string; to: string }; figures: Figures }, b?: { range: { from: string; to: string }; figures: Figures }) => h('tr', {},
+    h('th', { scope: 'row' }, label, h('small', {}, short(a.range))),
+    ...METRICS.map(([k, , f]) => h('td', { 'data-label': METRICS.find(([x]) => x === k)![1] }, quantity(k) ? String(f(a.figures)) : formatKr(f(a.figures)),
+      b ? h('small', {}, delta(f(a.figures), f(b.figures), true)) : null)));
+  const found = forecast(months, w.today);
+  const seen = seasons(months, 2025);
+  const peak = Math.max(...seen.flatMap((s) => s.units), 1);
+  const season = seen.map((s) => {
+    const title = context.world().data.orders.find((o) => o.lines.some((l) => l.productId === s.productId))?.lines.find((l) => l.productId === s.productId)?.title ?? s.productId;
+    return h('li', { class: 'pc-season-row', 'data-product': s.productId },
+      h('div', {}, h('h3', {}, h('a', { href: `#/produkt/${s.productId}` }, title)),
+        h('p', {}, `${s.peak.share} % af 2025-salget faldt i ${LONG[s.peak.from - 1]}–${LONG[s.peak.to - 1]}.`,
+          s.thisYear !== null ? ` I 2026 er de tre måneder solgt ${s.thisYear} stk. mod ${s.thatWindow} i 2025.` : ' De tre måneder i 2026 er ikke slut endnu.')),
+      seasonStrip({ units: s.units, peak: s.peak, max: peak, label: `${title}: stk. solgt pr. måned i 2025` }));
+  });
+  const row = (m: Month) => h('tr', {},
+    h('th', { scope: 'row' }, `${LONG[m.month - 1]} ${m.year}`, m.partial ? tag('Til den ' + Number(m.range.to.slice(8)) + '.', 'tag-planned') : null),
+    ...METRICS.map(([k, label, f]) => h('td', { 'data-label': label }, quantity(k) ? String(f(m)) : formatKr(f(m)))));
+
+  return h('div', { class: 'pd' },
+    h('header', { class: 'pd-head' }, h('h1', {}, 'Udvikling'),
+      h('p', { class: 'muted' }, 'Hvordan butikken har det måned for måned og år for år. Tal for november er til og med den 22., så den måned er endnu ikke slut.')),
+    h('section', { class: 'pd-q', 'data-test': 'trend' },
+      picker,
+      trendChart({
+        now: { name: '2026', values: series(2026), partial: months.filter((m) => m.year === 2026 && m.partial).map((m) => m.month - 1) },
+        before: { name: '2025', values: series(2025) }, labels: SHORT, format: fmt, label: `${name} pr. måned, 2026 mod 2025`,
+      })),
+    h('section', { class: 'pd-q', 'aria-labelledby': 'yr' },
+      h('h2', { id: 'yr' }, 'År for år'),
+      h('table', { class: 'pc-table pc-years cardable', 'data-test': 'years' },
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, ''), METRICS.map(([, label]) => h('th', { scope: 'col' }, label)))),
+        h('tbody', {}, summary('År til dato 2026', y.now, y.same), summary('Samme datoer 2025', y.same), summary('Hele 2025', y.last))),
+      h('p', { class: 'muted' }, 'Hele 2024 findes ikke i data, så 2025 kan ikke sammenlignes med et helt år før. Se ', h('a', { href: '#/sammenlign' }, 'Sammenlign'), ' for måned mod måned.'),
+      h('p', { class: 'muted' }, `Dækningsbidrag er efter varekøb, fragt, gebyrer, pakning og annoncer. Resultat før skat er efter faste udgifter. MER ${y.now.figures.mer === null ? '–' : (y.now.figures.mer / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 })} i år, ${y.same.figures.mer === null ? '–' : (y.same.figures.mer / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 })} samme datoer i 2025 (salg uden moms pr. annoncekrone).`)),
+    h('details', { class: 'pd-more' },
+      h('summary', {}, 'Alle måneder i tal'),
+      h('table', { class: 'pc-table cardable' },
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Måned'), METRICS.map(([, label]) => h('th', { scope: 'col' }, label)))),
+        h('tbody', {}, months.map(row)))),
+    h('section', { class: 'pd-q', 'aria-labelledby': 'se', 'data-test': 'season' },
+      h('h2', { id: 'se' }, 'Sæson: hvad der er sket'),
+      h('p', { class: 'muted' }, 'Stk. solgt pr. måned i 2025, med de tre travleste måneder mørke. Det er en iagttagelse af fortiden og siger ikke, at det gentager sig.'),
+      h('ul', { class: 'pc-seasons' }, season)),
+    h('section', { class: 'pd-q', 'aria-labelledby': 'fo', 'data-test': 'forecast' },
+      h('h2', { id: 'fo' }, 'Prognose ', tag('Koncept', 'tag-concept')),
+      found ? h('div', {},
+        h('p', { class: 'pd-verdict', 'data-test': 'forecast-range' }, `Salg uden moms i ${LONG[found.month - 1]} ${found.year}: ${formatKr(found.low)} til ${formatKr(found.high)}`),
+        h('p', {}, `Skønnet er ${LONG[found.month - 1]} ${found.year - 1} (${formatKr(found.lastYear)}) gange årets vækst indtil nu (${found.growth > 0 ? '+' : ''}${formatTenths(found.growth)}), med ${Math.round(FORECAST_SPREAD * 100)} % spænd hver vej.`),
+        h('p', { class: 'muted' }, 'Det er et skøn, ikke et løfte. Det kender ikke dine kampagner, lager eller priser, og demoens data er opdigtede. En rigtig prognose kræver mindst to års ordrer og din egen vurdering.'))
+        : h('p', { class: 'state' }, 'Der er ikke historik nok til et skøn.'),
+      h('p', { class: 'muted' }, 'Lagerplanlægning: demoen har ingen lagerdata, så der vises ingen anbefalinger om, hvad der skal købes ind. Sæsonen ovenfor er kun et udgangspunkt for samtalen med leverandøren.')),
+    h('section', { class: 'pd-q' },
+      h('h2', {}, 'Konverteringsrate'),
+      h('p', { class: 'state' }, 'Kræver besøgstal fra Shopify. Demoen har dem ikke, så der vises intet tal i stedet for et gæt.')));
+}
+
+export type { Ore };

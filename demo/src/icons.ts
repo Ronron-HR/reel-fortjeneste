@@ -1,13 +1,13 @@
 /** Alle ikoner kommer fra én pakke (Lucide). */
 import {
   ArrowDown, ArrowUp, Bell, CalendarX, Check, ChevronRight, CircleHelp, Ellipsis, FileText, Info, LayoutDashboard, Package, ReceiptText, Search,
-  GitCompareArrows, GripVertical, Lightbulb, Mail, Megaphone, Plus, MessageCircle, Plug, Settings, Smartphone, Telescope, Users, TrendingDown, TriangleAlert, X, createElement,
+  GitCompareArrows, TrendingUp, Wallet, Coins, GripVertical, Lightbulb, Mail, Megaphone, Plus, MessageCircle, Plug, Settings, Smartphone, Telescope, Users, TrendingDown, TriangleAlert, X, createElement,
 } from 'lucide';
 
 const ICONS = {
   campaign: GitCompareArrows, loss: TriangleAlert, cost: CircleHelp, ads: CalendarX, next: ChevronRight, info: Info, close: X, bell: Bell, check: Check,
   search: Search, settings: Settings, more: Ellipsis, overview: LayoutDashboard, orders: ReceiptText, products: Package,
-  losses: TrendingDown, reports: FileText, mail: Mail, plug: Plug, campaigns: Megaphone, customers: Users, ask: MessageCircle, phone: Smartphone, vision: Telescope, concept: Lightbulb, grip: GripVertical, plus: Plus, up: ArrowUp, down: ArrowDown,
+  losses: TrendingDown, reports: FileText, mail: Mail, plug: Plug, campaigns: Megaphone, customers: Users, ask: MessageCircle, phone: Smartphone, vision: Telescope, concept: Lightbulb, grip: GripVertical, plus: Plus, up: ArrowUp, down: ArrowDown, trend: TrendingUp, cash: Wallet, coins: Coins,
 } as const;
 
 export type IconName = keyof typeof ICONS;

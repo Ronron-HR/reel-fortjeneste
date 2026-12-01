@@ -4,6 +4,7 @@ import { h, type Child } from './dom.ts';
 import { CARRIERS, type Carrier } from '../data/carriers.ts';
 import { link, type Period, type PeriodKey } from './state.ts';
 import type { DemoFile } from '../data/file.ts';
+import type { World } from './pilot/world.ts';
 
 import { icon } from './icons.ts';
 
@@ -25,6 +26,8 @@ export interface Context {
   file: DemoFile;
   /** Rapporten fra den kilde, der dækker hele perioden; null = ingen data. */
   covered: (range: Range) => Covered | null;
+  /** Tidslinjen fra 1. jan. 2025 til i dag, som de nye skærme regner fra. Bygges først, når en skærm beder om den. */
+  world: () => World;
 }
 
 export interface Covered {

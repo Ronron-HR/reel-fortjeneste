@@ -30,6 +30,7 @@ export const PILOT_MISSING = ['hoodie', 'sweatshirt', 'kasket', 'mulepose'];
 /** Kampagner, butiksejeren selv har markeret. Perioderne er opdigtede. */
 export const CAMPAIGN_PERIODS: CampaignPeriod[] = [
   { id: 'optakt-26', name: 'Optakt til Black Friday 2026', from: '2026-11-16', to: '2026-11-29' },
+  { id: 'optakt-25', name: 'Optakt til Black Friday 2025', from: '2025-11-17', to: '2025-11-30' },
   { id: 'black-25', name: 'Black Week 2025', from: '2025-11-24', to: '2025-12-01' },
   { id: 'jul-25', name: 'Julegaver 2025', from: '2025-12-08', to: '2025-12-21' },
   { id: 'januar-26', name: 'Januarudsalg 2026', from: '2026-01-02', to: '2026-01-15' },
@@ -50,12 +51,12 @@ export const META_SYNCED = { date: '2026-11-22', time: '06.00' };
  * Resten (udbetalinger, annoncer, fragt, faste udgifter og moms) regnes ud fra demoens data.
  */
 export const CASH: CashInput = {
-  opening: { date: '2026-07-01', ore: 7_400_000 },
+  opening: { date: '2026-07-01', ore: 3_300_000 },
   purchases: [
     { date: '2026-07-20', label: 'Varekøb: sommervarer', ore: 1_050_000, certainty: 'betalt' },
     { date: '2026-08-24', label: 'Varekøb: efterår, 1. rate', ore: 1_400_000, certainty: 'betalt' },
     { date: '2026-10-12', label: 'Varekøb: efterår, 2. rate', ore: 1_650_000, certainty: 'betalt' },
-    { date: '2026-12-02', label: 'Varekøb: hoodies til vinter', ore: 1_850_000, certainty: 'aftalt' },
+    { date: '2026-12-02', label: 'Varekøb: hoodies til vinter', ore: 3_800_000, certainty: 'aftalt' },
     { date: '2027-01-11', label: 'Varekøb: forårsprøver', ore: 600_000, certainty: 'skøn' },
   ],
   planned: [

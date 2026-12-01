@@ -1,0 +1,68 @@
+/**
+ * Sammenlign: to perioder side om side, med de præcise datoer. Her ligger alle sammenligninger samlet: måned
+ * mod måned, år mod år, Black Friday, kampagner og egne datoer. Kampagnen er én af dem, ikke hele produktet.
+ */
+import { formatKr, formatTenths, marginTenths, type PeriodReport } from '@reel/engine';
+import { contribution, figures, leads, periodProfit, productMoves, refundStatus, signedKr, verdict } from '@reel/screens';
+import { figureButton, showBreakdown } from '@reel/screens/dom';
+import { h, type Child } from '../dom.ts';
+import { both, currentOrder } from '../views/comparisonPage.ts';
+import { type Context } from '../ui.ts';
+import { delta } from './dashboard.ts';
+import { compareBar, leadList, periodStatus, resolve, short, trustLine, why } from './shared.ts';
+
+export function comparePage(context: Context, redraw: () => void): Child {
+  const r = resolve(context);
+  const head = [
+    h('header', { class: 'pd-head' },
+      h('h1', {}, 'Sammenlign'),
+      h('p', { class: 'muted' }, 'Stil to perioder op mod hinanden. Datoerne står altid øverst, og en periode, der ikke er slut, tæller kun lige så mange dage som den anden.')),
+    compareBar(context, r, redraw),
+  ];
+  if (!r.a?.found || !r.b?.found) return h('div', { class: 'pd' }, head, h('p', { class: 'state', role: 'status' }, r.cmp.note ?? 'Vælg en sammenligning.'));
+  const [a, b] = [r.a, r.b];
+  const [ra, rb] = [a.found!.report, b.found!.report];
+  const open = (name: string, key: 'sales' | 'result' | 'profit', value: (rep: PeriodReport) => number) => () =>
+    showBreakdown(both(name, key, a, b, value, r.names), currentOrder(context));
+  const figure = (title: string, test: string, key: 'sales' | 'result' | 'profit', value: (rep: PeriodReport) => number) => h('div', { class: 'pd-figure', 'data-test': test },
+    h('dt', {}, title),
+    h('dd', { class: 'pd-big' }, figureButton(formatKr(value(ra)), `${title.toLowerCase()} ${r.names[0]}`, open(title, key, value))),
+    h('dd', {}, `${r.names[1]}: ${formatKr(value(rb))}`),
+    h('dd', {}, delta(value(ra), value(rb))));
+  const moves = productMoves(ra, rb).slice(0, 6);
+  const [fa, fb] = [figures(ra), figures(rb)];
+  const refunds = refundStatus(a.found!.computed, a.range, context.file.today);
+  const found = leads(ra, rb, { a: r.names[0], b: r.names[1] }, refunds.open);
+  const ratio = (v: number | null) => (v === null ? '–' : v.toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/^/, ''));
+  return h('div', { class: 'pd' }, head,
+    h('section', { class: 'pd-q' },
+      h('p', { class: 'pd-verdict', 'data-answer': true }, verdict(ra, rb, r.names[1]), ' ', h('span', { class: 'muted' }, `${short(a.range)} mod ${short(b.range)}.`)),
+      h('dl', { class: 'pd-figures three' },
+        figure('Salg uden moms', 'cmp-sales', 'sales', (rep) => rep.totals.net),
+        figure('Dækningsbidrag', 'cmp-contribution', 'result', contribution),
+        figure('Resultat før skat', 'cmp-profit', 'profit', periodProfit)),
+      trustLine(ra),
+      periodStatus(context, r)),
+    h('section', { class: 'pd-q' }, h('h2', {}, 'Hvor blev forskellen af?'), why(context, r)),
+    h('section', { class: 'pd-q' },
+      h('h2', {}, 'Varerne bag ændringen'),
+      h('p', { class: 'muted' }, 'Fortjenesten pr. vare efter annoncer. Varer med mindre salg kan stadig have givet mere, hvis de var billigere at sælge.'),
+      h('table', { class: 'pc-table cardable', 'data-test': 'product-moves' },
+        h('thead', {}, h('tr', {}, ['Vare', r.names[0], r.names[1], 'Ændring', 'Solgt'].map((t) => h('th', { scope: 'col' }, t)))),
+        h('tbody', {}, moves.map((m) => h('tr', {},
+          h('th', { scope: 'row' }, h('a', { href: `#/produkt/${m.productId}` }, m.title)),
+          h('td', { 'data-label': r.names[0] }, formatKr(m.now)), h('td', { 'data-label': r.names[1] }, formatKr(m.before)),
+          h('td', { 'data-label': 'Ændring', class: m.change > 0 ? 'gain' : m.change < 0 ? 'loss' : '' }, signedKr(m.change)),
+          h('td', { 'data-label': 'Solgt' }, `${m.unitsNow} mod ${m.unitsBefore} stk.`)))))),
+    h('section', { class: 'pd-q' },
+      h('h2', {}, 'Annoncer i samme periode'),
+      h('dl', { class: 'pd-pairs' },
+        h('div', {}, h('dt', {}, 'Annoncer i alt'), h('dd', {}, formatKr(fa.ads), ' mod ', formatKr(fb.ads))),
+        h('div', {}, h('dt', {}, 'Salg pr. annoncekrone (MER)'), h('dd', {}, ratio(fa.mer), ' mod ', ratio(fb.mer))),
+        h('div', {}, h('dt', {}, 'Annoncer som andel af salget'), h('dd', {}, formatTenths(marginTenths(ra.adsTotal, ra.totals.net)), ' mod ', formatTenths(marginTenths(rb.adsTotal, rb.totals.net))))),
+      h('p', {}, h('a', { class: 'more-link', href: '#/meta' }, 'Se kampagnerne i Meta →'))),
+    h('section', { class: 'pd-q' }, h('h2', {}, 'Hvad bør jeg undersøge?'), leadList(found)),
+    h('p', { class: 'pd-links' },
+      h('a', { class: 'more-link', href: `#/sammenligning?valg=egen&a-fra=${a.range.from}&a-til=${a.range.to}&b-fra=${b.range.from}&b-til=${b.range.to}` }, 'Dag for dag og vare for vare →'), ' ',
+      h('a', { class: 'more-link', href: '#/kampagne' }, 'Kampagneforløbet, trin for trin →')));
+}

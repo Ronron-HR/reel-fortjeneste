@@ -1,4 +1,5 @@
 import { formatKr, formatTenths, marginTenths, type PeriodReport, type ProductOrder, type ProductRow } from '@reel/engine';
+import { productTrend } from '../pilot/productTrend.ts';
 import { miniBar } from '../charts.ts';
 import { h, type Child } from '../dom.ts';
 import { explainLink, explainProduct } from '../explain.ts';
@@ -214,6 +215,7 @@ export function productDetail(id: string, context: Context): Child {
       row.incomplete && h('p', { class: 'muted' },
         tag(row.linesWithoutCost > 0 ? `Kostpris mangler på ${plural(row.linesWithoutCost, 'linje', 'linjer')}` : 'Ufuldstændigt', 'tag-missing'),
         ' Salget uden kostpris er ikke regnet med som fortjeneste.'),
+      productTrend(context, id, row.title),
       h('h2', {}, 'Ordrerne bag tallet'),
       sortable('product-orders', `/produkt/${encodeURIComponent(id)}`, query, columns, row.orders, { key: 'dato', descending: true },
         (e) => link(`/ordre/${e.order.result.order.number}`, query),

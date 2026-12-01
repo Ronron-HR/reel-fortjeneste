@@ -11,24 +11,26 @@ export interface Page {
 
 export const MAIN: Page[] = [
   { path: '/', label: 'Overblik', icon: 'overview' },
-  { path: '/kampagne', label: 'Kampagne', icon: 'campaign' },
-  { path: '/ordrer', label: 'Ordrer', icon: 'orders' },
+  { path: '/sammenlign', label: 'Sammenlign', icon: 'campaign' },
+  { path: '/udvikling', label: 'Udvikling', icon: 'trend' },
+  { path: '/meta', label: 'Annoncer', icon: 'campaigns' },
+  { path: '/likviditet', label: 'Likviditet', icon: 'cash' },
   { path: '/produkter', label: 'Produkter', icon: 'products' },
-  { path: '/tab', label: 'Tab-analyse', icon: 'losses' },
-  { path: '/rapporter', label: 'Rapporter', icon: 'reports' },
+  { path: '/ordrer', label: 'Ordrer', icon: 'orders' },
 ];
-/** Skærmene fra designlærredet. De står i deres egen gruppe i menuspalten og nås på mobil fra overblikket. */
+/** Det, der bruges sjældnere: i menuspalten under de faste sider og under "Mere" på mobil. */
 export const EXTRA: Page[] = [
-  { path: '/sammenligning', label: 'Sammenligning', icon: 'reports' },
-  { path: '/kanaler', label: 'Annoncer og sporing', icon: 'campaigns' },
-  { path: '/priser', label: 'Pris', icon: 'info' },
-  { path: '/opsaetning', label: 'Opsætning', icon: 'settings' },
+  { path: '/omkostninger', label: 'Omkostninger', icon: 'coins' },
+  { path: '/rapporter', label: 'Rapporter', icon: 'reports' },
+  { path: '/noegletal', label: 'Alle nøgletal', icon: 'overview' },
+  { path: '/tab', label: 'Tab-analyse', icon: 'losses' },
 ];
 export const MORE: Page[] = [
+  { path: '/start', label: 'Opsætning', icon: 'check' },
+  { path: '/forbindelser', label: 'Integrationer', icon: 'plug' },
   { path: '/indstillinger', label: 'Indstillinger', icon: 'settings' },
-  { path: '/forbindelser', label: 'Forbindelser', icon: 'plug' },
 ];
-/** Konceptsiderne ligger samlet under fanen "Koncept", så de ikke forveksles med det, der virker i dag. */
+/** Konceptsiderne er ikke en del af hovedmenuen. De ligger under "Koncepter", så de ikke forveksles med det, der virker i dag. */
 export const CONCEPT: Page[] = [
   { path: '/annoncer', label: 'Annoncer', icon: 'campaigns' },
   { path: '/kunder', label: 'Kunder', icon: 'customers' },
@@ -55,33 +57,30 @@ export const conceptTabs = (current: string, query: URLSearchParams): HTMLElemen
     : null;
 
 export function drawMenus(current: string, query: URLSearchParams, find: () => void): void {
-  const badge = () => h('span', { class: 'tab-badge' }, 'Demodata');
   const dropdown = (kind: string, summary: Child, label: string, isCurrent: boolean, items: HTMLElement[]) =>
     h('details', { class: `dropdown ${kind}` },
       h('summary', { 'aria-label': label, class: isCurrent ? 'current' : '' }, summary),
-      h('div', { class: 'menu' }, h('ul', {}, items.map((item) => h('li', {}, item)))));
-  const concept = h('a', { class: 'concept-tab', href: link(CONCEPT[0]!.path, query), 'aria-current': inConcept(current) ? 'page' : undefined },
-    h('span', {}, 'Koncept'), ' ', badge());
+      h('div', { class: 'menu' }, h('ul', {}, items.map((item) => (item.tagName === 'LI' ? item : h('li', {}, item))))));
+  const label = (text: string, kind = '') => h('li', { class: `menu-label ${kind}`.trim() }, text);
 
-  document.querySelector('.menu-top')!.replaceChildren(...MAIN.map((p) => entry(p, current, query)), concept);
+  document.querySelector('.menu-top')!.replaceChildren(...MAIN.map((p) => entry(p, current, query)));
   document.querySelector('.menu-extra')!.replaceChildren(...EXTRA.map((p) => entry(p, current, query)));
+  // Tandhjulet: opsætning og forbindelser, og på smalle skærme også det, menuspalten ellers viser.
+  const concept = [label('Koncepter (demodata)'), ...CONCEPT.map((p) => entry(p, current, query, true))];
   document.querySelector('#tools')!.replaceChildren(
     h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Søg', title: 'Søg (Ctrl+K eller ⌘K)', 'aria-keyshortcuts': 'Control+K Meta+K', onclick: find }, icon('search')),
-    dropdown('gear', icon('settings'), 'Indstillinger og forbindelser', MORE.some((p) => p.path === current),
-      MORE.map((p) => entry(p, current, query, true))));
+    dropdown('gear', icon('settings'), 'Indstillinger og forbindelser', [...MORE, ...EXTRA, ...CONCEPT].some((p) => p.path === current),
+      [...MORE.map((p) => entry(p, current, query, true)),
+        ...EXTRA.map((p) => h('li', { class: 'narrow-only' }, entry(p, current, query, true))), ...concept]));
 
   // På mobil ligger alt ud over de fire vigtigste sider under "Mere".
-  const vision = CONCEPT.find((p) => p.path === '/vision')!;
-  const [settings, connections] = MORE as [Page, Page];
-  const inRest = (path: string) => [...MAIN.slice(BOTTOM), ...MORE, ...CONCEPT].some((p) => p.path === path);
-  const conceptEntry = h('a', {
-    class: 'concept-entry', href: link(CONCEPT[0]!.path, query),
-    'aria-current': inConcept(current) && current !== vision.path ? 'page' : undefined,
-  }, icon('concept'), h('span', {}, 'Koncept'), ' ', badge());
+  const inRest = (path: string) => [...MAIN.slice(BOTTOM), ...EXTRA, ...MORE, ...CONCEPT].some((p) => p.path === path);
   document.querySelector('.menu-bottom')!.replaceChildren(
     ...MAIN.slice(0, BOTTOM).map((p) => entry(p, current, query, true)),
     dropdown('rest', [icon('more'), h('span', {}, 'Mere')], 'Mere', inRest(current), [
-      ...MAIN.slice(BOTTOM).map((p) => entry(p, current, query, true)), conceptEntry,
-      ...[vision, connections, settings].map((p) => entry(p, current, query, true)),
+      ...MAIN.slice(BOTTOM).map((p) => entry(p, current, query, true)),
+      ...EXTRA.map((p) => entry(p, current, query, true)),
+      ...MORE.map((p) => entry(p, current, query, true)),
+      ...concept,
     ]));
 }
