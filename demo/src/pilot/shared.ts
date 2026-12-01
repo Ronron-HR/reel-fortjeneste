@@ -140,7 +140,8 @@ const stepLabel = (result: CampaignResult, key: BridgeKey): string =>
  * Hvorfor ændrede tallet sig? Salget og dækningsbidraget, forskellen som tråde, og posterne bag, så de
  * summerer til forskellen. Siger kun, hvad der er sket i tallene, aldrig hvorfor kunderne handlede.
  */
-export function why(context: Context, r: Resolved): HTMLElement {
+export function why(context: Context, r: Resolved, options: { fold?: boolean } = {}): HTMLElement {
+  const foldable = (table: HTMLElement): HTMLElement => (options.fold ? h('details', { class: 'pd-more' }, h('summary', {}, 'Vis regnestykket'), table) : table);
   if (!r.a || !r.b) return h('p', { class: 'state' }, r.cmp.note ?? 'Der er ingen sammenligning at vise.');
   const [a, b] = [r.a, r.b];
   const result = campaignResult(a.found!.report, b.found!.report);
@@ -164,7 +165,7 @@ export function why(context: Context, r: Resolved): HTMLElement {
       h('p', { class: 's-unit' }, `Hver hel tråd er ${formatKr(flow.unit)} Tryk på en post for ordrerne bag.`),
       motionButton())
       : h('p', { class: 'muted' }, 'Et af de to dækningsbidrag er negativt, så forskellen vises kun som tabel.'),
-    h('table', { class: 's-gap-table' },
+    foldable(h('table', { class: 's-gap-table' },
       h('caption', {}, `Fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}`),
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Post'), h('th', { scope: 'col' }, 'Virkning'))),
       h('tbody', {},
@@ -173,7 +174,7 @@ export function why(context: Context, r: Resolved): HTMLElement {
           h('th', { scope: 'row' }, stepLabel(result, row.key), h('small', {}, detail(row.key))),
           h('td', { class: row.effect > 0 ? 'gain' : 'loss', 'data-ore': String(row.effect) },
             figureButton(signedKr(row.effect), stepLabel(result, row.key).toLowerCase(), () => open(row.key))))),
-        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, `Dækningsbidrag nu`, h('small', {}, r.names[0])), h('td', { 'data-ore': String(result.contribution.now) }, formatKr(result.contribution.now))))),
+        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, `Dækningsbidrag nu`, h('small', {}, r.names[0])), h('td', { 'data-ore': String(result.contribution.now) }, formatKr(result.contribution.now)))))),
     h('p', { class: 'muted' }, 'Dækningsbidrag er salg uden moms efter varekøb, fragt, gebyrer, pakning og annoncer. Faste udgifter trækkes fra bagefter. En sammenhæng i tallene er ikke en årsag.'));
 }
 

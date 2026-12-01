@@ -19,3 +19,5 @@ export * from './trust.ts';
 export * from './trends.ts';
 export * from './liquidity.ts';
 export * from './meta.ts';
+export * from './afford.ts';
+export * from './costimport.ts';

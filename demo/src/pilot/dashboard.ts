@@ -1,15 +1,18 @@
 /**
  * Overblik: tre spørgsmål i den rækkefølge, en butiksejer stiller dem. Hvor meget tjener jeg? Hvorfor har det
- * ændret sig? Hvad bør jeg undersøge? Det øvrige ligger et klik væk. Perioden og datoerne står altid synlige.
+ * ændret sig? Hvad bør jeg undersøge? Det øvrige (alle tal, regnestykket, udviklingen) ligger et klik væk.
+ * Perioden og datoerne står altid synlige. Én tråd-visning, få primære tal og højst tre ting at gøre.
  */
 import { formatKr, formatTenths, type PeriodReport } from '@reel/engine';
 import { contribution, figures, leads, monthly, periodProfit, refundStatus, signedKr, trust, verdict } from '@reel/screens';
 import { figureButton, showBreakdown } from '@reel/screens/dom';
 import { h, type Child } from '../dom.ts';
 import { change } from '../model.ts';
-import { type Context } from '../ui.ts';
+import { dayYear, tag, type Context } from '../ui.ts';
 import { both, currentOrder } from '../views/comparisonPage.ts';
+import { planFor } from './cash.ts';
 import { trendChart } from './charts.ts';
+import { impactLine } from './costsPage.ts';
 import { compareBar, leadList, resolve, short, trustLine, why, type Resolved } from './shared.ts';
 import { pilot } from './state.ts';
 
@@ -70,40 +73,46 @@ export function dashboard(context: Context, redraw: () => void): Child {
   // Undersøgelserne følger den sammenligning, der er valgt til "Hvorfor?"; kan den ikke vises, bruges måned mod måned.
   const chosen = r.a?.found && r.b?.found ? r : mom;
   const found = leads(chosen.a!.found!.report, chosen.b!.found!.report, { a: chosen.names[0], b: chosen.names[1] },
-    refundStatus(chosen.a!.found!.computed, chosen.a!.range, context.file.today).open);
+    refundStatus(chosen.a!.found!.computed, chosen.a!.range, context.file.today).open, 3);
   const months = monthly(context.world().report, context.world().range);
   const [thisYear, lastYear] = [months.filter((m) => m.year === 2026), months.filter((m) => m.year === 2025)];
   const series = (list: typeof months, partialYear: boolean) => ({
     values: Array.from({ length: 12 }, (_, i) => list.find((m) => m.month === i + 1)?.contribution ?? null),
     partial: partialYear ? list.filter((m) => m.partial).map((m) => m.month - 1) : [],
   });
+  const impact = impactLine(context);
+  const plan = planFor(context);
 
-  return h('div', { class: 'pd' },
+  return h('div', { class: 'pd pd-simple' },
     h('header', { class: 'pd-head' }, h('h1', {}, 'Overblik'), h('p', { class: 'muted' }, `Fjordlin · Demobutik · fiktive tal til og med ${short({ from: context.file.today, to: context.file.today })}`)),
+    compareBar(context, r, redraw),
     h('section', { class: 'pd-q', 'aria-labelledby': 'q1', 'data-test': 'q-earn' },
       h('h2', { id: 'q1' }, 'Hvor meget tjener jeg?'),
       h('p', { class: 'pd-verdict', 'data-answer': true }, t.level === 'preliminary' ? 'Foreløbigt: ' : '', verdict(main, mom.b!.found!.report, mom.names[1]),
         ' ', h('span', { class: 'muted' }, `Tal for ${short(mom.a!.range)}.`)),
       h('dl', { class: 'pd-figures' },
-        figure('Dækningsbidrag', 'pd-contribution', contribution, 'Det, salget efterlader efter varekøb, fragt, gebyrer, pakning og annoncer. Før faste udgifter.', 'result'),
-        figure('Resultat før skat', 'pd-profit', periodProfit, 'Dækningsbidraget minus de faste udgifter, du har registreret. Ikke det samme som penge på kontoen.', 'profit')),
+        figure('Dækningsbidrag', 'pd-contribution', contribution, 'Salget efter varekøb, fragt, gebyrer og annoncer.', 'result'),
+        figure('Resultat før skat', 'pd-profit', periodProfit, 'Efter faste udgifter. Ikke det samme som penge på kontoen.', 'profit')),
       trustLine(main),
+      h('p', { class: 'pd-cash', 'data-test': 'cash-line' }, h('strong', {}, `Penge på kontoen: ${formatKr(plan.balance)}`),
+        ` · laveste forventede de næste 15 uger ${formatKr(plan.lowest.ore)} (${dayYear(plan.lowest.date)}) `, tag('Koncept', 'tag-concept'), ' ',
+        h('a', { class: 'more-link', href: '#/planlaeg' }, 'Hvad har jeg råd til? →')),
       figuresTable(main, mom, yoy)),
     h('section', { class: 'pd-q', 'aria-labelledby': 'q2', 'data-test': 'q-why' },
       h('h2', { id: 'q2' }, 'Hvorfor har det ændret sig?'),
-      compareBar(context, r, redraw),
-      why(context, r)),
+      why(context, r, { fold: true })),
     h('section', { class: 'pd-q', 'aria-labelledby': 'q3', 'data-test': 'q-check' },
       h('h2', { id: 'q3' }, 'Hvad bør jeg undersøge?'),
+      impact ? h('p', { class: 'pd-act', 'data-test': 'cost-prompt' }, h('strong', {}, impact.text), ' Udfyld dem for at gøre tallene sikrere. ', h('a', { class: 'more-link', href: '#/omkostninger' }, 'Udfyld kostpriser →')) : null,
       h('p', { class: 'muted' }, 'Det, tallene peger på. De siger ikke, hvad der skete, kun hvor det kan betale sig at kigge efter.'),
       leadList(found)),
-    h('section', { class: 'pd-q', 'aria-labelledby': 'q4' },
-      h('h2', { id: 'q4' }, 'Udviklingen i dækningsbidraget'),
+    h('details', { class: 'pd-more pd-trend' },
+      h('summary', {}, 'Udviklingen i dækningsbidraget, måned for måned'),
       trendChart({
         now: { name: '2026', ...series(thisYear, true) }, before: { name: '2025', ...series(lastYear, false) }, labels: SHORT_MONTHS.map((m) => m),
         label: 'Dækningsbidrag pr. måned, 2026 mod 2025',
       }),
-      h('p', {}, h('a', { class: 'more-link', href: '#/udvikling' }, 'Se udviklingen måned for måned og år for år →'), ' ',
+      h('p', {}, h('a', { class: 'more-link', href: '#/udvikling' }, 'Udviklingen måned for måned og år for år →'), ' ',
         h('a', { class: 'more-link', href: '#/noegletal' }, 'Alle nøgletal og grafer →'))),
     own.onboarding === 'faerdig' || own.onboarding === 'sprunget-over' ? null : h('p', { class: 'pd-setup' }, 'Opsætningen er ikke færdig. ', h('a', { href: '#/start' }, 'Fortsæt opsætningen')));
 }

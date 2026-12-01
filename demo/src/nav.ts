@@ -12,14 +12,15 @@ export interface Page {
 export const MAIN: Page[] = [
   { path: '/', label: 'Overblik', icon: 'overview' },
   { path: '/sammenlign', label: 'Sammenlign', icon: 'campaign' },
-  { path: '/udvikling', label: 'Udvikling', icon: 'trend' },
+  { path: '/planlaeg', label: 'Råd til?', icon: 'cash' },
   { path: '/meta', label: 'Annoncer', icon: 'campaigns' },
-  { path: '/likviditet', label: 'Likviditet', icon: 'cash' },
   { path: '/produkter', label: 'Produkter', icon: 'products' },
   { path: '/ordrer', label: 'Ordrer', icon: 'orders' },
 ];
 /** Det, der bruges sjældnere: i menuspalten under de faste sider og under "Mere" på mobil. */
 export const EXTRA: Page[] = [
+  { path: '/udvikling', label: 'Udvikling', icon: 'trend' },
+  { path: '/likviditet', label: 'Likviditet', icon: 'cash' },
   { path: '/omkostninger', label: 'Omkostninger', icon: 'coins' },
   { path: '/rapporter', label: 'Rapporter', icon: 'reports' },
   { path: '/noegletal', label: 'Alle nøgletal', icon: 'overview' },

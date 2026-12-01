@@ -50,6 +50,7 @@ import { costsPage } from './pilot/costsPage.ts';
 import { dashboard } from './pilot/dashboard.ts';
 import { metaPage } from './pilot/meta.ts';
 import { onboarding } from './pilot/onboarding.ts';
+import { planPage } from './pilot/plan.ts';
 import { trendsPage } from './pilot/trends.ts';
 
 const TITLE = document.title;
@@ -125,7 +126,7 @@ function draw() {
   document.documentElement.classList.toggle('om', om);
   const TITLES: Record<string, string> = {
     '': 'Overblik', noegletal: 'Alle nøgletal', kampagne: 'Kampagne', sammenlign: 'Sammenlign', udvikling: 'Udvikling', meta: 'Annoncer',
-    likviditet: 'Likviditet', omkostninger: 'Omkostninger', start: 'Opsætning',
+    likviditet: 'Likviditet', planlaeg: 'Hvad har jeg råd til?', omkostninger: 'Omkostninger', start: 'Opsætning',
   };
   document.title = !landing && section in TITLES ? `${TITLES[section]} · OviaMetric` : TITLE;
   // Kom-i-gang-listen krydser af, når siden er set.
@@ -133,7 +134,7 @@ function draw() {
   if (section === 'indstillinger' && query.get('sektion') === 'regler') tick({ rules: true });
   drawMenus(sectionOf(section), query, find);
   // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
-  const timeless = ['', 'forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne', 'sammenlign', 'udvikling', 'meta', 'likviditet', 'omkostninger', 'start'].includes(section);
+  const timeless = ['', 'forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne', 'sammenlign', 'udvikling', 'meta', 'likviditet', 'planlaeg', 'omkostninger', 'start'].includes(section);
   periodSlot.replaceChildren(...(landing || timeless ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/noegletal';
@@ -148,6 +149,7 @@ function draw() {
   else if (section === 'udvikling') content = trendsPage(context, render);
   else if (section === 'meta') content = metaPage(context, render);
   else if (section === 'likviditet') content = cashPage(context, render);
+  else if (section === 'planlaeg') content = planPage(context, render);
   else if (section === 'omkostninger') content = costsPage(context, render);
   else if (section === 'start') content = onboarding(context, render);
   else if (section === 'forbindelser') content = connections(render);

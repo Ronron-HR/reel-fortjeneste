@@ -20,6 +20,21 @@ export interface Pilot {
   expenses: { has: string[]; extras: ExtraExpenses };
   comparison: { mode: ModeId; a: string; b: string; from: string; to: string; pickA: string; pickB: string; swap: boolean };
   cash: { own: number | null; salesPercent: number; extra: Payment[] };
+  /** "Hvad har jeg råd til?": det, butiksejeren selv har sat. Ældre gemte tilstande har den ikke. */
+  plan?: Partial<PlanChoice>;
+}
+
+export interface PlanChoice {
+  /** Varekøb, der overvejes (øre). */
+  inventory: number;
+  /** Annoncebudget for perioden (øre); null = som forventet. */
+  ads: number | null;
+  /** Det mindste, der skal stå på kontoen (øre). */
+  reserve: number;
+  /** Medregn kun udbetalinger, der er på vej, eller også forventet salg. */
+  incoming: 'paa-vej' | 'forventet';
+  /** Forventet salg uden moms pr. annoncekrone; null = seneste 30 dage. */
+  salesPerKr: number | null;
 }
 
 export const freshPilot = (): Pilot => ({
@@ -57,6 +72,8 @@ export function update(change: (draft: Pilot) => void): Pilot {
 }
 
 export const resetPilot = (): void => store.write(freshPilot());
+
+export const planChoice = (): PlanChoice => ({ inventory: 0, ads: null, reserve: 1_000_000, incoming: 'paa-vej', salesPerKr: null, ...store.read().plan });
 
 /** Nøglen, der skifter, når noget ændres, som påvirker tallene. Bruges til at huske beregninger. */
 export const signature = (): string => {

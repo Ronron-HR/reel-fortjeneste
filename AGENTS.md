@@ -26,3 +26,7 @@ Placeringen står i de private instrukser.
 2. Når Ronny giver feedback ("det her kan jeg ikke lide"): tilføj det til den rigtige note med dato, og sig det i én linje.
 3. Når en beslutning tages: skriv den i `Beslutninger.md`.
 4. Strider en opgave mod hjernen: sig det, før du bygger.
+
+FORTSÆT (2026-12-01)
+- Starter en ny session, eller skriver Ronny "Fortsæt": læs `HANDOVER.md` i det private repo `reel-fortjeneste-intern`, kør `git status` og `git log -5` her, læs kun den relevante viden i hjernen, og fortsæt ved "Næste handlinger". Start aldrig forfra, og gentag ikke afsluttet research uden konkret grund.
+- Enkelhed først: tilføj ikke nye felter, sider eller kort uden at kunne sige, hvilken beslutning de hjælper med. Kompleksitet skal ligge under overfladen (progressiv visning).

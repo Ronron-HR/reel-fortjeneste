@@ -212,3 +212,22 @@
 .pc-since { display: block; margin-top: 4px; }
 .pc-costs td { min-width: 0; }
 .pc-why .s-total.end > b { font-size: clamp(40px, 5.4vw, 78px); }
+
+/* Enklere overblik og "Hvad har jeg råd til?" (1/12) */
+.pd-cash { margin: 0; padding-top: 10px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.pd-act { margin: 0; padding: 12px 0; border-top: 2px solid var(--warning); }
+.pd-trend { margin-top: 8px; }
+.pa-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 28px; }
+.pa-field { display: grid; align-content: start; gap: 4px; margin: 0; }
+.pa-label { font-size: 14px; font-weight: 650; }
+.pa-cash strong { font-size: 28px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.pa-field small { line-height: 1.35; }
+.pa-mode { display: grid; gap: 6px; }
+.pa-mode p { margin: 0; }
+.pa-mangler { color: var(--negative-text); }
+.pa-stramt { color: var(--warning); }
+.pa-sum { border-collapse: collapse; width: 100%; max-width: 520px; font-variant-numeric: tabular-nums; }
+.pa-sum caption { text-align: left; font-weight: 650; padding-bottom: 6px; }
+.pa-sum th, .pa-sum td { padding: 7px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 450; }
+.pa-sum td { text-align: right; }
+.pa-sum .sum th, .pa-sum .sum td { font-weight: 700; border-top: 2px solid var(--ink); }
