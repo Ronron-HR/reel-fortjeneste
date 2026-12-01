@@ -1,0 +1,81 @@
+/*
+ * OviaMetric (arbejdsnavn): designtokens fra handoff'ets afsnit 2. Bruges af forsiden og af app-skærmen
+ * Overblik, begge med klassen "om" på <html>. De øvrige skærme har deres tidligere tokens.
+ */
+@import '@fontsource/schibsted-grotesk/latin-800.css';
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+
+:root.om {
+  /* Papir, flade, mørk og streger */
+  --paper: #f4f3ef;
+  --surface-2: #ebe9e2;
+  --dark: #0e0f11;
+  --line: #dad7ce;
+  --line-strong: #17181a;
+  /* Ultramarin: nuværende periode, fortjeneste og fokus. Aldrig op eller ned. */
+  --accent: #3346d3;
+  --accent-on-dark: #9aa8ff;
+  /* Kun finansiel betydning */
+  --positive: #2f7a55;
+  --negative: #b3432f;
+  --positive-on-dark: #7fd1a4;
+  --negative-on-dark: #f59a86;
+
+  --text: #17181a;
+  --text-secondary: #55554f;
+  --positive-text: #2f7a55;
+  --negative-text: #b3432f;
+
+  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Schibsted Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+
+  --chart-a: var(--accent);
+  --chart-b: #77756d;
+  --chart-bar: #dad7ce;
+  --chart-grid: #dad7ce;
+  --chart-zero: #17181a;
+  --chart-text: #55554f;
+  --chart-strong: #17181a;
+  --chart-band: #ebe9e2;
+  --chart-font: "IBM Plex Sans", system-ui, sans-serif;
+
+  color: var(--text);
+  background: var(--paper);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hjørner 0 overalt. Ingen regel på alle pseudo-elementer: den gør stilberegningen mærkbart dyrere. */
+.om * { border-radius: 0 !important; }
+.om .toggle-switch::before { border-radius: 0 !important; }
+
+.om h1, .om .display { font-family: var(--font-display); font-weight: 800; letter-spacing: -.05em; font-variant-numeric: normal; }
+.om .label { font-family: var(--font-mono); font-size: 11px; line-height: 16px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+
+/* Mørk flade */
+.om .on-dark {
+  --text: #f4f3ef;
+  --text-secondary: #a9abb1;
+  --accent: var(--accent-on-dark);
+  --positive: var(--positive-on-dark);
+  --negative: var(--negative-on-dark);
+  --positive-text: var(--positive-on-dark);
+  --negative-text: var(--negative-on-dark);
+  --surface: #0e0f11;
+  --surface-2: #1a1c20;
+  --line: #2a2c31;
+  --line-strong: #f4f3ef;
+  --chart-a: var(--accent-on-dark);
+  --chart-b: #8e9096;
+  --chart-bar: #2a2c31;
+  --chart-grid: #26282d;
+  --chart-zero: #6a6c72;
+  --chart-text: #a9abb1;
+  --chart-strong: #f4f3ef;
+  --chart-band: #1a1c20;
+  color: var(--text);
+  background: var(--dark);
+}

@@ -1,0 +1,276 @@
+/*
+ * App-skærmen Overblik i OviaMetric-designet. Alt gælder kun, når <html> har klassen "om"; de øvrige
+ * skærme er uændrede. Menuspalten står fra 1040 px (handoff'ets mobilgrænse).
+ */
+html:not(.om) .om-only { display: none; }
+
+:root.om {
+  --bg: var(--paper);
+  --surface: var(--paper);
+  --line-soft: var(--line);
+  --ink: #17181a;
+  --ink-text: #17181a;
+  --accent-text: var(--accent);
+  --on-accent: #f4f3ef;
+  --accent-soft: var(--surface-2);
+  --positive-soft: transparent;
+  --negative-soft: var(--surface-2);
+  --warning: #17181a;
+  --warning-text: #17181a;
+  --warning-soft: var(--surface-2);
+  --sales: #8a877e;
+  --sales-bar: #cfccc2;
+  --sales-soft: var(--surface-2);
+  /* Udgifterne er neutrale: fem blæktoner. Grøn og rød er kun fortjeneste og tab. */
+  --cost-goods: #17181a;
+  --cost-shipping: #35363a;
+  --cost-fees: #535458;
+  --cost-ads: #716f69;
+  --cost-fixed: #918e85;
+  --cost-soft: var(--surface-2);
+  --sim: var(--surface-2);
+  --scrim: rgb(14 15 17 / 55%);
+  --radius: 0px;
+  --radius-button: 0px;
+  --popover-shadow: none;
+  --side: 216px;
+  /* Skravering = skøn. Et mønster, ikke en farveovergang. */
+  --hatch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Cpath d='M-1 1l2-2M0 4l4-4M3 5l2-2' stroke='%2317181a' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+
+.om h1 { font-size: 44px; line-height: 1; }
+.om h2 { font-weight: 600; letter-spacing: -.01em; }
+.om :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Topbar og menuspalte */
+.om .top { background: var(--paper); border-bottom: 1px solid var(--line-strong); }
+.om .dropdown summary, .om .icon-button { background: transparent; border-color: var(--line-strong); }
+.om .menu { background: var(--paper); border-color: var(--line-strong); }
+.om .menu li a:hover { background: var(--surface-2); }
+.om .menu-top a[aria-current] { border-color: var(--line-strong); }
+.om .menu-bottom { background: var(--paper); border-top: 1px solid var(--line-strong); }
+.om .menu-bottom > a[aria-current], .om .menu-bottom summary.current { color: var(--text); border-color: var(--accent); }
+.om .menu-bottom .menu { background: var(--paper); }
+.om .demo-mark { font-family: var(--font-mono); letter-spacing: .05em; text-transform: uppercase; }
+.om .tab-badge { color: var(--text); background: var(--surface-2); border-color: var(--line-strong); font-family: var(--font-mono); font-weight: 400; }
+.om .om-side { display: none; }
+/* Overblik bærer arbejdsnavnet OviaMetric. Det tidligere navn står fortsat på de øvrige skærme. */
+.om .brand { display: none; }
+.om .om-top { color: inherit; text-decoration: none; min-height: 40px; }
+.om .om-top .om-word { font-size: 16px; }
+
+/* Ingen ikoner: søgning og menu står som ord, pile og kryds som tegn. */
+.om .tools .icon-button { width: auto; padding: 0 12px; }
+.om .tools .icon-button .icon, .om .gear summary .icon, .om .menu .icon, .om .customise .icon, .om .local-note .icon, .om .badge .icon,
+.om .icon-button > .icon-close, .om .kpi-remove .icon, .om .kpi-moves .icon, .om .add-card .icon, .om .kpi-grip .icon, .om .checklist .box .icon { display: none; }
+.om .tools .icon-button::after { content: "Søg" / ""; font-size: 13px; font-weight: 600; }
+.om .gear summary::before { content: "Mere" / ""; font-size: 13px; font-weight: 600; }
+.om .badge[data-direction="up"]::before { content: "↑" / ""; }
+.om .badge[data-direction="down"]::before { content: "↓" / ""; }
+.om .local-note::before { content: ""; flex: none; width: 8px; height: 8px; border: 1px solid var(--ink); }
+.om .icon-button[aria-label^="Luk"]::after, .om .kpi-remove::after { content: "×" / ""; font-size: 18px; line-height: 1; }
+.om .kpi-moves [data-do^="up"]::after { content: "↑" / ""; }
+.om .kpi-moves [data-do^="down"]::after { content: "↓" / ""; }
+.om .add-card button::before { content: "+" / ""; font-size: 24px; line-height: 1; }
+.om .kpi-grip::after { content: ""; width: 12px; height: 8px; border-block: 2px solid var(--ink); }
+/* Fortjeneste er accent; grøn og rød bruges kun, hvor fortegnet betyder noget. */
+.om .kpi .value .gain { color: inherit; }
+.om .tour-spot { border-radius: 0; }
+
+/* Tekster og links */
+.om main p > a, .om .link, .om .more-link, .om .view-links a, .om .step-figures > summary, .om .where summary { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.om main p > a.button { text-decoration: none; }
+.om .more-link { display: inline-flex; align-items: center; align-self: flex-start; gap: 4px; min-height: 28px; }
+.om .more-link::after { content: "›" / ""; }
+.om .action { color: var(--text); text-decoration: underline; }
+
+/* Knapper og valg */
+.om .button { background: transparent; border-color: var(--line-strong); }
+.om .button:hover { background: var(--surface-2); }
+.om .button.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.om main p > a.button.primary { color: var(--paper); }
+.om .segmented { gap: 0; border: 1px solid var(--line-strong); }
+.om .segmented button { border: 0; background: transparent; }
+.om .segmented button + button { border-left: 1px solid var(--line-strong); }
+.om .segmented button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.om .toggle { gap: 0; padding: 0; background: transparent; border-color: var(--line-strong); }
+.om .toggle button { min-height: 34px; color: var(--text); }
+.om .toggle button + button { border-left: 1px solid var(--line-strong); }
+.om .toggle button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.om input, .om select { background: var(--paper); border-color: var(--line-strong); }
+
+/* Afsnit: flade, adskilt af kraftige streger */
+.om .card, .om .state { background: transparent; border: 0; border-top: 1px solid var(--line-strong); }
+.om section.card, .om .state { padding: 16px 0 20px; }
+.om section.card.health { padding: 0; border: 1px solid var(--line-strong); }
+.om .health ul > li, .om .health-fold > ul > li { border-color: var(--line); }
+.om .health li summary:hover { background: var(--surface-2); }
+.om .health-head h2 { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .05em; text-transform: uppercase; }
+.om .health-head p { color: var(--text); font-weight: 600; }
+.om .health-status.ok, .om .health-status.check, .om .health-status.wrong, .om .health-status.missing { color: var(--text); }
+/* Datatilstand: bekræftet = fyldt, skøn = skraveret, mangler = stiplet. Passer ikke = gennemstreget. */
+.om .mark { width: 10px; height: 10px; }
+.om .mark.ok { background: var(--ink); border: 0; }
+.om .mark.check { background: var(--hatch); border: 1px solid var(--ink); }
+.om .mark.wrong { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Crect width='10' height='10' fill='%2317181a'/%3E%3Cpath d='M1 9L9 1' stroke='%23f4f3ef' stroke-width='2'/%3E%3C/svg%3E"); border: 0; }
+.om .mark.missing { background: none; border: 1px dashed var(--ink); }
+.om .health-fix { border-left-color: var(--line-strong); background: var(--surface-2); }
+
+/* Nøgletal */
+.om .cards { gap: 0 20px; }
+.om .kpi { padding: 12px 0 8px; border-top: 2px solid var(--line-strong); }
+.om .kpi.primary { padding-top: 10px; border-top: 4px solid var(--accent); }
+.om .kpi dt { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+.om .kpi.primary dt { color: var(--text); font-weight: 400; }
+.om .kpi dt small { font-family: var(--font-mono); text-transform: none; }
+.om .kpi .value { font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -.02em; }
+.om .kpi.primary .value { font-size: 38px; line-height: 44px; font-weight: 600; }
+.om .kpi.primary .value .big.gain { color: var(--accent); }
+.om .unit { font-weight: 500; }
+.om .badge { padding: 0; background: none; }
+.om .badge.flat { background: none; }
+.om .cards.editing > .kpi { padding-inline: 8px; border: 1px dashed var(--line-strong); }
+.om .cards.editing > .kpi.primary { border-top: 4px solid var(--accent); }
+.om .add-card button { color: var(--text); border: 1px dashed var(--line-strong); }
+.om .add-card button:hover { background: var(--surface-2); }
+.om .kpi-grip, .om .kpi-remove { background: var(--paper); border-color: var(--line-strong); }
+.om .toast p { background: var(--ink); }
+
+/* Dialoger */
+.om .sheet, .om .kpi-panel { background: var(--paper); border: 1px solid var(--line-strong); }
+.om .presets button[aria-pressed="true"] { background: var(--surface-2); border-color: var(--ink); }
+.om .toggle-switch { background: var(--text-secondary); }
+.om .toggle-switch:checked { background: var(--ink); }
+.om .hit:hover, .om .hit:focus-visible { background: var(--surface-2); }
+.om .tooltip { background: var(--paper); border-color: var(--line-strong); }
+.om .tooltip strong { display: block; }
+.om .sum-parts summary::before { content: "›" / ""; flex: none; width: 18px; font-weight: 700; }
+.om .sum-parts[open] > summary::before { transform: rotate(90deg); transform-origin: 30% 55%; }
+
+/* Graf pr. dag */
+.om .chart-ends { margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
+.om .chart-ends strong .gain { color: var(--positive-text); }
+.om .chart-ends .before .amount { font-weight: 400; color: var(--text); }
+.om .chart-holder { min-width: 0; min-height: 288px; }
+.om .plot { margin-top: 8px; }
+.om .legend { font-family: var(--font-mono); font-size: 11px; letter-spacing: .03em; text-transform: uppercase; }
+.om .key { width: 10px; height: 10px; }
+.om .key.gain, .om .key.loss { height: 3px; width: 14px; }
+.om .key.before { width: 14px; height: 0; border-top: 2px dashed var(--chart-b); }
+
+/* Profit Bridge */
+.om .bridge-card > * + * { margin-top: 12px; }
+.om .bridge-card h2 { margin: 0; font-family: var(--font-display); font-size: 26px; line-height: 1.1; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: normal; }
+.om .bridge-card .label { margin-top: 6px; }
+.om .bridge-holder { min-height: 277px; }
+.om .om-step > div { padding-inline: 8px; }
+
+/* Opmærksomhed, indsigter og tabeller */
+.om .attention li { border-color: var(--line); }
+.om .attention a:hover > span:last-child { color: var(--text); text-decoration: underline; }
+.om .attention-mark { background: var(--ink); }
+.om .attention-mark.loss { background: var(--negative); }
+.om .attention-mark.cost { background: var(--hatch); border: 1px solid var(--ink); }
+.om .tag { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .05em; text-transform: uppercase; border-color: var(--line-strong); }
+.om .tag-sim { background: var(--surface-2); }
+.om table { background: transparent; border: 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+/* Slutrækker får en kraftig streg, ikke flade: grøn tekst har kun nok kontrast på papir. */
+.om tr.total th, .om tr.total td, .om table.cardable tr.sum th, .om table.cardable tr.sum td { background: transparent; border-top: 2px solid var(--line-strong); }
+.om table.cardable tbody tr.sum { background: transparent; }
+.om thead th { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .05em; text-transform: uppercase; }
+.om .more > summary { background: transparent; border: 0; border-top: 1px solid var(--line-strong); padding-inline: 0; }
+.om .more > summary::after { margin-right: 4px; }
+.om .quality-bar { height: 10px; }
+.om :is(.quality-bar, .legend) .actual { background: var(--ink); }
+.om :is(.quality-bar, .legend) .estimate { background: var(--hatch); border: 1px solid var(--ink); }
+.om :is(.quality-bar, .legend) .missing { background: transparent; border: 1px dashed var(--ink); }
+.om .insight h2, .om .goal h2 { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .05em; text-transform: uppercase; }
+.om .insight .headline { font-size: 18px; line-height: 26px; font-weight: 600; }
+.om .progress { background: var(--surface-2); border-color: var(--line-strong); }
+.om .progress span { background: var(--accent); }
+/* Slutresultatet i regnestykket er fortjenesten: accent, når den er positiv. */
+.om .statement tr.total td .gain { color: var(--accent); }
+.om .local-note { background: var(--surface-2); }
+.om .checklist .box { border-color: var(--ink); }
+.om .checklist .done .box { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.om .lead-text { font-size: 20px; line-height: 30px; }
+.om .attention-card h2, .om .checklist h2, .om .channels-card h2, .om .explanation h2, .om .chart h2, .om section[data-tour="fald"] h2 { font-size: 17px; }
+.om .bone { background: var(--surface-2); }
+.om .bone.tile { height: 160px; }
+.om .state { justify-items: start; }
+.om .error { border-color: var(--negative); }
+
+.om footer { border-top: 1px solid var(--line); padding-top: 16px; }
+
+@media (min-width: 1040px) {
+  .om body:not(.on-start) { padding-left: var(--side); padding-bottom: 0; }
+  .om body:not(.on-start) .app-side { position: fixed; z-index: 6; inset: 0 auto 0 0; width: var(--side); display: flex; flex-direction: column; gap: 4px; padding: 20px 0; overflow-y: auto; color: var(--text); background: var(--surface-2); border-right: 1px solid var(--line-strong); }
+  .om body:not(.on-start) .app-side .om-side { display: inline-flex; padding: 0 20px; }
+  .om body:not(.on-start) .app-side .om-note.om-side { padding: 2px 20px 16px; }
+  .om body:not(.on-start) .app-side .store { margin: 0 20px 14px; }
+  .om body:not(.on-start) .app-side .store summary { justify-content: space-between; color: var(--text); background: var(--paper); border-color: var(--line-strong); }
+  .om body:not(.on-start) .app-side .store .menu { width: 100%; }
+  .om body:not(.on-start) .menu-top, .om body:not(.on-start) .menu-extra { display: flex; flex-direction: column; gap: 0; margin: 0; }
+  .om body:not(.on-start) .menu-extra { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-strong); }
+  .om body:not(.on-start) .app-side nav a { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 20px; font-size: 14px; font-weight: 500; color: var(--text); border: 0; text-decoration: none; }
+  .om body:not(.on-start) .app-side nav a .tab-badge { margin-left: auto; }
+  .om body:not(.on-start) .app-side nav a:hover { background: var(--paper); }
+  .om body:not(.on-start) .app-side nav a[aria-current] { background: var(--paper); font-weight: 600; box-shadow: inset 4px 0 var(--accent); }
+  .om body:not(.on-start) .app-side :focus-visible { outline-offset: -2px; }
+  .om body:not(.on-start) .top { background: var(--paper); border: 0; }
+  .om body:not(.on-start) .bar-top { justify-content: flex-end; max-width: 1240px; min-height: 52px; padding: 8px 32px 0; }
+  .om body:not(.on-start) .bar-sub { justify-content: flex-end; max-width: 1240px; margin: 0 auto; padding: 0 32px 4px; }
+  .om body:not(.on-start) .om-top { display: none; }
+  .om body:not(.on-start) main, .om body:not(.on-start) footer { max-width: 1240px; padding-inline: 32px; }
+  .om body:not(.on-start) main { padding-top: 4px; }
+  .om .tools .gear { display: block; }
+  .om .gear summary { gap: 8px; }
+  .om .menu-bottom { display: none; }
+  .om .store { margin-right: 0; }
+  .om .toast { bottom: 24px; }
+  .om .tour-card { bottom: 24px; }
+}
+
+@media (min-width: 1141px) {
+  .om .board { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 32px; }
+}
+
+/* Fire kort ved siden af menuspalten: mindre tal, så beløbet og "kr." bliver på én linje. */
+@media (min-width: 1040px) and (max-width: 1279.98px) {
+  .om .cards, .om .cards.standard { column-gap: 12px; }
+  .om .kpi .value { font-size: 23px; line-height: 30px; }
+  .om .kpi.primary .value { font-size: 27px; line-height: 34px; }
+}
+
+@media (max-width: 1039.98px) {
+  .om .cards, .om .cards.standard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .om .om-top { margin-right: auto; }
+  .om .store { margin: 0; }
+}
+
+@media (max-width: 640px) {
+  .om h1 { font-size: 30px; }
+  .om .cards { gap: 0 12px; }
+  .om .kpi { padding: 5px 0 2px; }
+  .om .kpi.primary { padding-top: 3px; }
+  .om .kpi dt { font-size: 10px; line-height: 18px; }
+  .om .kpi .value { font-size: 22px; line-height: 28px; }
+  .om .tools .icon-button { padding: 0 8px; }
+  .om .kpi.primary .value { font-size: 23px; line-height: 28px; }
+  .om section.card { padding: 16px 0; }
+  .om section.card.health { padding: 0; }
+  .om .bridge-card h2 { font-size: 22px; }
+  .om .chart-holder { min-height: 248px; }
+  .om .bridge-holder { min-height: 0; }
+  .om .insight-block > .insights.carousel { margin-inline: -16px; }
+  .om .insights.carousel > .card { border-top: 1px solid var(--line-strong); }
+  .om .heading .actions > * { font-size: 12.5px; }
+}
+
+@media (max-width: 360px) {
+  .om .cards, .om .cards.standard { grid-template-columns: minmax(0, 1fr); }
+  .om .demo-mark { letter-spacing: 0; }
+  /* Kun symbolet, så toppen fylder én række. */
+  .om .om-top .om-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .om .tools .icon-button { padding: 0 6px; }
+}
