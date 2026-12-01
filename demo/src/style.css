@@ -446,6 +446,39 @@ section.card.settlement { padding: 16px 0 0; overflow: hidden; }
 .columns .card .facts > div { padding-inline: 0; }
 .why-short { display: block; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
 
+/* Annoncer og sporing */
+.tracking-status { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; }
+.tracking-status > div { flex: 1 1 260px; }
+.status-line { display: flex; align-items: center; gap: 10px; }
+.idle-mark { width: 12px; height: 12px; border: 2px solid var(--text-secondary); }
+.tracking-status .tag { margin: 0 4px 0 0; }
+.platforms { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; padding: 0; margin: 0; }
+.platforms li { display: grid; justify-items: center; gap: 2px; }
+.platforms .muted { font-size: 12px; }
+.reach > * + *, .channel-table > * + *, .campaign-list > * + * { margin-top: 12px; }
+.reach h2, .channel-table h2, .campaign-list h2, .sending h2 { margin: 0; }
+.reach ul { list-style: none; padding: 0; display: grid; gap: 10px; }
+.reach li { display: grid; grid-template-columns: 190px minmax(0, 1fr) 40px; gap: 12px; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.reach li strong { text-align: right; }
+.reach-track { height: 16px; }
+.reach-fill { display: block; height: 100%; border-radius: 3px; transform-origin: left; animation: widen .6s cubic-bezier(.2, .7, .2, 1) both; }
+.reach-fill.all { background: var(--ink); }
+.reach-fill.server { background: var(--accent); }
+.reach-fill.browser { background: var(--sales-bar); }
+@keyframes widen { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .reach-fill { animation: none; } }
+.sending { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.sending > div { flex: 1 1 360px; }
+.sending select { min-width: 240px; }
+.sending label .tag { justify-self: start; margin: 0; }
+@media (max-width: 640px) {
+  .reach li { grid-template-columns: minmax(0, 1fr) 32px; row-gap: 4px; }
+  .reach li > span:first-child { grid-column: 1; }
+  .reach li strong { grid-column: 2; grid-row: 1; }
+  .reach-track { grid-column: 1 / -1; }
+  .sending label, .sending select { width: 100%; }
+}
+
 /* Overblik */
 .view-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 main > div > .heading + .view-row { margin-top: 16px; }

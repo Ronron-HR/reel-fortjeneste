@@ -99,6 +99,28 @@ test('sammenligning: det, der ikke er sket, er "Ikke begyndt" og aldrig 0', asyn
   await noHorizontalScroll(page);
 });
 
+test('annoncer og sporing: eksempeldata, tomme logopladser og kanaler, der summerer', async ({ page }) => {
+  await page.goto('./#/kanaler');
+  await expect(page.locator('[data-test="tracking-status"]')).toContainText('Sporingen er ikke koblet på');
+  await expect(page.locator('[data-test="tracking-status"] .logo-slot')).toHaveText(['Meta', 'Google Ads', 'TikTok', 'Snapchat']);
+  await expect(page.locator('main img')).toHaveCount(0);
+  await expect(page.locator('[data-test="trk-extra"] .tile-value')).toHaveText('6');
+  await expect(page.locator('[data-test="trk-matched"] .tile-value')).toHaveText('91,8 %');
+  await expect(page.locator('[data-test="trk-dedupe"] .tile-value')).toHaveText('42');
+  await expect(page.locator('[data-test="trk-consent"] .tile-value')).toHaveText('72,5 %');
+  await expect(page.locator('[data-test="reach"] li strong')).toHaveText(['70', '49', '43']);
+  const channels = page.locator('[data-test="channels-full"]');
+  await expect(channels.getByRole('row', { name: /^Meta/ })).toContainText('590,80 kr.');
+  await expect(channels.getByRole('row', { name: /^Meta/ })).toContainText('1,21');
+  await channels.getByRole('button', { name: 'Salg pr. annoncekrone' }).click();
+  await expect(channels.getByRole('row', { name: /^Meta/ })).toContainText('2,94');
+  await expect(channels.getByRole('row', { name: /^I alt/ })).toContainText('3.414,00 kr.');
+  await page.getByRole('button', { name: /^Forklar dobbelttælling undgået/ }).click();
+  await expect(dialog(page)).toContainText('Talt to gange');
+  await page.keyboard.press('Escape');
+  await noHorizontalScroll(page);
+});
+
 test('ordre: hver linje kan efterregnes, tabsordren får et forslag, og listen siger hvorfor', async ({ page }) => {
   await page.goto('./#/ordre/1062');
   await expect(page.locator('[data-test="suggestion"]')).toContainText('Ordrer under 175,45 kr. uden moms giver typisk tab.');
