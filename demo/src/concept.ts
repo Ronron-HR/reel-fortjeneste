@@ -6,7 +6,8 @@ import {
   adEfficiency, allocate, formatKr, formatTenths, marginTenths, sumTotals, type Computed, type Dataset, type Order, type Ore,
   type PeriodOrder, type PeriodReport, type Range,
 } from '@reel/engine';
-import { CAMPAIGNS, type Campaign } from '../data/concept.ts';
+import { campaignOf } from '../data/attribution.ts';
+import { CAMPAIGNS } from '../data/concept.ts';
 import { CHANNELS, channelOf } from '../data/channels.ts';
 import { channelRoas } from './advanced.ts';
 import {
@@ -56,13 +57,7 @@ export function channelProfit(report: PeriodReport, data: Pick<Dataset, 'adSpend
   return { rows, none, all };
 }
 
-/** Den kampagne, ordren (opdigtet) regnes til: efter kanal og første vare. */
-export function campaignOf(order: Order): Campaign | null {
-  const channel = channelOf(order);
-  if (!channel) return null;
-  const own = CAMPAIGNS.filter((c) => c.channel === channel);
-  return own.find((c) => c.products.includes(order.lines[0]?.productId ?? '')) ?? own.at(-1)!;
-}
+export { campaignOf };
 
 /** Kanalens udgift fordeles på dens kampagner (største rest i øre). Bedste står øverst. */
 export function campaignRows(report: PeriodReport, data: Pick<Dataset, 'adSpend'>) {

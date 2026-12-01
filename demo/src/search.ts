@@ -7,13 +7,13 @@ import {
 } from './explain.ts';
 import { icon, type IconName } from './icons.ts';
 import { feesByMethod } from './model.ts';
-import { CONCEPT, MAIN, MORE } from './nav.ts';
+import { CONCEPT, EXTRA, MAIN, MORE } from './nav.ts';
 import { goal } from './state.ts';
 import { day, type Context } from './ui.ts';
 import { KPI_NAMES } from './views/kpiCatalog.ts';
 
 export interface Hit {
-  group: 'Sider' | 'Koncept' | 'Nøgletal' | 'Produkter' | 'Ordrer';
+  group: 'Sider' | 'Visninger' | 'Koncept' | 'Nøgletal' | 'Produkter' | 'Ordrer';
   label: string;
   detail?: string;
   /** Ekstra ord, der også må ramme. */
@@ -32,6 +32,7 @@ export function searchIndex(context: Context): Hit[] {
   const minimum = breakEvenOrder(report);
   return [
     ...[...MAIN, ...MORE].map((p): Hit => ({ group: 'Sider', label: p.label, icon: p.icon, run: go(p.path) })),
+    ...EXTRA.map((p): Hit => ({ group: 'Visninger', label: p.label, icon: p.icon, run: go(p.path) })),
     ...CONCEPT.map((p): Hit => ({
       group: 'Koncept', label: p.label, detail: p.path === '/vision' ? 'Hvad der virker, og hvad der er planlagt' : 'Koncept', icon: p.icon, run: go(p.path),
     })),

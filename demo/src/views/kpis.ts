@@ -79,7 +79,8 @@ export interface KeyFigures {
 /** Adressen, redigeringen blev åbnet på. Så overlever den, at siden tegnes om, fx når skærmen vendes. */
 let editingAt: string | null = null;
 
-export function keyFigures(context: Context, report: PeriodReport, days: Day[]): KeyFigures {
+/** `limit`: det enkle niveau viser højst så mange kort, uden for redigering. */
+export function keyFigures(context: Context, report: PeriodReport, days: Day[], limit?: number): KeyFigures {
   // Et åbent panel hører til den gamle tegning og lukkes.
   document.querySelector<HTMLDialogElement>('dialog.kpi-panel')?.close();
   // Regneeksemplet sammenlignes ikke med noget; det skal kunne efterregnes for sig.
@@ -213,7 +214,7 @@ export function keyFigures(context: Context, report: PeriodReport, days: Day[]):
     for (const sortable of sortables) sortable.destroy();
     sortables = [];
     stopDragging();
-    const keys = selected();
+    const keys = !editing && limit ? selected().slice(0, limit) : selected();
     button.className = editing ? 'button primary customise' : 'button customise';
     button.replaceChildren(icon(editing ? 'check' : 'settings'), editing ? 'Færdig' : 'Tilpas nøgletal');
     help.hidden = !editing;
@@ -273,6 +274,14 @@ export function keyFigures(context: Context, report: PeriodReport, days: Day[]):
   return { element, button };
 }
 
+/** Tallet, ændringen er regnet fra. */
+function previousText(key: KpiCard, previous: PeriodReport): string {
+  if (key === 'margin') return formatTenths(kpis(previous).margin);
+  if (key === 'profit' || key === 'sales' || key === 'expenses') return formatKr(kpis(previous)[key]);
+  const value = kpiValue(key, previous);
+  return value === null ? '–' : isRatio(key) ? ratioText(value) : formatKr(value);
+}
+
 function card(
   key: KpiCard, report: PeriodReport, previous: PeriodReport | null, compare: boolean, days: Day[],
   series: (key: KpiCard) => (number | null)[], controls?: HTMLElement,
@@ -286,7 +295,7 @@ function card(
       h('dt', {}, label, term && [' ', h('small', {}, `(${term})`)]),
       controls,
       h('dd', { class: 'value', 'data-test': name }, explained(value, label, explain)),
-      compare && h('dd', { class: 'change' }, badge),
+      compare && h('dd', { class: 'change' }, badge, previous && h('span', { class: 'from' }, ' fra ', previousText(key, previous))),
       extra,
       h('dd', { class: 'how' }, explainLink(`${label}, regnestykket`, explain)));
   const trend = (values: Child) => h('dd', { class: 'trend' }, values);

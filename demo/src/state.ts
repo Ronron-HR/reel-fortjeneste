@@ -1,5 +1,6 @@
 /** Periode og søgning ligger i adressen; simuleringer kun i brugerens egen browser. */
 import { isIsoDate, rulesFromValues, rulesToValues, type CostRules, type Ore, type Range, type RuleValues } from '@reel/engine';
+import { LEVELS, type Level } from '@reel/screens';
 import { CARRIERS, type Carrier } from '../data/carriers.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../data/periods.ts';
 import { DEFAULT_WARNINGS, WARNING_KEYS, type WarningRules } from './analysis.ts';
@@ -170,6 +171,9 @@ export const KPI_KEYS = ['profit', 'margin', 'sales', 'expenses', 'mer', 'breake
 export type KpiCard = (typeof KPI_KEYS)[number];
 export const DEFAULT_KPIS: readonly KpiCard[] = KPI_KEYS.slice(0, 4);
 export const kpiChoice = saved<string[]>('noegletal', [...DEFAULT_KPIS], keys);
+
+/** Enkel (få tal og en forklaring) eller Avanceret (alle tal og eksport). Avanceret er udgangspunktet. */
+export const levelChoice = saved<Level>('niveau', 'avanceret', (v): v is Level => (LEVELS as readonly unknown[]).includes(v));
 
 /** De kolonner, brugeren har valgt pr. tabel. Tom liste = standardkolonnerne. */
 export const columnChoice = { ordrer: saved<string[]>('vis-ordrer', [], keys), produkter: saved<string[]>('vis-produkter', [], keys) };

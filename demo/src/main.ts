@@ -1,11 +1,14 @@
 import '@fontsource-variable/inter';
 import './style.css';
-import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset } from '@reel/engine';
+import '@reel/screens/screens.css';
+import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
 import { DATA_RANGE } from '../data/periods.ts';
+import type { DemoFile } from '../data/file.ts';
 import { DEMO_RULES, withRules } from '../data/rules.ts';
 import { byCarrier } from './model.ts';
 import { countUp } from './count.ts';
+import { nextTask } from './task.ts';
 import { conceptTabs, drawMenus, sectionOf } from './nav.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
 import { clearScenarios, periodFrom, readRules, readScenario, saveRules, tick } from './state.ts';
@@ -33,17 +36,28 @@ const periodSlot = document.querySelector<HTMLElement>('#period')!;
 const banner = document.querySelector<HTMLElement>('#simulation')!;
 
 let source: Dataset | null = null;
+let file: DemoFile | null = null;
 
 function contextFor(query: URLSearchParams): Context {
   // Først reglerne på det, data mangler; derefter brugerens simuleringer.
   const base = withRules(source!, readRules() ?? DEMO_RULES);
   const data = withCostScenario(withShippingScenario(base, readScenario('fragt')), readScenario('kostpris'));
   const computed = computeDataset(data);
-  return {
-    data, raw: source!, source: base, computed, query, period: periodFrom(query),
-    report: (range, carrier) => markSimulated(
-      buildReport(carrier ? byCarrier(computed, base, carrier) : computed, range, data)),
+  const report: Context['report'] = (range, carrier) => markSimulated(
+    buildReport(carrier ? byCarrier(computed, base, carrier) : computed, range, data));
+  // Året før regnes først, når en skærm beder om det.
+  let before: { data: Dataset; computed: ReturnType<typeof computeDataset> } | null = null;
+  const within = (range: Range, covered: Range) => range.from >= covered.from && range.to <= covered.to;
+  const covered: Context['covered'] = (range) => {
+    if (within(range, file!.covered.current)) return { report: report(range), data, computed };
+    if (!within(range, file!.covered.lastYear)) return null;
+    if (!before) {
+      const earlier = withRules(file!.lastYear, readRules() ?? DEMO_RULES, file!.covered.lastYear);
+      before = { data: earlier, computed: computeDataset(earlier) };
+    }
+    return { report: buildReport(before.computed, range, before.data), ...before };
   };
+  return { data, raw: source!, source: base, computed, query, period: periodFrom(query), report, file: file!, covered };
 }
 
 function route() {
@@ -89,7 +103,7 @@ function draw() {
 
   let content: Child;
   if (landing) content = start(context, tour);
-  else if (section === '') content = overview(context, tour);
+  else if (section === '') content = overview(context, tour, render);
   else if (section === 'forbindelser') content = connections();
   else if (section === 'indstillinger') content = settings(context, render);
   else if (section === 'ordrer' && !id) content = orders(context);
@@ -158,7 +172,11 @@ async function load() {
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}data.json`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    source = mergeImport(emptyDataset(), (await response.json()) as Dataset);
+    const loaded = (await response.json()) as DemoFile;
+    // Browseren får et øjeblik, før siden bygges.
+    await nextTask();
+    file = loaded;
+    source = mergeImport(emptyDataset(), loaded);
     render();
   } catch {
     view.replaceChildren(h('div', { class: 'state error', role: 'alert' },

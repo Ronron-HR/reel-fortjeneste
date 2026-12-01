@@ -3,6 +3,7 @@ import { formatKr, formatTenths, type Computed, type Dataset, type MissingPart, 
 import { h, type Child } from './dom.ts';
 import { CARRIERS, type Carrier } from '../data/carriers.ts';
 import { link, type Period, type PeriodKey } from './state.ts';
+import type { DemoFile } from '../data/file.ts';
 
 import { icon } from './icons.ts';
 
@@ -20,6 +21,16 @@ export interface Context {
   period: Period;
   /** Med et fragtfirma tælles kun de ordrer, der er sendt med det. */
   report: (range: Range, carrier?: Carrier | null) => PeriodReport;
+  /** Datafilens øvrige indhold: året før, kontroldata og oplysninger til skærmene. */
+  file: DemoFile;
+  /** Rapporten fra den kilde, der dækker hele perioden; null = ingen data. */
+  covered: (range: Range) => Covered | null;
+}
+
+export interface Covered {
+  report: PeriodReport;
+  data: Dataset;
+  computed: Computed;
 }
 
 const dayFormat = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -67,6 +78,24 @@ export function changeBadge(tenths: number | null, options: { goodWhenUp: boolea
     icon(up ? 'up' : 'down'),
     h('span', { class: 'hidden-text' }, up ? 'op ' : 'ned '), text);
 }
+
+/** Et foldet afsnit. Indholdet bygges først, når det åbnes, så siden hurtigt er klar. */
+export function folded(kind: string, title: string, open: boolean, build: () => Child): HTMLDetailsElement {
+  const body = h('div', { class: 'folded' });
+  let built = false;
+  const fill = () => {
+    if (built) return;
+    built = true;
+    body.append(h('div', {}, build()));
+  };
+  const details = h('details', { class: kind, open, ontoggle: () => { if (details.open) fill(); } },
+    h('summary', {}, title), body);
+  if (open) fill();
+  return details;
+}
+
+/** Adressen til en ordre, med den valgte periode bevaret. */
+export const orderLink = (context: Pick<Context, 'query'>) => (order: number): string => link(`/ordre/${order}`, context.query);
 
 /** Pakker et tal ind med "Simuleret"-markering, når scenariet påvirker det. */
 export const marked = (value: Child, simulated: boolean) =>

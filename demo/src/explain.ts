@@ -253,10 +253,10 @@ export function explained(value: Child, label: string, build: () => Explanation)
   const shown = h('span', {}, value);
   // Skærmlæsere skal høre tallet, ikke kun at det kan forklares.
   return h('button', { type: 'button', class: 'explain', 'aria-label': `Forklar ${label}: ${shown.textContent}`, onclick: () => showExplanation(build()) },
-    shown, icon('info'));
+    shown);
 }
 
 /** Til nøgletal, der står som en sætning. */
 export const explainLink = (label: string, build: () => Explanation): HTMLElement =>
   h('button', { type: 'button', class: 'link explain-link', 'aria-label': `Forklar tallet: ${label}`, onclick: () => showExplanation(build()) },
-    icon('info'), 'Forklar tallet');
+    'Forklar tallet');

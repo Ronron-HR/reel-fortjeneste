@@ -3,3 +3,4 @@ export * from './h.ts';
 export * from './breakdown.ts';
 export * from './health.ts';
 export * from './logo.ts';
+export * from './charts.ts';

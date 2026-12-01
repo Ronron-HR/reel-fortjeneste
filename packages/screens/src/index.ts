@@ -5,3 +5,8 @@ export * from './why.ts';
 export * from './health.ts';
 export * from './compare.ts';
 export * from './levels.ts';
+export * from './bridge.ts';
+export * from './presets.ts';
+export * from './channels.ts';
+export * from './tracking.ts';
+export * from './volume.ts';

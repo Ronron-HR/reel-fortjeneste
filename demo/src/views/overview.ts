@@ -1,5 +1,10 @@
 /** Overblik: hvor meget tjente jeg, hvor stor er profitmarginen, og går det op eller ned. */
 import { adEfficiency, feeComparison, formatKr, isEstimate, type PeriodReport, type Range } from '@reel/engine';
+import {
+  amountParts, changeSentence, channelBreakdown, channelRows, dataHealth, LEVEL_NAMES, LEVELS, perKroneText, profitBridge,
+  signedKr, SIMPLE_MAX, sourceOf, yearBefore, type AmountKey, type Breakdown, type ChannelFigure, type ChannelRow, type Level,
+} from '@reel/screens';
+import { figureButton, healthBox, segmented, showBreakdown } from '@reel/screens/dom';
 import { methodOf } from '../../data/payments.ts';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { breakEvenOrder, monthForecast, monthToDate, warnings } from '../analysis.ts';
@@ -8,18 +13,19 @@ import { dailyChart, waterfallChart, type ChartMode } from '../charts.ts';
 import { explainAds, explained, explainFees, explainForecast, explainLink, explainMinimum, explainQuality } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
 import { feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall, previousRange } from '../model.ts';
-import { goal, link, readRules, warningRules } from '../state.ts';
+import { goal, levelChoice, link, readRules, warningRules } from '../state.ts';
 import { comparison, overviewExport, sourcedStatement } from './details.ts';
 import { keyFigures } from './kpis.ts';
 import { checklistCard } from './checklist.ts';
 import {
-  day, empty, icon, invalidPeriod, keepInAddress, localNote, marginValue, marked, money, plural, rangeText,
-  result, simTag, tag, type Context,
+  dataTable, day, empty, folded, invalidPeriod, keepInAddress, localNote, marginValue, marked, money, orderLink, plural, rangeText,
+  result, simTag, tag, tone, type Context,
 } from '../ui.ts';
 
-export function overview(context: Context, startTour: () => void): Child {
+export function overview(context: Context, startTour: () => void, redraw: () => void): Child {
   const { period, query } = context;
-  const shown = period.range ? figures(context, period.range) : null;
+  const level = levelChoice.read();
+  const shown = period.range ? figures(context, period.range, level) : null;
   return [
     h('div', { class: 'heading' },
       h('h1', {}, 'Overblik'),
@@ -29,6 +35,7 @@ export function overview(context: Context, startTour: () => void): Child {
         period.key !== 'facit' && h('a', { class: 'button', href: link('/', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel')),
       period.range && h('p', { class: 'muted' }, rangeText(period.range), period.key !== 'facit' && [
         h('span', { class: 'separator' }, ' · '), h('span', { class: 'compare' }, previousText(period.range))])),
+    period.range && viewRow(context, redraw),
     shown ? shown.content : invalidPeriod(),
     period.key === 'facit' && h('p', { class: 'muted' }, 'Regneeksemplet er tre ordrer. ',
       h('a', { href: link('/ordre/1042', query) }, 'Prøv en anden fragtomkostning på #1042'), '.'),
@@ -41,7 +48,20 @@ function previousText(range: Range): string {
   return previous ? `ændring mod ${rangeText(previous)}` : 'historikken rækker ikke til en forrige periode';
 }
 
-function figures(context: Context, range: Range): { content: Child; customise?: HTMLElement } {
+/** Niveauet og indgangene til de to søsterskærme. */
+function viewRow(context: Context, redraw: () => void): HTMLElement {
+  return h('div', { class: 'view-row' },
+    segmented('Visning', LEVELS.map((key) => [key, LEVEL_NAMES[key]] as const), levelChoice.read(), (key) => {
+      levelChoice.write(key);
+      redraw();
+      document.querySelector<HTMLButtonElement>(`.view-row [data-value="${key}"]`)?.focus();
+    }),
+    h('nav', { class: 'view-links', 'aria-label': 'Sammenlign og annoncer' },
+      h('a', { href: link('/sammenligning', context.query) }, 'Sammenlign', h('span', { class: 'wide-text' }, ' med sidste år')),
+      h('a', { href: link('/kanaler', context.query) }, 'Annoncer', h('span', { class: 'wide-text' }, ' og sporing'))));
+}
+
+function figures(context: Context, range: Range, level: Level): { content: Child; customise?: HTMLElement } {
   const { query } = context;
   const report = context.report(range);
   if (report.orders.length === 0 && report.adsTotal === 0 && report.fixed === 0) {
@@ -49,19 +69,34 @@ function figures(context: Context, range: Range): { content: Child; customise?: 
   }
   const days = graphSeries(context.report, range);
   const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
-  const numbers = keyFigures(context, report, days);
+  const numbers = keyFigures(context, report, days, level === 'enkel' ? SIMPLE_MAX : undefined);
+  const orderHref = orderLink(context);
+  const health = healthBox(dataHealth(report, context.raw.orders, context.file.checks), {
+    orderHref,
+    // På en lille skærm foldes boksen, så nøgletallene stadig ses uden at rulle.
+    fold: window.matchMedia('(max-width: 640px)').matches,
+    note: 'Udtrækket fra butikken, de sendte køb og samtykket er eksempeldata, indtil integrationerne findes.',
+  });
+  if (level === 'enkel') {
+    return { customise: numbers.button, content: [health, numbers.element, explanationCard(context, report), attention(report, query)] };
+  }
   const content = [
+    health,
     numbers.element,
-    h('div', { class: 'start-row' }, checklistCard(() => document.querySelector<HTMLElement>('main h1')?.focus()), goalCard(context)),
-    attention(report, query),
-    dailyChart({
-      days, mode, simulated: report.simulated,
-      onMode: (next) => keepInAddress('/', query, { graf: next === 'margin' ? next : '' }),
-    }),
+    h('div', { class: 'board' },
+      attention(report, query),
+      dailyChart({
+        days, mode, simulated: report.simulated, compare: lastYearSeries(context, range),
+        onDay: (date) => showBreakdown(profitBreakdown(context, { from: date, to: date }), orderHref),
+        onMode: (next) => keepInAddress('/', query, { graf: next === 'margin' ? next : '' }),
+      })),
     h('section', { class: 'card', 'data-tour': 'fald' },
       h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
       waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
+      stepFigures(context, report),
       vatNote(report)),
+    channelCard(context, report),
+    h('div', { class: 'start-row' }, checklistCard(() => document.querySelector<HTMLElement>('main h1')?.focus()), goalCard(context)),
     h('div', { class: 'insight-block' },
       h('p', { class: 'swipe-hint muted', 'aria-hidden': 'true' }, 'Indsigter · skub til siden'),
       h('div', { class: 'insights carousel', role: 'region', 'aria-label': 'Indsigter', tabindex: '0' },
@@ -73,6 +108,82 @@ function figures(context: Context, range: Range): { content: Child; customise?: 
       comparison(context, report)),
   ];
   return { content, customise: numbers.button };
+}
+
+/** Samme dage året før til den stiplede linje. Udelades, når året før ikke dækker hele perioden. */
+function lastYearSeries(context: Context, range: Range): { label: string; values: number[] } | undefined {
+  const before = { from: yearBefore(range.from), to: yearBefore(range.to) };
+  if (!context.covered(before)) return undefined;
+  const values = graphSeries((r) => context.covered(r)!.report, before).map((d) => d.profit);
+  return { label: `Samme dage ${before.to.slice(0, 4)}`, values };
+}
+
+/** Regnestykket bag fortjenesten i en periode, ned til ordrerne. */
+function profitBreakdown(context: Context, range: Range): Breakdown {
+  const report = context.report(range);
+  const k = kpis(report);
+  const line = (label: string, ore: number, total = false) => ({ label, ore, value: formatKr(ore), total });
+  return {
+    title: `Fortjeneste ${rangeText(range)}`,
+    meaning: 'Salg uden moms minus alle udgifter og minus salg uden kendt omkostning.',
+    rows: [line('Salg uden moms', k.sales), line('Udgifter i alt', 0 - k.expenses),
+      ...(k.excluded ? [line('Salg, der ikke er regnet med', 0 - k.excluded)] : []), line('Reel fortjeneste', k.profit, true)],
+    parts: [amountParts('profit', sourceOf(report, context.data))],
+    link: { href: link('/ordrer', context.query), text: 'Se ordrerne' },
+  };
+}
+
+/** Vandfaldets tal som knapper: hver søjle kan efterregnes ned til ordrerne. */
+function stepFigures(context: Context, report: PeriodReport): HTMLElement {
+  const keys: Record<string, AmountKey> = {
+    start: 'sales', goods: 'cogs', shipping: 'shipping', fees: 'fees', ads: 'ads', fixed: 'fixed', excluded: 'heldOut', profit: 'profit',
+  };
+  return folded('step-figures', 'Regn en søjle efter', false, () =>
+    h('ul', {}, periodWaterfall(report).map((step) => h('li', {}, h('span', {}, step.label),
+      figureButton(formatKr(step.amount), step.label.toLowerCase(), () => showBreakdown({
+        title: step.label, meaning: `Posterne bag tallet, ${rangeText(report)}.`,
+        rows: [{ label: step.label, value: formatKr(step.amount), total: true }],
+        parts: [amountParts(keys[step.key]!, sourceOf(report, context.data))],
+      }, orderLink(context)))))));
+}
+
+const FIGURE_NAMES: Record<ChannelFigure, string> = {
+  spend: 'annoncer', sales: 'salg uden moms', profit: 'fortjeneste efter annoncer', perKrone: 'fortjeneste pr. annoncekrone', roas: 'salg pr. annoncekrone',
+};
+
+/** Kanalerne i kort form. Koblingen mellem ordre og kanal er opdigtet. */
+function channelCard(context: Context, report: PeriodReport): Child {
+  const { rows, none } = channelRows(report, context.data.adSpend, context.file.attribution);
+  const figure = (row: ChannelRow, key: ChannelFigure, shown: string) => figureButton(shown, `${FIGURE_NAMES[key]}, ${row.label}`,
+    () => showBreakdown(channelBreakdown(row, key), orderLink(context)));
+  return h('section', { class: 'card channels-card', 'data-test': 'overview-channels' },
+    h('h2', {}, 'Kanaler', report.simulated && [' ', simTag()]),
+    dataTable('channel-short', ['Kanal', 'Annoncer', 'Salg uden moms', 'Fortjeneste efter annoncer', 'Pr. annoncekrone'],
+      [...rows, none].map((row) => ({
+        head: row.label,
+        cells: [figure(row, 'spend', formatKr(row.spend)), figure(row, 'sales', formatKr(row.sales)),
+          h('span', { class: tone(row.profit).trim() }, figure(row, 'profit', formatKr(row.profit))),
+          row.perKrone === null ? '–' : figure(row, 'perKrone', perKroneText(row.perKrone))],
+      }))),
+    h('p', { class: 'muted' }, tag('Eksempel', 'tag-demo'), ' Koblingen mellem ordre og kanal er opdigtet. Faste udgifter er ikke med.'),
+    h('p', {}, h('a', { class: 'more-link', href: link('/kanaler', context.query) }, 'Se alle kanaler og sporing')));
+}
+
+/** Det enkle niveaus ene forklaring: hvad flyttede fortjenesten siden perioden før? */
+function explanationCard(context: Context, report: PeriodReport): HTMLElement {
+  const previous = previousRange(report, FULL_RANGE.from);
+  const before = previous && context.report(previous);
+  return h('section', { class: 'card explanation', 'data-test': 'simple-explanation' },
+    h('h2', {}, 'Hvad skete der?'),
+    before
+      ? [h('p', { class: 'lead-text' }, changeSentence(report, before, `perioden ${rangeText(before)}`)),
+        h('ul', { class: 'bridge' }, profitBridge(report, before).map((step) => h('li', {}, h('span', {}, step.label),
+          h('span', { class: `amount ${step.effect > 0 ? 'gain' : 'loss'}` }, signedKr(step.effect))))),
+        h('p', {}, h('button', {
+          type: 'button', class: 'link',
+          onclick: () => showBreakdown(profitBreakdown(context, report), orderLink(context)),
+        }, 'Se regnestykket ned til ordrerne'))]
+      : h('p', {}, 'Historikken rækker ikke til en forrige periode at sammenligne med.'));
 }
 
 /** Momsen står kun her, ikke i vandfaldet. Refusioner nævnes kun, når der er nogen. */
@@ -174,9 +285,10 @@ function attention(report: PeriodReport, query: URLSearchParams): Child {
   };
   const losses = lossOrders(report).length;
   const incomplete = incompleteOrders(report);
-  const items: [Parameters<typeof icon>[0], Child, string][] = [];
+  const items: [Mark, Child, string][] = [];
   if (losses > 0) {
-    items.push(['loss', plural(losses, 'ordre gav tab', 'ordrer gav tab'), link('/tab', query)]);
+    const lost = lossOrders(report).reduce((a, o) => a + o.totals.after, 0);
+    items.push(['loss', [plural(losses, 'ordre gav tab', 'ordrer gav tab'), h('small', {}, `Tilsammen ${formatKr(lost)} Se hvorfor.`)], link('/tab', query)]);
   }
   if (incomplete.length > 0) {
     // Motoren holder kun det salg ude, hvor en omkostning mangler. Ordrens øvrige salg og alle kendte udgifter tæller.
@@ -203,15 +315,17 @@ function attention(report: PeriodReport, query: URLSearchParams): Child {
     items.push(['ads', `${formatKr(report.adsUnallocated)} i annoncer på dage uden salg`, to('uden-salg')]);
   }
   // Brugerens egne advarsler står øverst, med datoen for den seneste hændelse i data.
-  const alerts = warnings(report, warningRules.read()).map((w): [Parameters<typeof icon>[0], Child, string] =>
+  const alerts = warnings(report, warningRules.read()).map((w): [Mark, Child, string] =>
     ['bell', [h('strong', {}, 'Advarsel: '), w.text, h('small', {}, `Dato: ${day(w.date)}`)], link(w.path, query)]);
   const all = [...alerts, ...items];
   if (all.length === 0) return null;
-  return h('section', {},
+  return h('section', { class: 'card attention-card' },
     h('h2', {}, 'Kræver din opmærksomhed'),
-    h('ul', { class: 'attention card' }, all.map(([name, text, href]) =>
-      h('li', {}, h('a', { href }, icon(name), h('span', {}, text), icon('next'))))));
+    h('ul', { class: 'attention' }, all.map(([mark, text, href]) =>
+      h('li', {}, h('a', { href }, h('span', { class: `attention-mark ${mark}`, 'aria-hidden': 'true' }), h('span', {}, text))))));
 }
+
+type Mark = 'loss' | 'cost' | 'ads' | 'bell';
 
 /** Fagudtrykkene står kun her. Lukket, indtil man beder om det. */
 function fullStatement(report: PeriodReport, open: boolean): Child {
@@ -225,6 +339,7 @@ function fullStatement(report: PeriodReport, open: boolean): Child {
   const returnFreight = report.orders.some((o) => o.result.events.some((e) =>
     e.refund?.returnShipping && e.date >= report.from && e.date <= report.to));
 
+  // Bygges altid: periodens resultat læses herfra, også når afsnittet er lukket.
   return h('details', { class: 'more', open },
     h('summary', {}, 'Se hele regnestykket'),
     h('table', { class: 'statement' }, h('tbody', {},

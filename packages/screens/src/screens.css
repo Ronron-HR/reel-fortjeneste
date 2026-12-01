@@ -27,12 +27,18 @@
 .health-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; padding: 12px 16px; }
 .health-head h2, .health-head p { margin: 0; }
 .health-head p { font-size: 14px; color: var(--text-secondary); }
-.health > ul { list-style: none; margin: 0; padding: 0; }
-.health > ul > li { border-top: 1px solid var(--line); }
-.health > p { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); }
-.health summary { list-style: none; display: grid; grid-template-columns: 10px minmax(0, 15rem) minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 40px; padding: 6px 16px; font-size: 14px; cursor: pointer; }
-.health summary::-webkit-details-marker { display: none; }
-.health summary:hover { background: var(--bg); }
+.health ul { list-style: none; margin: 0; padding: 0; }
+.health > ul > li, .health-fold > ul > li { border-top: 1px solid var(--line); }
+.health > p, .health-fold > p { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); }
+.health-fold > summary { list-style: none; cursor: pointer; flex-wrap: nowrap; justify-content: flex-start; min-height: 44px; align-items: center; }
+.health-fold > summary::-webkit-details-marker { display: none; }
+.health-fold > summary p { margin-left: auto; text-align: right; font-size: 12px; line-height: 16px; }
+.health-fold > summary::after { content: ""; flex: none; width: 7px; height: 7px; border: solid var(--text-secondary); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.health-fold[open] > summary::after { transform: rotate(225deg); }
+.health-fold > summary h2 { margin: 0; white-space: nowrap; }
+.health li summary { list-style: none; display: grid; grid-template-columns: 10px minmax(0, 15rem) minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-height: 40px; padding: 6px 16px; font-size: 14px; cursor: pointer; }
+.health li summary::-webkit-details-marker { display: none; }
+.health li summary:hover { background: var(--bg); }
 .health-title { font-weight: 600; }
 .health-status { justify-self: end; font-weight: 600; white-space: nowrap; }
 .health-status.ok { color: var(--positive-text); }
@@ -55,11 +61,44 @@
 .logo-slot { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 112px; min-height: 40px; padding: 4px 8px; font-size: 13px; font-weight: 600; text-align: center; color: var(--text-secondary); border: 1px dashed var(--text-secondary); border-radius: 4px; }
 
 @media (max-width: 640px) {
-  .health summary { grid-template-columns: 10px minmax(0, 1fr) auto; row-gap: 0; padding: 6px 12px; }
-  .health summary .mark { grid-row: 1 / 3; }
+  .health li summary { grid-template-columns: 10px minmax(0, 1fr) auto; row-gap: 0; padding: 6px 12px; }
+  .health li summary .mark { grid-row: 1 / 3; }
   .health-title { grid-column: 2; grid-row: 1; line-height: 20px; }
   .health-headline { grid-column: 2; grid-row: 2; font-size: 12px; line-height: 16px; color: var(--text-secondary); }
   .health-status { grid-column: 3; grid-row: 1 / 3; }
   .health-detail { padding: 4px 12px 12px; }
   .health-head { padding: 8px 12px; }
 }
+
+/* Søjler i par på fælles nullinje */
+.pairs-chart { min-width: 0; }
+.pair-plot { position: relative; display: flex; gap: clamp(2px, 1.2%, 18px); height: 220px; }
+.pair-plot .zero { position: absolute; left: 0; right: 0; height: 1px; background: var(--line-strong); }
+.pair { flex: 1; min-width: 0; display: flex; gap: 2px; }
+.pair.open { cursor: pointer; }
+.pair.open:hover { background: var(--bg); }
+.pair-bar { position: relative; flex: 1; min-width: 0; }
+.pair-bar .fill { position: absolute; left: 0; right: 0; border-radius: 3px 3px 0 0; transform-origin: bottom; animation: grow .6s cubic-bezier(.2, .7, .2, 1) both; }
+.pair-bar .fill.below { border-radius: 0 0 3px 3px; transform-origin: top; }
+.pair-bar.a .fill { background: var(--accent); }
+.pair-bar.b .fill { background: var(--sales-bar); }
+.pair-labels { display: flex; gap: clamp(2px, 1.2%, 18px); margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+.pair-labels > span { flex: 1; min-width: 0; display: flex; justify-content: center; white-space: nowrap; }
+.pair-labels > span:first-child { justify-content: flex-start; }
+@keyframes grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .pair-bar .fill { animation: none; } }
+
+/* Valg mellem få muligheder */
+.segmented { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.segmented button { min-height: 36px; padding: 0 12px; font: 600 13px var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-button); cursor: pointer; }
+.segmented button[aria-pressed="true"] { color: var(--on-accent); background: var(--ink); border-color: var(--ink); }
+
+/* Ændring mod en anden periode */
+.delta { margin: 4px 0 0; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.delta strong { font-weight: 600; white-space: nowrap; }
+.delta .good { color: var(--positive-text); }
+.delta .bad { color: var(--negative-text); }
+.delta .flat { color: var(--text-secondary); }
+.tri { display: inline-block; margin-right: 4px; border: 4px solid transparent; }
+.tri.up { border-top-width: 0; border-bottom: 7px solid currentcolor; }
+.tri.down { border-bottom-width: 0; border-top: 7px solid currentcolor; }

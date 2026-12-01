@@ -3,9 +3,9 @@ import { formatKr, formatTenths, type PeriodReport, type Range } from '@reel/eng
 import {
   compareRange, hasData, metrics, ordersCsv, productsCsv, statementCsv, statementRows, type CompareKind,
 } from '../advanced.ts';
-import { h, type Child } from '../dom.ts';
+import { h } from '../dom.ts';
 import { change, kpis } from '../model.ts';
-import { dataTable, keepInAddress, money, rangeText, type Context } from '../ui.ts';
+import { dataTable, folded, keepInAddress, money, rangeText, type Context } from '../ui.ts';
 import { exportTool, krText, sourceTag, toolRow } from './tools.ts';
 
 export const overviewExport = (report: PeriodReport): HTMLElement => toolRow('overblik', [exportTool([
@@ -14,17 +14,17 @@ export const overviewExport = (report: PeriodReport): HTMLElement => toolRow('ov
   ['Produkter (CSV)', 'produkter', () => productsCsv(report)],
 ], report)]);
 
-const section = (title: string, open: boolean, ...content: Child[]) =>
-  h('details', { class: 'more', open }, h('summary', {}, title), content);
-
 export const sourcedStatement = (report: PeriodReport, open: boolean): HTMLElement =>
-  section('Regnestykket med kilder', open, dataTable('sources', ['Post', 'Beløb', 'Kilde'],
+  folded('more', 'Regnestykket med kilder', open, () => dataTable('sources', ['Post', 'Beløb', 'Kilde'],
     statementRows(report).map(([label, ore, source]) => ({ head: label, cells: [money(ore), sourceTag(source)] }))));
 
 const ratio = (hundredths: number | null) => (hundredths === null ? '–' : formatKr(hundredths).replace(' kr.', ''));
 
 /** Valgt periode mod forrige, en valgfri eller samme periode sidste år. Valget ligger i adressen. */
-export function comparison(context: Context, report: PeriodReport): HTMLElement {
+export const comparison = (context: Context, report: PeriodReport): HTMLElement =>
+  folded('more', 'Sammenlign perioder', context.query.has('sml'), () => comparisonTable(context, report));
+
+function comparisonTable(context: Context, report: PeriodReport): HTMLElement {
   const { query } = context;
   const holder = h('div', { class: 'card compare', 'data-test': 'compare' });
   const draw = () => {
@@ -70,5 +70,5 @@ export function comparison(context: Context, report: PeriodReport): HTMLElement 
         })));
   };
   draw();
-  return section('Sammenlign perioder', query.has('sml'), holder);
+  return holder;
 }

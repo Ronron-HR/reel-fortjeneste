@@ -16,6 +16,13 @@ export const MAIN: Page[] = [
   { path: '/tab', label: 'Tab-analyse', icon: 'losses' },
   { path: '/rapporter', label: 'Rapporter', icon: 'reports' },
 ];
+/** Skærmene fra designlærredet. De står i deres egen gruppe i menuspalten og nås på mobil fra overblikket. */
+export const EXTRA: Page[] = [
+  { path: '/sammenligning', label: 'Sammenligning', icon: 'reports' },
+  { path: '/kanaler', label: 'Annoncer og sporing', icon: 'campaigns' },
+  { path: '/priser', label: 'Pris', icon: 'info' },
+  { path: '/opsaetning', label: 'Opsætning', icon: 'settings' },
+];
 export const MORE: Page[] = [
   { path: '/indstillinger', label: 'Indstillinger', icon: 'settings' },
   { path: '/forbindelser', label: 'Forbindelser', icon: 'plug' },
@@ -56,6 +63,7 @@ export function drawMenus(current: string, query: URLSearchParams, find: () => v
     h('span', {}, 'Koncept'), ' ', badge());
 
   document.querySelector('.menu-top')!.replaceChildren(...MAIN.map((p) => entry(p, current, query)), concept);
+  document.querySelector('.menu-extra')!.replaceChildren(...EXTRA.map((p) => entry(p, current, query)));
   document.querySelector('#tools')!.replaceChildren(
     h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Søg', title: 'Søg (Ctrl+K eller ⌘K)', 'aria-keyshortcuts': 'Control+K Meta+K', onclick: find }, icon('search')),
     dropdown('gear', icon('settings'), 'Indstillinger og forbindelser', MORE.some((p) => p.path === current),

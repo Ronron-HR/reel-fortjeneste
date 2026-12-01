@@ -1,14 +1,18 @@
 /** Diagrammer med Chart.js. Alle farver læses fra tokens i style.css. */
-import {
-  BarController, BarElement, CategoryScale, Chart, Filler, LinearScale, LineController, LineElement, PointElement,
-  Tooltip, type ChartConfiguration, type Plugin, type ScriptableContext, type TooltipModel,
-} from 'chart.js';
+import type { Chart, ChartConfiguration, Plugin, ScriptableContext, TooltipModel } from 'chart.js';
 import { formatKr, formatTenths, marginTenths } from '@reel/engine';
 import { h } from './dom.ts';
+import { nextTask } from './task.ts';
 import type { Day, Step } from './model.ts';
 import { day, dayYear, marginValue, money, result, simTag } from './ui.ts';
 
-Chart.register(BarController, BarElement, CategoryScale, Filler, LinearScale, LineController, LineElement, PointElement, Tooltip);
+/** Diagrambiblioteket hentes først, når et diagram skal tegnes, så tallene står der hurtigst muligt. */
+let library: Promise<typeof Chart> | null = null;
+const loadChart = () => (library ??= import('chart.js').then((m) => {
+  m.Chart.register(m.BarController, m.BarElement, m.CategoryScale, m.Filler, m.LinearScale, m.LineController, m.LineElement,
+    m.PointElement, m.Tooltip);
+  return m.Chart;
+}));
 
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const narrowScreen = () => window.matchMedia('(max-width: 640px)').matches;
@@ -24,9 +28,13 @@ function prune(): void {
   }
 }
 
+/** Diagrammerne tegnes ét ad gangen, så siden kan reagere imellem dem. */
+let queue: Promise<unknown> = Promise.resolve();
+
 /** Tegner, når skrifttypen er klar, og lærredet sidder på siden. */
 function mount(canvas: HTMLCanvasElement, config: () => ChartConfiguration, ready?: (chart: Chart) => void): void {
-  void document.fonts.ready.then(() => {
+  queue = queue.then(() => Promise.all([loadChart(), document.fonts.ready])).then(async ([Chart]) => {
+    await nextTask();
     prune();
     if (!canvas.isConnected) return;
     Chart.defaults.font.family = token('--font');
@@ -39,7 +47,7 @@ function mount(canvas: HTMLCanvasElement, config: () => ChartConfiguration, read
     live.add(chart);
     canvas.dataset.drawn = 'true';
     ready?.(chart);
-  });
+  }).catch((error: unknown) => console.error(error));
 }
 
 const holder = (kind: string, canvas: HTMLCanvasElement) => h('div', { class: `canvas ${kind}` }, canvas);
@@ -125,6 +133,10 @@ export type ChartMode = 'kr' | 'margin';
  */
 export function dailyChart(options: {
   days: Day[]; mode: ChartMode; simulated: boolean; onMode: (mode: ChartMode) => void;
+  /** Fortjenesten de samme dage året før. */
+  compare?: { label: string; values: number[] };
+  /** Åbner dagens regnestykke: klik med mus eller Enter på grafen. */
+  onDay?: (date: string) => void;
 }): HTMLElement {
   const { days } = options;
   let mode = options.mode;
@@ -139,6 +151,7 @@ export function dailyChart(options: {
     onkeydown: (event: Event) => {
       const { key } = event as KeyboardEvent;
       if (key === 'Escape') return hide();
+      if (key === 'Enter' && selected !== null) return options.onDay?.(days[selected]!.date);
       if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
       event.preventDefault();
       const next = (selected ?? days.length) + (key === 'ArrowLeft' ? -1 : 1);
@@ -159,6 +172,7 @@ export function dailyChart(options: {
       d.excluded > 0 ? line('Ikke regnet med', money(d.excluded)) : null,
       line('Fortjeneste', result(d.profit)),
       line('Margin', marginValue(d.margin)),
+      options.compare && mode === 'kr' ? line(options.compare.label, money(options.compare.values[index]!)) : null,
     ].filter((node): node is HTMLElement => node !== null));
     tooltip.hidden = false;
     const room = plot.clientWidth;
@@ -180,6 +194,11 @@ export function dailyChart(options: {
     }
   }
 
+  // Et klik med musen åbner dagens regnestykke; et tryk med finger viser kun boksen.
+  plot.addEventListener('click', (event) => {
+    if (!(event.target instanceof HTMLCanvasElement) || touching() || selected === null) return;
+    options.onDay?.(days[selected]!.date);
+  });
   const touching = onTouch(plot, (x) => {
     const scale = charts[0]?.scales['x'];
     if (!scale) return;
@@ -239,13 +258,20 @@ export function dailyChart(options: {
     backgroundColor: token('--sales-bar'), hoverBackgroundColor: token('--sales'), borderRadius: 4, maxBarThickness: 28,
   });
 
+  const beforeLine = () => (options.compare ? [{
+    type: 'line' as const, label: options.compare.label, data: options.compare.values, order: 0.5, borderWidth: 1.5,
+    borderColor: token('--sales'), borderDash: [5, 4], pointRadius: 0, pointHoverRadius: 0,
+  }] : []);
+
   function draw() {
     for (const button of toggle.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset['mode'] === mode));
     }
     const item = (kind: string, label: string) => h('li', {}, h('span', { class: `key ${kind}`, 'aria-hidden': 'true' }), label);
-    legend.replaceChildren(item('sales', 'Salg uden moms'),
-      item('gain', mode === 'kr' ? 'Fortjeneste' : 'Profitmargin'), item('loss', 'Tab'));
+    legend.replaceChildren(...[item('sales', 'Salg uden moms'),
+      item('gain', mode === 'kr' ? 'Fortjeneste' : 'Profitmargin'), item('loss', 'Tab'),
+      options.compare && mode === 'kr' ? item('before', `${options.compare.label} (eksempel)`) : null,
+    ].filter((n): n is HTMLLIElement => n !== null));
     for (const chart of charts) { chart.destroy(); live.delete(chart); }
     charts = [];
     selected = null;
@@ -261,7 +287,7 @@ export function dailyChart(options: {
     canvases.replaceChildren(...(mode === 'kr'
       ? [add('daily', () => ({
           type: 'bar',
-          data: { labels, datasets: [profitLine('Fortjeneste', days.map((d) => d.profit)), salesBars()] },
+          data: { labels, datasets: [profitLine('Fortjeneste', days.map((d) => d.profit)), salesBars(), ...beforeLine()] },
           options: base(kroner),
         } as ChartConfiguration))]
       : [add('daily-margin', () => ({
@@ -284,7 +310,7 @@ export function dailyChart(options: {
       h('h2', {}, 'Salg og fortjeneste pr. dag', options.simulated && [' ', simTag()]),
       toggle),
     legend, plot, floorNote,
-    h('p', { class: 'muted chart-note' }, 'Faste udgifter er fordelt jævnt på periodens dage.'),
+    h('p', { class: 'muted chart-note' }, 'Faste udgifter er fordelt jævnt på periodens dage. Klik på en dag (eller vælg den med piletasterne og tryk Enter) for regnestykket.'),
     h('div', { class: 'hidden-text' }, h('table', { 'data-test': 'daily' },
       h('caption', {}, 'Tal pr. dag'),
       h('thead', {}, h('tr', {}, ['Dato', 'Salg uden moms', 'Udgifter', 'Ikke regnet med', 'Fortjeneste', 'Margin']
