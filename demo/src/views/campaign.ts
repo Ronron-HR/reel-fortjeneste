@@ -3,6 +3,7 @@
  * forskellen af? Tre trin: vælg perioden, se hullerne i data, se forskellen. Opsætningen huskes kun i
  * brugerens browser.
  */
+import { confirmSaved } from '../app/saved.ts';
 import { formatKr, isIsoDate, type PeriodReport, type Range } from '@reel/engine';
 import {
   campaign, CAMPAIGN_KEYS, CAMPAIGN_NAMES, campaignFlow, campaignResult, contribution, gapSentence, lengthOf, periodProfit,
@@ -69,7 +70,7 @@ export function campaignPage(context: Context, redraw: () => void): Child {
       h('p', {}, 'Undersøg en periode, du allerede har kørt, og afgør, om den er værd at gentage.')),
     h('nav', { class: 's-steps', 'aria-label': 'Trin i undersøgelsen' }, stepList(STEPS, step - 1, (i) => {
       // Fra trin 1 går vejen gennem godkendelsen, så et valg aldrig skiftes ud uden at være set.
-      if (step === 1 && i > 0) document.querySelector<HTMLButtonElement>('.s-panel .button.primary')?.focus();
+      if (step === 1 && i > 0) { document.querySelector<HTMLButtonElement>('.s-panel .button.primary')?.focus(); confirmSaved('Vælg og godkend perioden i trin 1 først.'); }
       else to(i + 1);
     })),
     h('section', { class: 's-panel', 'data-test': 'campaign-step' }, body),

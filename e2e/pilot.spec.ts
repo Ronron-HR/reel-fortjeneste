@@ -737,3 +737,35 @@ test.describe('10. interval, træk, tastatur, fortryd og facit på Overblik', ()
     await expect(page.getByRole('button', { name: 'Tilpas' })).toBeVisible();
   });
 });
+
+test.describe('11. produkt og ordre, og Metas kampagner uden dobbelttælling', () => {
+  test('fra produktlisten til et produkts fortjeneste, en ordre og tilbage', async ({ page }) => {
+    await page.goto('./#/produkter?periode=30');
+    await page.getByRole('link', { name: /^Hoodie/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Hoodie' })).toBeVisible();
+    await expect(page.locator('.answer')).toContainText('Hoodie tjente 3.149,91 kr.');
+    await page.locator('main table a', { hasText: /^#\d+$/ }).first().click();
+    await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('Ordre #');
+    await expect(page.locator('.answer')).toContainText(/Du (tjente|tabte)/);
+    await page.getByRole('link', { name: 'Tilbage til ordrer' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Ordrer' })).toBeVisible();
+  });
+
+  test('Metas tal står adskilt fra butikkens, annoncer trækkes fra én gang, og kanalsiden viser samme tal', async ({ page }) => {
+    await page.goto('./#/meta?periode=30');
+    await expect(page.getByRole('heading', { name: 'Det Meta siger' })).toBeVisible();
+    await expect(page.getByText('De er ikke ekstra salg')).toBeVisible();
+    await expect(page.getByText('Annonceudgiften er trukket fra én gang')).toBeVisible();
+    await expect(page.getByText('Metas værdi lægges aldrig oven i butikkens salg')).toBeVisible();
+    const store = page.locator('main');
+    await expect(store).toContainText('Salg uden moms');
+    await expect(store).toContainText('21.662 kr.');
+    await expect(store).toContainText('Annoncer i alt (alle kanaler)');
+    await expect(store).toContainText('3.414 kr.');
+    await expect(page.locator('main table', { hasText: 'T-shirt-tilbud' }).locator('tbody tr')).toHaveCount(3);
+    await page.getByRole('link', { name: /Se fortjeneste pr. kanal og kampagne/ }).click();
+    await expect(page.locator('[data-test="channels-full"]')).toContainText('21.662,00 kr.');
+    // Samme dækningsbidrag som på Overblik: annoncerne er trukket fra én gang.
+    await expect(page.locator('[data-test="channels-full"]')).toContainText('6.016,41 kr.');
+  });
+});

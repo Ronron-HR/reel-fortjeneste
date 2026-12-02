@@ -4,6 +4,7 @@
  * man kan til enhver tid gå til overblikket med foreløbige tal og rette resten bagefter. Forløbet huskes kun i denne
  * browser og kan genoptages, gennemgås og nulstilles.
  */
+import { confirmSaved } from '../app/saved.ts';
 import { formatKr } from '@reel/engine';
 import { comparison, leads, refundStatus, trust, verdict, type ModeId } from '@reel/screens';
 import { stepList } from '@reel/screens/dom';
@@ -64,7 +65,7 @@ export function onboarding(context: Context, redraw: () => void): Child {
     window.scrollTo(0, 0);
   };
   const reached = reviewing ? LAST : mapStep(state.step);
-  const list = stepList(STEPS, step - 1, (i) => { if (i + 1 <= reached) go(i + 1); });
+  const list = stepList(STEPS, step - 1, (i) => { if (i + 1 <= reached) go(i + 1); else confirmSaved(`Afslut trin ${step} først, så kan du gå videre til ${STEPS[i]}.`); });
   const actions = (next: string, options: { back?: boolean; skip?: string } = {}) => h('p', { class: 'ob-actions' },
     options.back !== false && step > 1 ? h('button', { type: 'button', class: 'button', onclick: () => go(step - 1) }, 'Tilbage') : null,
     options.skip ? h('button', { type: 'button', class: 'button', onclick: () => { update((p) => { p.skipped = [...new Set([...p.skipped, step])]; }); go(step + 1); } }, options.skip) : null,
