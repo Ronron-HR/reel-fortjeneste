@@ -14,9 +14,9 @@ import { bridgeFigure, motionButton } from '../studio/threads.ts';
 import { tag, type Context } from '../ui.ts';
 import { both, currentOrder, STEP_AMOUNT, status, type Side } from '../views/comparisonPage.ts';
 import { waterfall } from '../app/charts.ts';
-import { wholeKr } from '../app/metrics.ts';
+import { roundAmounts, wholeKr } from '../app/metrics.ts';
 import { isEvent, resolveView } from '../app/range.ts';
-import { view } from '../app/view.ts';
+import { effectiveView } from '../app/view.ts';
 import type { World } from './world.ts';
 
 
@@ -49,7 +49,7 @@ export function resolve(context: Context, modeOverride?: ModeId): Resolved {
     const cmp = comparison(modeOverride, w.today, w.range, { campaigns: CAMPAIGN_PERIODS, pick: ['optakt-26', 'optakt-25'] });
     return { cmp, a: cmp.ready && cmp.a ? sideOf(w, cmp.a) : null, b: cmp.ready && cmp.b ? sideOf(w, cmp.b) : null, w, names: [cmp.aName, cmp.bName] as const };
   }
-  const v = view();
+  const v = effectiveView(context.query);
   if (isEvent(v.period)) {
     const mode: ModeId = v.period === 'black-friday' ? 'black-friday' : v.period === 'black-week' ? 'black-week' : 'kampagner';
     const cmp = comparison(mode, w.today, w.range, { campaigns: CAMPAIGN_PERIODS, pick: ['optakt-26', 'optakt-25'] });
@@ -72,7 +72,7 @@ export function trustLine(report: PeriodReport, href = '#/omkostninger'): HTMLEl
   const all = t.actual + t.estimated + t.missing || 1;
   const width = (n: number) => `${((n / all) * 100).toFixed(1)}%`;
   return h('div', { class: `trust ${t.level}`, 'data-test': 'trust', 'data-level': t.level },
-    h('p', { class: 'trust-head' }, h('strong', {}, t.headline), ' ', t.detail),
+    h('p', { class: 'trust-head' }, h('strong', {}, roundAmounts(t.headline)), ' ', roundAmounts(t.detail)),
     h('div', { class: 'trust-bar', role: 'img', 'aria-label': `${t.actual} kendte, ${t.estimated} skønnede og ${t.missing} manglende omkostningsbeløb` },
       h('span', { class: 'is-known', style: `width:${width(t.actual)}` }),
       h('span', { class: 'is-estimate', style: `width:${width(t.estimated)}` }),
@@ -101,11 +101,11 @@ export function why(context: Context, r: Resolved, options: { fold?: boolean } =
   const flow = campaignFlow(result);
   const rows = [...(result.sales.change === 0 ? [] : [{ key: 'sales' as const, effect: result.sales.change }]), ...result.costs];
   return h('div', { class: 'pc-why', 'data-test': 'why' },
-    h('p', { class: 'pc-gap' }, h('span', {}, sentence.happened), ' ', h('strong', {}, sentence.open)),
+    h('p', { class: 'pc-gap' }, h('span', {}, roundAmounts(sentence.happened)), ' ', h('strong', {}, roundAmounts(sentence.open))),
     waterfall({
       label: `Fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}`,
       start: { label: `Dækningsbidrag ${r.names[1]}`, value: result.contribution.before, note: short(b.range) },
-      steps: rows.map((row) => ({ label: stepLabel(result, row.key), value: row.effect, note: detail(row.key) })),
+      steps: rows.map((row) => ({ label: stepLabel(result, row.key), value: row.effect, note: roundAmounts(detail(row.key)) })),
       end: { label: `Dækningsbidrag ${r.names[0]}`, value: result.contribution.now, note: short(a.range) },
       onOpen: (i) => open(rows[i]!.key),
       format: wholeKr,
@@ -146,5 +146,5 @@ export function leadList(found: Lead[]): HTMLElement {
   if (!found.length) return h('p', { class: 'state' }, 'Intet skiller sig ud i denne sammenligning.');
   return h('ol', { class: 'pd-leads' }, found.map((l, i) => h('li', { class: `pd-lead ${l.kind}`, 'data-kind': l.kind },
     h('span', { class: 'pd-n' }, String(i + 1)),
-    h('div', {}, h('h3', {}, l.title), h('p', {}, l.observed), h('p', { class: 'muted' }, l.check), h('p', {}, h('a', { class: 'more-link', href: l.href }, `${l.action} →`))))));
+    h('div', {}, h('h3', {}, roundAmounts(l.title)), h('p', {}, roundAmounts(l.observed)), h('p', { class: 'muted' }, l.check), h('p', {}, h('a', { class: 'more-link', href: l.href }, `${l.action} →`))))));
 }

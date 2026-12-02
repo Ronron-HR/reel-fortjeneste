@@ -39,6 +39,9 @@ export function link(path: string, query: URLSearchParams): string {
     const value = query.get(name);
     if (value) kept.set(name, value);
   }
+  // Fanen på Økonomi og Likviditet følger med, så periodevælgeren ikke kaster en tilbage til første fane.
+  const tab = query.get('fane');
+  if (tab && (path.startsWith('/okonomi') || path.startsWith('/likviditet'))) kept.set('fane', tab);
   const search = kept.toString();
   return `#${path}${search ? `?${search}` : ''}`;
 }

@@ -1,8 +1,10 @@
 /** Kampagnen: opsætningen om én afholdt periode, forskellen, der kan åbnes, og trådene i Studio-designet. */
 import { expect, test as base, type Page } from '@playwright/test';
+import { waitForDrawn } from './drawn.ts';
 
 // Enhver konsolfejl, advarsel, sidefejl eller fejlet forespørgsel fælder testen.
 const test = base.extend<{ problems: string[] }>({
+  page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
   problems: [async ({ page }, use) => {
     const problems: string[] = [];
     page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problems.push(m.text()));

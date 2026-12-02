@@ -4,8 +4,10 @@
  * udvikling, likviditet og mobilmenu. Enhver konsolfejl eller -advarsel fælder testen.
  */
 import { expect, test as base, type Page } from '@playwright/test';
+import { waitForDrawn } from './drawn.ts';
 
 const test = base.extend<{ problems: string[] }>({
+  page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
   problems: [async ({ page }, use) => {
     const problems: string[] = [];
     page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problems.push(m.text()));
@@ -21,6 +23,8 @@ const ore = (text: string): number => {
   const found = AMOUNT.exec(text);
   return found ? Math.round(Number(found[0].replace('−', '-').replace(/[.+]/g, '').replace(',', '.')) * 100) : 0;
 };
+/** Første beløb i en tekst i hele kroner (også negativt): "Laveste saldo: −3.713 kr." */
+const krIn = (text: string): number => { const m = /(−?)(\d[\d.]*) kr\./.exec(text)!; return Number(m[2]!.replace(/\./g, '')) * (m[1] ? -1 : 1); };
 /** Kort viser hele kroner; præcise beløb står i detaljer. Returnerer øre ud fra et helt beløb. */
 const wholeOre = (text: string): number => Number(text.replace(/[^\d−-]/g, '').replace('−', '-')) * 100;
 const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
@@ -106,8 +110,8 @@ test.describe('2. ejer med manglende kostpriser', () => {
     await panel(page).getByRole('button', { name: 'Gå til overblikket' }).click();
     await expect(page.locator('[data-test="q-earn"] [data-test="trust"]')).toHaveAttribute('data-level', 'preliminary');
     await expect(page.locator('.pd-verdict').first()).toContainText('Foreløbigt');
-    const held = ore(await page.locator('[data-test="trust"] .trust-head').innerText());
-    expect(held).toBeGreaterThan(30_000);
+    const held = krIn(await page.locator('[data-test="trust"] .trust-head').innerText());
+    expect(held).toBeGreaterThan(300);
 
     // Omkostninger: forkerte beløb afvises, rigtige slår straks igennem.
     await page.goto('./#/omkostninger');
@@ -300,9 +304,9 @@ test.describe('tal og tilstande, der skal hænge sammen', () => {
     const lowest = () => page.locator('[data-test="cash-forecast"] .pd-verdict').innerText();
     await expect(page.locator('[data-test="cash-now"]')).toContainText('Salg og fortjeneste er ikke brugt som saldo');
     await expect(page.locator('[data-test="cash-vat"]')).toContainText('1. mar. 2027');
-    const base = ore(await lowest());
+    const base = krIn(await lowest());
     await page.getByRole('button', { name: '30 % lavere' }).click();
-    expect(ore(await lowest())).toBeLessThan(base);
+    expect(krIn(await lowest())).toBeLessThan(base);
     await page.getByRole('button', { name: 'Som nu' }).click();
     await page.getByLabel('Din banksaldo i dag').fill('abc');
     await page.getByRole('button', { name: 'Brug min saldo' }).click();
@@ -351,7 +355,7 @@ test.describe('6. enkelhed: råd til, hurtige kostpriser og tablet', () => {
     await inventory.blur();
     await expect(verdict).toHaveAttribute('data-level', 'mangler');
     await expect(verdict).toContainText('Pengene slår ikke til');
-    await expect(page.locator('[data-test="afford-now"]')).toContainText('trådene kan ikke tegnes');
+    await expect(page.locator('[data-test="afford-now"] [data-test="waterfall"]')).toContainText('−3.713 kr.');
     // Annoncer tæller kun én gang: et nyt budget afløser det forventede, og summen ændres med præcis forskellen.
     await inventory.fill('');
     await inventory.blur();
@@ -545,10 +549,8 @@ test.describe('8. én periode overalt og ét overblik', () => {
     await page.goto('./#/ordrer');
     await expect(page.locator('[data-test="count"]')).toHaveText(/[0-9]/);
     const listed = ['', await page.locator('[data-test="count"]').innerText()];
-    // Ordrer-siden tæller også ordrer, der kun har en refundering i perioden; Overblik tæller ordrer med salg.
-    const count = Number(listed![1]!.replace(/\./g, ''));
-    expect(count).toBeGreaterThanOrEqual(orders);
-    expect(count - orders).toBeLessThanOrEqual(2);
+    // Samme definition: salgsordrer. Ordrer med kun en refundering står på listen, men tælles ikke.
+    expect(Number(listed![1]!.replace(/\./g, ''))).toBe(orders);
     // En periode, siderne ikke har ordrer til, siges højt i stedet for at vise noget andet tavst.
     await page.goto('./#/');
     await bar.locator('select[name="periode"]').selectOption('sidste-aar');
@@ -643,5 +645,95 @@ test.describe('9. hel forhandlerrejse uden udviklerviden', () => {
     await page.locator('[data-test="cost-undo"]').getByRole('button', { name: 'Fortryd' }).click();
     await expect(page.locator('[data-test="cost-undo"]')).toContainText('fortrudt');
     await noHorizontalScroll(page);
+  });
+});
+
+test.describe('10. interval, træk, tastatur, fortryd og facit på Overblik', () => {
+  const order = async (page: Page) => {
+    await expect(page.locator('[data-test="kpi-grid"] .kc-name').first()).toBeVisible();
+    return page.locator('[data-test="kpi-grid"] .kc-name').allInnerTexts();
+  };
+
+  test('intervallet kan skiftes til uge og måned, og delvise intervaller siges', async ({ page }) => {
+    await page.goto('./#/');
+    const bar = page.locator('[data-test="compare-bar"]');
+    await bar.locator('select[name="periode"]').selectOption('i-aar');
+    const interval = page.getByRole('group', { name: 'Interval' });
+    await expect(interval.getByRole('button')).toHaveText(['Uge', 'Måned']);
+    await interval.getByRole('button', { name: 'Måned' }).click();
+    await page.locator('.ac-svg').focus();
+    await page.keyboard.press('End');
+    await expect(page.locator('.ac-read')).toContainText('nov. 2026');
+    await expect(page.locator('[data-test="partial-note"]')).toBeVisible();
+    await interval.getByRole('button', { name: 'Uge' }).click();
+    await page.locator('.ac-svg').focus();
+    await page.keyboard.press('End');
+    await expect(page.locator('.ac-read')).toContainText('–');
+    await noHorizontalScroll(page);
+  });
+
+  test('kort flyttes med mus i håndtaget og med pil, og fjernes med fortryd; valget overlever genindlæsning', async ({ page }) => {
+    await page.goto('./#/');
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    const grip = page.locator('li[data-metric="sales"] .kc-grip');
+    await grip.scrollIntoViewIfNeeded();
+    const g = (await grip.boundingBox())!;
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+    await page.mouse.down();
+    // Ligger målet uden for skærmen, rulles der ved at holde fingeren/musen ved kanten, som man ville gøre i hånden.
+    const viewport = page.viewportSize()!;
+    for (let i = 0; i < 40; i++) {
+      const box = (await page.locator('li[data-metric="contribution"]').boundingBox())!;
+      if (box.y + 20 < viewport.height - 100) break;
+      await page.mouse.move(g.x + g.width / 2, viewport.height - 8, { steps: 2 });
+      await page.waitForTimeout(100);
+    }
+    const target = (await page.locator('li[data-metric="contribution"]').boundingBox())!;
+    await page.mouse.move(target.x + target.width / 2, target.y + 20, { steps: 8 });
+    await page.mouse.up();
+    expect((await order(page)).slice(0, 3)).toEqual(['Resultat før skat', 'Dækningsbidrag', 'Omsætning']);
+    // Tastatur på håndtaget.
+    await page.locator('li[data-metric="profit"] .kc-grip').focus();
+    await page.keyboard.press('ArrowDown');
+    expect((await order(page)).slice(0, 3)).toEqual(['Dækningsbidrag', 'Resultat før skat', 'Omsætning']);
+    await expect(page.locator('li[data-metric="profit"] .kc-grip')).toBeFocused();
+    // Fjern og fortryd.
+    await page.getByRole('button', { name: 'Fjern Ordrer' }).click();
+    await expect(page.locator('[data-test="saved"]')).toContainText('Ordrer er fjernet');
+    await page.locator('[data-test="saved"]').getByRole('button', { name: 'Fortryd' }).click();
+    await expect(page.locator('li[data-metric="orders"]')).toBeVisible();
+    await page.getByRole('button', { name: 'Færdig' }).click();
+    await page.reload();
+    expect((await order(page)).slice(0, 3)).toEqual(['Dækningsbidrag', 'Resultat før skat', 'Omsætning']);
+    // Gå til en anden side og tilbage: valget står stadig.
+    await page.goto('./#/okonomi');
+    await page.goto('./#/');
+    expect((await order(page)).slice(0, 3)).toEqual(['Dækningsbidrag', 'Resultat før skat', 'Omsætning']);
+  });
+
+  test('præcise tal for de seneste 30 dage og facitperioden står bag kortene (tooltip og data), og margin er den samme som regnemotorens', async ({ page }) => {
+    await page.goto('./#/');
+    await page.evaluate(() => localStorage.setItem('reel-fortjeneste:kort', JSON.stringify({ ids: ['sales', 'costs', 'profit', 'contribution', 'margin'], pinned: [], wide: [] })));
+    const precise = async (id: string) => (await page.locator(`li[data-metric="${id}"] .kc-value`).getAttribute('data-precise'))!;
+    await page.goto('./#/?periode=30');
+    await page.reload();
+    expect([await precise('sales'), await precise('costs'), await precise('profit'), await precise('contribution'), await precise('margin')])
+      .toEqual(['21.662,00 kr.', '15.615,59 kr.', '5.696,41 kr.', '6.016,41 kr.', '26,3 %']);
+    await expect(page.locator('li[data-metric="sales"] .kc-value')).toHaveAttribute('title', 'Præcist: 21.662,00 kr.');
+    await page.goto('./#/?periode=facit');
+    await page.reload();
+    expect([await precise('sales'), await precise('profit'), await precise('contribution'), await precise('margin')])
+      .toEqual(['780,00 kr.', '119,00 kr.', '199,00 kr.', '15,3 %']);
+  });
+
+  test('søgning finder "Tilpas nøgletal" og fører til Overblik', async ({ page }) => {
+    await page.goto('./#/produkter');
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Søg', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Søg' });
+    await dialog.getByRole('searchbox', { name: 'Søg' }).fill('tilpas');
+    await dialog.locator('.hit', { hasText: 'Tilpas nøgletal' }).click();
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.getByRole('button', { name: 'Tilpas' })).toBeVisible();
   });
 });

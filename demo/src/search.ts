@@ -48,7 +48,7 @@ export function searchIndex(context: Context): Hit[] {
       const { label, term } = KPI_NAMES[key];
       return figure(term ? `${label} (${term})` : label, '', () => explainMetric(key, report));
     }),
-    { group: 'Nøgletal', label: 'Tilpas nøgletal', words: 'vælg kort overblik tilføj fjern flyt', icon: 'settings', run: go('/noegletal?tilpas=1') } satisfies Hit,
+    { group: 'Nøgletal', label: 'Tilpas nøgletal', words: 'vælg kort overblik tilføj fjern flyt', icon: 'settings', run: go('/') } satisfies Hit,
     figure('Månedsmål og prognose', 'mål november', () => explainForecast(monthForecast(context.report(monthToDate(DATA_RANGE.to))), goal.read())),
     ...report.products.map((p): Hit => ({ group: 'Produkter', label: p.title, icon: 'products', run: go(`/produkt/${p.productId}`) })),
     ...[...context.computed.orders].reverse().map((o): Hit => ({

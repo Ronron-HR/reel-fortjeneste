@@ -76,7 +76,7 @@ export function daily(context: Context, redraw: () => void): Child {
           h('p', {}, found.advice.text, found.advice.path && [' ', h('a', { href: to(found.advice.path) }, 'Se mere')])),
         found.unknown > 0 && h('p', { class: 'muted' }, 'Ufuldstændigt: salg uden kendte omkostninger tæller ikke som fortjeneste.'),
         h('p', { class: 'muted' }, `Periodens faste udgifter er fordelt jævnt på dagene, som i grafen på overblikket (${rangeText(range)}). `,
-          h('a', { href: to('/noegletal') }, 'Se perioden i overblikket')))),
+          h('a', { href: to('/') }, 'Se perioden i overblikket')))),
     h('div', { class: 'send' },
       h('button', { type: 'button', class: 'button', disabled: true, 'aria-describedby': 'push-note' }, icon('phone'), 'Send til min telefon'),
       h('p', { class: 'muted', id: 'push-note' }, 'Planlagt. Kommer tidligst, når appen er i drift.')),

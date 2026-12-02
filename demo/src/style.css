@@ -1133,6 +1133,7 @@ main .reply-links > a.button { gap: 6px; color: var(--text); white-space: normal
 
 /* Meget smalle skærme: ét nøgletal pr. række, så intet beløb brydes, og en top på én linje. */
 @media (max-width: 360px) {
+  .tag { white-space: normal; max-width: 100%; }
   .menu-bottom > a, .menu-bottom .rest summary { font-size: 10px; letter-spacing: -0.01em; }
   .cards, .cards.standard { grid-template-columns: minmax(0, 1fr); }
   .heading .actions, .view-row { flex-wrap: wrap; }

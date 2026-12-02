@@ -51,7 +51,16 @@ function mount(canvas: HTMLCanvasElement, config: () => ChartConfiguration, read
     live.add(chart);
     canvas.dataset.drawn = 'true';
     ready?.(chart);
-  }).catch((error: unknown) => console.error(error));
+  }).catch((error: unknown) => {
+    // Hentningen kan blive afbrudt, når siden forlades eller genindlæses; så er der intet at vise. Lykkes den ikke på en side, der
+    // stadig er åben, står der en forklaring i stedet for et tomt felt, og næste forsøg prøver igen.
+    library = null;
+    window.setTimeout(() => {
+      if (!canvas.isConnected) return;
+      console.error(error);
+      canvas.replaceWith(h('p', { class: 'state', role: 'status' }, 'Diagrammet kunne ikke hentes. Genindlæs siden for at prøve igen.'));
+    }, 800);
+  });
 }
 
 const holder = (kind: string, canvas: HTMLCanvasElement) => h('div', { class: `canvas ${kind}` }, canvas);

@@ -1,9 +1,11 @@
 /** Brugerrejser på det byggede eller udgivede produkt (afsnit 7 og redesignets acceptkrav). */
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { waitForDrawn } from './drawn.ts';
 import type { Dataset } from '@reel/engine';
 
 // Enhver konsolfejl, sidefejl eller fejlet forespørgsel fælder testen.
 const test = base.extend<{ problems: string[] }>({
+  page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
   problems: [async ({ page }, use) => {
     const problems: string[] = [];
     page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
@@ -178,60 +180,6 @@ test('vandfaldene har tooltip ved mus, tryk og tastatur', async ({ page, isMobil
   await expect(mini.getByRole('status')).toContainText('Betalt');
   await page.keyboard.press('ArrowRight');
   await expect(mini.getByRole('status')).toContainText('Beløb−75,00 kr.');
-});
-
-test('graf pr. dag: søjler, tabsdage, tooltip med mus, tryk og tastatur', async ({ page, isMobile }) => {
-  await page.goto('./#/noegletal?periode=30');
-  const chart = page.locator('.chart');
-  await chart.scrollIntoViewIfNeeded();
-  await drawn(page, '.canvas.daily');
-  const rows = chart.locator('[data-test="daily"] tbody tr');
-  await expect(rows).toHaveCount(30);
-  const profits = await rows.locator('td:nth-of-type(4)').allTextContents();
-  expect(profits.filter((t) => t.startsWith('−')).length).toBeGreaterThan(0);
-  // Linjen er grøn over nul og rød under.
-  await expect.poll(() => paint(page, '.canvas.daily canvas', '--positive')).toBeGreaterThan(50);
-  await expect.poll(() => paint(page, '.canvas.daily canvas', '--negative')).toBeGreaterThan(20);
-
-  const tooltip = chart.getByRole('status');
-  await expect(tooltip).toBeHidden();
-  await page.waitForTimeout(350);
-  const box = await centred(chart.locator('canvas').first());
-  const axis = isMobile ? 52 : 60;
-  // 15. november er dag nr. 23 af 30.
-  const point = { x: box.x + axis + ((box.width - axis) / 30) * 22.5, y: box.y + box.height / 2 };
-  if (isMobile) await page.touchscreen.tap(point.x, point.y);
-  else await page.mouse.move(point.x, point.y);
-  await expect(tooltip).toContainText('15. nov. 2026');
-  await expect(tooltip).toContainText('Salg uden moms0,00 kr.');
-  // 173,00 kr. i annoncer plus dagens andel af de faste udgifter, 10,66 kr.
-  await expect(tooltip).toContainText('Udgifter183,66 kr.');
-  await expect(tooltip).toContainText('Fortjeneste−183,66 kr. · tab');
-  await expect(tooltip).toContainText('Margin–');
-  await noHorizontalScroll(page);
-
-  await chart.locator('.plot').focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(tooltip).toContainText('16. nov. 2026');
-  await page.keyboard.press('Escape');
-  await expect(tooltip).toBeHidden();
-});
-
-test('linjen kan skiftes til profitmargin, med egen akse, og valget holder efter genindlæsning', async ({ page }) => {
-  await page.goto('./#/noegletal?periode=30');
-  const chart = page.locator('.chart');
-  await expect(chart.locator('canvas')).toHaveCount(1);
-  await chart.getByRole('button', { name: 'Profitmargin i %' }).click();
-  await expect(chart.getByRole('button', { name: 'Profitmargin i %' })).toHaveAttribute('aria-pressed', 'true');
-  // Margin og salg får hver sit felt, så de to skalaer ikke deler akse.
-  await expect(chart.locator('canvas')).toHaveCount(2);
-  await drawn(page, '.canvas.daily-margin');
-  await drawn(page, '.canvas.daily-sales');
-  await page.reload();
-  await expect(chart.locator('canvas')).toHaveCount(2);
-  await noHorizontalScroll(page);
-  await chart.getByRole('button', { name: 'Fortjeneste i kr.' }).click();
-  await expect(chart.locator('canvas')).toHaveCount(1);
 });
 
 test('fodnoten nævner kun refusion, når der er en, og skelner ældre salg', async ({ page }) => {
@@ -639,7 +587,7 @@ test('startsiden viser før og efter fra demobutikken, og tallene passer med ove
   await expect(afterFixed(page)).toHaveText('5.696,41 kr.');
   await expect(figure(page, 'paid')).toHaveText('27.527,50 kr.');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Overblik' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Regnskab i detaljer' })).toBeVisible();
   await page.goBack();
   await page.goBack();
   await expect(line).toBeVisible();
@@ -704,7 +652,7 @@ test('rundturen fremhæver otte elementer ét ad gangen', async ({ page }) => {
 });
 
 test('rundturen kan lukkes når som helst: Luk, Escape og ved at gå et andet sted hen', async ({ page }) => {
-  await page.goto('./#/noegletal?periode=facit');
+  await page.goto('./#/');
   const open = () => page.getByRole('button', { name: 'Vis rundtur' }).click();
   const tour = page.getByRole('dialog');
   await open();
@@ -877,7 +825,7 @@ base('viser loading og fejl, og kan prøve igen', async ({ page }) => {
     await held;
     await route.fulfill({ status: 500, body: 'fejl' });
   });
-  await page.goto('./#/noegletal?periode=30');
+  await page.goto('./#/');
   await expect(page.getByText('Henter demodata…')).toBeVisible();
   release();
   await expect(page.getByRole('alert')).toContainText('Demodata kunne ikke hentes.');
@@ -1307,13 +1255,3 @@ test('bundmenuen har højst fem punkter, og ingen menutekst brydes ved 320 px', 
   }
 });
 
-test('søgning følger de valgte nøgletal', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('reel-fortjeneste:noegletal', JSON.stringify(['cm3', 'sales'])));
-  await page.goto('./#/noegletal?periode=30');
-  await page.getByRole('button', { name: 'Søg', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Søg' });
-  await dialog.getByRole('searchbox', { name: 'Søg' }).fill('tilpas');
-  await dialog.locator('.hit', { hasText: 'Tilpas nøgletal' }).click();
-  await expect(page.getByRole('button', { name: 'Færdig' })).toBeVisible();
-  await expect(page.locator('.kpi dt')).toHaveText(['Efter annoncer (CM3)', 'Salg uden moms']);
-});

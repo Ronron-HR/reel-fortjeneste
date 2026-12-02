@@ -8,15 +8,19 @@ import { h } from '../dom.ts';
 import { short, type Resolved } from '../pilot/shared.ts';
 import type { Context } from '../ui.ts';
 import { COMPARE_NAMES, EVENT_PERIODS, isEvent, isMonth, PERIOD_NAMES, type CompareId, type PeriodId } from './range.ts';
-import { setView, view } from './view.ts';
+import { dropPeriodFromAddress, effectiveView, setView, view } from './view.ts';
 
 const STANDARD: PeriodId[] = ['i-dag', 'i-gaar', '7', '30', 'denne-maaned', 'sidste-maaned', 'i-aar', 'sidste-aar', 'egen'];
 const COMPARES: CompareId[] = ['forrige', 'sidste-aar', 'forrige-maaned', 'egen', 'ingen'];
 
 export function compareBar(context: Context, r: Resolved, redraw: () => void, options: { noCompare?: boolean } = {}): HTMLElement {
-  const v = view();
+  const v = effectiveView(context.query);
   const today = context.file.today;
-  const set = (change: (draft: ReturnType<typeof view>) => void) => { setView(change); redraw(); };
+  const set = (change: (draft: ReturnType<typeof view>) => void) => {
+    dropPeriodFromAddress();
+    setView((draft) => { Object.assign(draft, v); change(draft); });
+    redraw();
+  };
   const option = (value: string, text: string, selected: boolean, disabled = false) => h('option', { value, selected, disabled }, text);
   const period = h('select', {
     name: 'periode', id: 'vb-periode',

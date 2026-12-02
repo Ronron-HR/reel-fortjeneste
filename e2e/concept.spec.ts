@@ -1,8 +1,10 @@
 /** Konceptsiderne, visionen og de rettede svagheder på det byggede eller udgivede produkt. */
 import { expect, test as base, type Page } from '@playwright/test';
+import { waitForDrawn } from './drawn.ts';
 
 // Enhver konsolfejl, sidefejl eller fejlet forespørgsel fælder testen.
 const test = base.extend<{ problems: string[] }>({
+  page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
   problems: [async ({ page }, use) => {
     const problems: string[] = [];
     page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
@@ -86,18 +88,19 @@ test('daglig opsummering: dagens tal er de samme som i overblikkets graf, og int
       await page.goto(`./#/dagsrapport${query}${query ? '&' : '?'}dag=${date}`);
       const fact = async (name: string) => (await page.locator(`[data-test="day-${name}"]`).innerText()).trim();
       const report = [await fact('sales'), await fact('expenses'), await fact('profit')];
-      await page.goto(`./#/noegletal${query || '?periode=30'}`);
-      const plot = page.locator('.plot');
-      await expect(plot.locator('canvas[data-drawn="true"]').first()).toBeVisible();
-      await plot.focus();
-      const first = Date.parse(from);
-      // Piletasterne går fra sidste dag tilbage til den valgte.
-      const tooltip = page.locator('.chart').getByRole('status');
-      const last = Date.parse(query === '?periode=facit' ? '2026-11-08' : '2026-11-22');
-      const steps = Math.round((last - Math.max(first, Date.parse(date))) / 86_400_000);
-      for (let i = 0; i < steps; i++) await page.keyboard.press('ArrowLeft');
-      const value = async (label: string) => (await tooltip.locator('div', { hasText: label }).first().locator('span').last().innerText()).trim();
-      expect([await value('Salg uden moms'), await value('Udgifter'), await value('Fortjeneste')], `${query} ${date}`).toEqual(report);
+      // Samme dag i det nye Overblik: grafens aflæsning (hele kroner) er dagsrapportens tal (faste udgifter fordelt jævnt på dagene).
+      await page.evaluate(() => localStorage.setItem('reel-fortjeneste:kort', JSON.stringify({ ids: ['sales', 'costs', 'profit'], pinned: [], wide: [] })));
+      await page.goto(`./#/${query || '?periode=30'}`);
+      await page.reload();
+      const whole = (text: string) => { const m = /(−?)([\d.]+),(\d\d)/.exec(text)!; return Math.round(Number(m[2]!.replace(/\./g, '') + '.' + m[3]) * (m[1] ? -1 : 1)); };
+      const readout = async (id: string, key: 'Home' | 'End') => {
+        await page.locator('select[name="graf"]').selectOption(id);
+        await page.locator('.ac-svg').focus();
+        await page.keyboard.press(key);
+        return Number((await page.locator('.ac-read strong').first().innerText()).replace(/[^\d−-]/g, '').replace('−', '-'));
+      };
+      const key = date === from ? 'Home' : 'End';
+      expect([await readout('sales', key), await readout('costs', key), await readout('profit', key)], `${query} ${date}`).toEqual(report.map(whole));
     }
   }
   await noHorizontalScroll(page);

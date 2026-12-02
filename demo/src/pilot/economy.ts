@@ -5,6 +5,7 @@
  */
 import { h, type Child } from '../dom.ts';
 import type { Context } from '../ui.ts';
+import { overview as detailsPage } from '../views/overview.ts';
 import { reports } from '../views/reports.ts';
 import { cashPage } from './cash.ts';
 import { comparePage } from './compare.ts';
@@ -16,14 +17,19 @@ function tabs(label: string, base: string, items: [string, string][], current: s
     items.map(([id, text]) => h('a', { href: `#/${base}?fane=${id}`, 'aria-current': id === current ? 'page' : undefined }, text)), extra ?? null);
 }
 
-const ECONOMY: [string, string][] = [['resultat', 'Resultat'], ['udvikling', 'Udvikling'], ['rapporter', 'Rapporter']];
+const ECONOMY: [string, string][] = [['resultat', 'Resultat'], ['udvikling', 'Udvikling'], ['detaljer', 'Regnskab i detaljer'], ['rapporter', 'Rapporter']];
 const LIQUIDITY: [string, string][] = [['saldo', 'Saldo og prognose'], ['planlaeg', 'Hvad har jeg råd til?']];
 
 export function economyPage(context: Context, redraw: () => void): Child {
   const asked = context.query.get('fane') ?? 'resultat';
   const tab = ECONOMY.some(([id]) => id === asked) ? asked : 'resultat';
-  const body = tab === 'udvikling' ? trendsPage(context, redraw) : tab === 'rapporter' ? reports(context) : comparePage(context, redraw);
-  return h('div', { class: 'eco', 'data-tab': tab }, tabs('Økonomi', 'okonomi', ECONOMY, tab), body);
+  const body = tab === 'udvikling' ? trendsPage(context, redraw) : tab === 'rapporter' ? reports(context) : tab === 'detaljer' ? detailsPage(context, () => undefined, redraw) : comparePage(context, redraw);
+  const note: Record<string, string> = {
+    udvikling: 'Udvikling viser hele historikken måned for måned og år for år. Den følger ikke periodevalget, men kan sammenlignes med samme måned sidste år.',
+    rapporter: 'Rapporterne er faste uge- og månedsrapporter. De følger ikke periodevalget; vælg uge eller måned i selve rapporten.',
+  };
+  return h('div', { class: 'eco', 'data-tab': tab }, tabs('Økonomi', 'okonomi', ECONOMY, tab),
+    note[tab] ? h('p', { class: 'muted eco-note', 'data-test': 'eco-note' }, note[tab]) : null, body);
 }
 
 export function liquidityPage(context: Context, redraw: () => void): Child {

@@ -3,7 +3,7 @@
  * ud fra motorens rapport (og Metas tal). Et nøgletal, som demoens data ikke kan give, står som utilgængeligt med en
  * grund; tallet opfindes aldrig. Kurverne (sparklines) er det samme tal pr. dag, eller pr. uge i lange perioder.
  */
-import { formatKr, formatTenths, marginTenths, type PeriodReport, type Range } from '@reel/engine';
+import { allocate, formatKr, formatTenths, marginTenths, type PeriodReport, type Range } from '@reel/engine';
 import { addDays, contribution, figures, metaPeriod, periodProfit, type CashPlan, type MetaPeriod } from '@reel/screens';
 import type { World } from '../pilot/world.ts';
 
@@ -44,8 +44,10 @@ export const METRICS: Metric[] = [
     explain: 'Det, salget efterlader efter varekøb, fragt, gebyrer, pakning og annoncer. Før faste udgifter.' },
   { id: 'margin', name: 'Fortjenstmargin', unit: 'pct', good: 'up', smooth: true, value: (r) => marginTenths(periodProfit(r.report), r.report.totals.net),
     explain: 'Resultat før skat i procent af salg uden moms.' },
-  { id: 'orders', name: 'Ordrer', unit: 'num', good: 'up', value: (r) => figures(r.report).orders, explain: 'Antal ordrer med salg i perioden. Ordrer-siden viser også ordrer, der kun har en refundering i perioden, så dens tal kan være lidt højere.' },
+  { id: 'orders', name: 'Ordrer', unit: 'num', good: 'up', value: (r) => figures(r.report).orders, explain: 'Antal ordrer med salg i perioden, også dem der senere er refunderet. En ordre, der kun har en refusion i perioden (salget var før), tælles ikke. Samme tal på Ordrer-siden.' },
   { id: 'aov', name: 'Gns. ordreværdi', unit: 'kr', good: 'up', smooth: true, value: (r) => figures(r.report).orderValue, explain: 'Salg uden moms divideret med antal ordrer.' },
+  { id: 'costs', name: 'Udgifter i alt', unit: 'kr', good: 'none', value: (r) => figures(r.report).costs,
+    explain: 'Alle registrerede udgifter i perioden: varekøb, fragt, gebyrer, pakning, annoncer og faste udgifter.' },
   { id: 'ads', name: 'Annoncekøb', unit: 'kr', good: 'none', value: (r) => r.report.adsTotal,
     explain: 'Alt, der er brugt på annoncer i perioden, Meta og andre. Trækkes kun fra én gang i resultatet.' },
   { id: 'roas', name: 'ROAS (Meta)', unit: 'ratio', good: 'up', smooth: true, unavailable: needsMeta, value: (r) => r.meta?.roas ?? null,
@@ -61,6 +63,12 @@ export const METRICS: Metric[] = [
     atDay: (ctx, date) => (date >= ctx.plan.today ? ctx.plan.balance : ctx.plan.history.find((p) => p.date === date)?.ore ?? null) },
 ];
 export const metric = (id: string): Metric | undefined => METRICS.find((m) => m.id === id);
+
+/** Runder alle beløb i en tekst til hele kroner (kun visning): "2.134,00 kr." → "2.134 kr.". Tallene bag rundes aldrig. */
+export const roundAmounts = (text: string): string => text.replace(/(−|-)?(\d{1,3}(?:\.\d{3})+|\d+),(\d\d)( kr\.)/g, (_m, sign: string | undefined, whole: string, dec: string) => {
+  const value = Math.round((Number(whole.replace(/\./g, '')) * 100 + Number(dec)) / 100);
+  return `${sign && value !== 0 ? '−' : ''}${value.toLocaleString('da-DK')} kr.`;
+});
 
 /** Hele kroner til kort og akser: "125.430 kr." Underliggende data afrundes aldrig; kun visningen. */
 export const wholeKr = (ore: number): string => `${Math.round(ore / 100).toLocaleString('da-DK').replace('-', '−')} kr.`;
@@ -87,26 +95,79 @@ export function repFor(ctx: Ctx, range: Range): Rep | null {
   return rep;
 }
 
-/** Perioden delt i dage (op til 31) eller uger. */
-export function buckets(range: Range): Range[] {
-  const n = Math.round((Date.parse(range.to) - Date.parse(range.from)) / 86_400_000) + 1;
-  const size = n <= 31 ? 1 : 7;
+export type Grain = 'auto' | 'dag' | 'uge' | 'maaned';
+export type FixedGrain = Exclude<Grain, 'auto'>;
+export const GRAIN_NAMES: Record<FixedGrain, string> = { dag: 'Dag', uge: 'Uge', maaned: 'Måned' };
+
+const dayCount = (r: Range): number => Math.round((Date.parse(r.to) - Date.parse(r.from)) / 86_400_000) + 1;
+/** Hvilke intervaller der giver et læseligt diagram for en periode. */
+export function grainsFor(range: Range): FixedGrain[] {
+  const n = dayCount(range);
+  const out: FixedGrain[] = [];
+  if (n <= 92) out.push('dag');
+  if (n >= 14) out.push('uge');
+  if (n >= 45) out.push('maaned');
+  return out.length ? out : ['dag'];
+}
+export const autoGrain = (range: Range): FixedGrain => { const n = dayCount(range); return n <= 31 ? 'dag' : n <= 120 ? 'uge' : 'maaned'; };
+
+const monthEnd = (date: string): string => { const [y, m] = [Number(date.slice(0, 4)), Number(date.slice(5, 7))]; return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+
+/** Perioden delt i dage, uger (7 dage fra periodens start) eller kalendermåneder (klippet til perioden). */
+export function buckets(range: Range, grain: Grain = 'auto'): Range[] {
+  const g = grain === 'auto' ? autoGrain(range) : grain;
   const out: Range[] = [];
+  if (g === 'maaned') {
+    for (let from = range.from; from <= range.to;) {
+      const end = monthEnd(from);
+      const to = end > range.to ? range.to : end;
+      out.push({ from, to });
+      from = addDays(end, 1);
+    }
+    return out;
+  }
+  const size = g === 'dag' ? 1 : 7;
   for (let from = range.from; from <= range.to; from = addDays(from, size)) out.push({ from, to: addDays(from, size - 1) > range.to ? range.to : addDays(from, size - 1) });
   return out;
 }
 
-/** Tallet for hele perioden, og for hver dag eller uge. null i en periode uden data. */
-export function measure(m: Metric, ctx: Ctx, range: Range): { value: number | null; series: (number | null)[]; smoothed: boolean } {
-  if (m.atDay) return { value: m.atDay(ctx, range.to), series: buckets(range).map((b) => m.atDay!(ctx, b.to)), smoothed: false };
+const short = new Intl.DateTimeFormat('da-DK', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const monthShort = new Intl.DateTimeFormat('da-DK', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const at = (date: string) => new Date(`${date}T00:00:00Z`);
+export function bucketLabel(b: Range, grain: FixedGrain): string {
+  if (grain === 'dag') return short.format(at(b.from));
+  if (grain === 'maaned') return monthShort.format(at(b.from));
+  return b.from === b.to ? short.format(at(b.from)) : `${short.format(at(b.from))} – ${short.format(at(b.to))}`;
+}
+const isFull = (b: Range, grain: FixedGrain): boolean => grain === 'dag' || (grain === 'uge' ? dayCount(b) === 7 : b.from.slice(8) === '01' && b.to === monthEnd(b.from));
+
+export interface Measured { value: number | null; series: (number | null)[]; labels: string[]; partial: boolean[]; smoothed: boolean; grain: FixedGrain }
+
+/**
+ * Tallet for hele perioden og for hver dag, uge eller måned. Forholdstal (margin, ROAS, MER, gns. ordreværdi) regnes
+ * af de samlede underliggende tal i hvert interval, aldrig som gennemsnit af procenter. Faste udgifter fordeles
+ * jævnt på dagene (som i dagsrapporten), så et abonnement ikke ligger på én dag, og intervallerne summerer til periodens tal.
+ */
+export function measure(m: Metric, ctx: Ctx, range: Range, grain: Grain = 'auto'): Measured {
+  const g: FixedGrain = grain === 'auto' ? autoGrain(range) : grain;
+  const parts = buckets(range, g);
+  const labels = parts.map((b) => bucketLabel(b, g));
+  const partial = parts.map((b) => !isFull(b, g));
+  if (m.atDay) return { value: m.atDay(ctx, range.to), series: parts.map((b) => m.atDay!(ctx, b.to)), labels, partial, smoothed: false, grain: g };
   const whole = repFor(ctx, range);
-  if (!whole) return { value: null, series: [], smoothed: false };
-  const parts = buckets(range);
-  const daily = parts.length > 1 && parts[0]!.from === parts[0]!.to;
-  const smoothed = !!m.smooth && daily;
+  if (!whole) return { value: null, series: [], labels, partial, smoothed: false, grain: g };
+  const dates = buckets(range, 'dag');
+  const shares = allocate(whole.report.fixed, dates.map(() => 1));
+  const fixedIn = (r: Range): number => dates.reduce((sum, d, i) => (d.from >= r.from && d.from <= r.to ? sum + shares[i]! : sum), 0);
+  const smoothed = !!m.smooth && g === 'dag' && parts.length > 1;
   // Glidende: hver dag regnes over de seneste 7 dage (aldrig før periodens start).
   const window = (b: Range): Range => (smoothed ? { from: addDays(b.to, -6) < range.from ? range.from : addDays(b.to, -6), to: b.to } : b);
-  return { value: m.value!(whole), smoothed, series: parts.map((b) => { const r = repFor(ctx, window(b)); return r ? m.value!(r) : null; }) };
+  const series = parts.map((b) => {
+    const w = window(b);
+    const r = repFor(ctx, w);
+    return r ? m.value!({ ...r, report: { ...r.report, fixed: fixedIn(w) } }) : null;
+  });
+  return { value: m.value!(whole), series, labels, partial, smoothed, grain: g };
 }
 
 export interface Change { text: string; direction: 'up' | 'down' | 'flat'; tone: 'gain' | 'loss' | '' }

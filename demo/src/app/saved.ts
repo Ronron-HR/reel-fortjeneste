@@ -1,8 +1,13 @@
-/** Kort bekræftelse, når en ændring er gemt (kun i denne browser). Rører ikke ved sidens indhold og fanger ingen klik. */
+/**
+ * Kort bekræftelse nederst på skærmen, når en ændring er gemt (kun i denne browser). Uden knap fanger den ingen klik;
+ * med en knap (fx "Fortryd") kan den trykkes på, indtil den forsvinder.
+ */
 let box: HTMLElement | null = null;
 let timer = 0;
 
-export function confirmSaved(text = 'Gemt i denne browser'): void {
+export interface SavedAction { label: string; run: () => void }
+
+export function confirmSaved(text = 'Gemt i denne browser', action?: SavedAction): void {
   if (typeof document === 'undefined') return;
   if (!box || !box.isConnected) {
     box = document.createElement('div');
@@ -12,8 +17,17 @@ export function confirmSaved(text = 'Gemt i denne browser'): void {
     document.body.append(box);
   }
   const line = document.createElement('p');
-  line.textContent = text;
+  line.textContent = action ? `${text} · ` : text;
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'link';
+    button.textContent = action.label;
+    button.addEventListener('click', () => { action.run(); box?.replaceChildren(); box?.classList.remove('with-action'); });
+    line.append(button);
+  }
+  box.classList.toggle('with-action', !!action);
   box.replaceChildren(line);
   window.clearTimeout(timer);
-  timer = window.setTimeout(() => box?.replaceChildren(), 2200);
+  timer = window.setTimeout(() => { box?.replaceChildren(); box?.classList.remove('with-action'); }, action ? 6000 : 2200);
 }

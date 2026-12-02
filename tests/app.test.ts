@@ -1,8 +1,10 @@
 /** Periodevalget, historiske kostpriser og nøgletal: nye tests; ingen eksisterende test eller facit er ændret. */
-import { emptyDataset, mergeImport } from '@reel/engine';
+import { allocate, buildReport, computeDataset, emptyDataset, marginTenths, mergeImport } from '@reel/engine';
 import { applyCostBook, emptyBook, type CostBook } from '@reel/screens';
 import { describe, expect, it } from 'vitest';
+import { buckets, measure, METRICS } from '../demo/src/app/metrics.ts';
 import { defaultView, resolveView, type View } from '../demo/src/app/range.ts';
+import type { World } from '../demo/src/pilot/world.ts';
 import { buildDemoFile } from '../demo/data/file.ts';
 import { DEMO_RULES, withRules } from '../demo/data/rules.ts';
 
@@ -71,5 +73,48 @@ describe('historiske kostpriser omskrives aldrig tavst', () => {
     expect(unknown.every((l) => l.unitCost.ore === null)).toBe(true);
     const earlier = lines(applyCostBook(current, book({ hoodie: { now: 7200, before: 6800, since: '2026-11-01' } }, ['hoodie'])), '2026-01-01', '2026-10-31');
     expect(earlier.every((l) => l.unitCost.ore === 6800)).toBe(true);
+  });
+});
+
+describe('intervaller på diagrammer: dag, uge og måned', () => {
+  const file2 = buildDemoFile();
+  const data2 = withRules(mergeImport(emptyDataset(), file2), DEMO_RULES);
+  const computed2 = computeDataset(data2);
+  const range = { from: '2026-10-24', to: '2026-11-22' };
+  const world = {
+    covered: (r: { from: string; to: string }) => ({ report: buildReport(computed2, r, data2), data: data2, computed: computed2 }),
+    data: data2, range, today: '2026-11-22',
+  } as unknown as World;
+  const ctx = { world, metaConnected: false, plan: {} as never };
+  const by = (id: string) => METRICS.find((m) => m.id === id)!;
+
+  it('dage, uger og måneder summerer til periodens tal (beløb)', () => {
+    for (const id of ['sales', 'costs', 'profit', 'contribution', 'ads', 'orders']) {
+      const whole = measure(by(id), ctx, range, 'dag').value!;
+      for (const grain of ['dag', 'uge', 'maaned'] as const) {
+        const series = measure(by(id), ctx, range, grain).series;
+        expect(series.reduce((a: number, v) => a + (v ?? 0), 0), `${id} ${grain}`).toBe(whole);
+      }
+    }
+  });
+  it('månedens margin regnes af månedens samlede tal, ikke som gennemsnit af procenter', () => {
+    const month = measure(by('margin'), ctx, range, 'maaned');
+    expect(month.series).toHaveLength(2);
+    // Uafhængig forventning: salg og resultat for 24.-31. okt. med faste udgifter fordelt jævnt på de 30 dage.
+    const oct = { from: '2026-10-24', to: '2026-10-31' };
+    const rep = buildReport(computed2, oct, data2);
+    const total = buildReport(computed2, range, data2);
+    const share = allocate(total.fixed, Array.from({ length: 30 }, () => 1)).slice(0, 8).reduce((a, n) => a + n, 0);
+    const expected = marginTenths(rep.totals.net - rep.totals.variable - rep.adsTotal - share - rep.totals.heldOut, rep.totals.net);
+    expect(month.series[0]).toBe(expected);
+    const daily = measure(by('margin'), ctx, oct, 'dag').series.filter((v): v is number => v !== null);
+    const mean = Math.round(daily.reduce((a, v) => a + v, 0) / daily.length);
+    expect(Math.abs(mean - (expected ?? 0))).toBeGreaterThan(0);
+    expect(month.partial).toEqual([true, true]);
+  });
+  it('uger er syv dage fra periodens start, og sidste uge kan være delvis', () => {
+    const weeks = buckets(range, 'uge');
+    expect(weeks.map((w) => w.from)).toEqual(['2026-10-24', '2026-10-31', '2026-11-07', '2026-11-14', '2026-11-21']);
+    expect(weeks.at(-1)).toEqual({ from: '2026-11-21', to: '2026-11-22' });
   });
 });

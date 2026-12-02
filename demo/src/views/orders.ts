@@ -190,9 +190,10 @@ export function orders(context: Context): Child {
         h('dd', { 'data-test': name }, explained(value, label, () => explainOrderStats(name, found))));
     return h('div', {},
       h('dl', { class: 'stats', 'data-answer': true },
-        stat('Antal ordrer', found.length, 'count'),
+        stat('Antal ordrer', found.filter((o) => o.hasSale).length, 'count'),
         stat('Gns. fortjeneste pr. ordre', average === null ? '–' : marked(result(average), simulated), 'average'),
         stat('Ordrer med tab', losses, 'losses')),
+      found.some((o) => !o.hasSale) ? h('p', { class: 'muted', 'data-test': 'refund-only' }, `${plural(found.filter((o) => !o.hasSale).length, 'ordre har', 'ordrer har')} kun en refusion i perioden (salget var før). De tæller ikke som salgsordrer, men står på listen.`) : null,
       h('p', { class: 'muted' }, [shown, where].filter(Boolean).join(' · '),
         incomplete > 0 && ` · gennemsnittet tæller ${plural(incomplete, 'ufuldstændig ordre', 'ufuldstændige ordrer')} forsigtigt med`));
   }

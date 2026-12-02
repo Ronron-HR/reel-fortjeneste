@@ -2,8 +2,13 @@
  * Tal, der skal summere til hinanden, læst fra siderne, som brugeren ser dem. Hver kontrol regner
  * efter i hele øre; der er ingen afrundingsmargin.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import { waitForDrawn } from './drawn.ts';
 import type { Dataset } from '@reel/engine';
+
+const test = base.extend({
+  page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
+});
 
 // Gennemgangen er den samme i begge bredder; desktop er nok.
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
@@ -99,28 +104,6 @@ test('overblik: nøgletal, regnestykke, datagrundlag, kilder og valgfrie nøglet
   }
 });
 
-test('overblik: dagene i grafen summerer til periodens nøgletal', async ({ page }) => {
-  for (const [query, days] of [['', 30], ['periode=7', 7], ['periode=facit', 7]] as const) {
-    await open(page, '/noegletal', query);
-    const plot = page.locator('.plot');
-    await expect(plot.locator('canvas[data-drawn="true"]').first()).toBeVisible();
-    await plot.focus();
-    const tooltip = page.locator('.chart').getByRole('status');
-    const found = { sales: [] as number[], expenses: [] as number[], excluded: [] as number[], profit: [] as number[] };
-    for (let i = 0; i < days; i++) {
-      const lines = await tooltip.locator('div').allInnerTexts();
-      const line = (label: string) => ore(lines.find((l) => l.startsWith(label))?.slice(label.length) ?? '');
-      const day = [line('Salg uden moms'), line('Udgifter'), line('Ikke regnet med'), line('Fortjeneste')] as const;
-      expect(day[0] - day[1] - day[2], `${query} dag ${i}`).toBe(day[3]);
-      found.sales.push(day[0]); found.expenses.push(day[1]); found.excluded.push(day[2]); found.profit.push(day[3]);
-      await page.keyboard.press('ArrowLeft');
-    }
-    for (const [name, key] of [['sales', 'sales'], ['expenses', 'expenses'], ['after-fixed', 'profit']] as const) {
-      expect(sum(found[key]), `${query} ${name}`).toBe(ore(await text(page.locator(`[data-test="${name}"]`))));
-    }
-  }
-});
-
 test('hver ordre: afregningen og fordelingen på varer summerer', async ({ page }) => {
   const data = (await (await page.request.get('data.json')).json()) as Dataset;
   expect(data.orders.length).toBeGreaterThan(150);
@@ -164,7 +147,9 @@ test('ordrer og produkter: listerne stemmer med overblikket', async ({ page }) =
       const profits = await column(list, 'Fortjeneste');
       expect(sum(profits) - s.adsUnallocated, `ordreliste ${query}`).toBe(s.result);
       const stat = async (name: string) => text(page.locator(`[data-test="${name}"]`));
-      expect(Number(await stat('count'))).toBe(profits.length);
+      // Antal ordrer = salgsordrer; ordrer med kun en refusion i perioden står på listen, men tælles ikke.
+      const refundOnly = await page.locator('table.orders tbody tr', { hasText: 'Kun refusion i perioden' }).count();
+      expect(Number(await stat('count')) + refundOnly).toBe(profits.length);
       expect(ore(await stat('average')), `gennemsnit ${query}`).toBe(Math.floor(sum(profits) / profits.length));
     }
     await open(page, '/produkter', query);

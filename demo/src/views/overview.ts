@@ -1,44 +1,38 @@
 /** Overblik: hvor meget tjente jeg, hvor stor er profitmarginen, og går det op eller ned. */
 import { adEfficiency, feeComparison, formatKr, isEstimate, type PeriodReport, type Range } from '@reel/engine';
 import {
-  amountParts, changeSentence, channelBreakdown, channelRows, dataHealth, LEVEL_NAMES, LEVELS, perKroneText, profitBridge,
-  signedKr, SIMPLE_MAX, sourceOf, yearBefore, type AmountKey, type Breakdown, type BridgeKey, type ChannelFigure, type ChannelRow,
-  type Level,
-} from '@reel/screens';
-import { bridgeChart, figureButton, healthBox, segmented, showBreakdown } from '@reel/screens/dom';
+  amountParts, channelBreakdown, channelRows, dataHealth, perKroneText, profitBridge,
+  signedKr, sourceOf, type AmountKey, type BridgeKey, type ChannelFigure, type ChannelRow,
+  } from '@reel/screens';
+import { bridgeChart, figureButton, healthBox, showBreakdown } from '@reel/screens/dom';
 import { methodOf } from '../../data/payments.ts';
 import { breakEvenOrder, monthForecast, monthToDate, warnings } from '../analysis.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
-import { dailyChart, waterfallChart, type ChartMode } from '../charts.ts';
+import { waterfallChart } from '../charts.ts';
 import { nextTask } from '../task.ts';
 import { explainAds, explained, explainFees, explainForecast, explainLink, explainMinimum, explainQuality } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
 import { compared, compareMode } from '../compared.ts';
 import { feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall } from '../model.ts';
-import { goal, levelChoice, link, readRules, warningRules } from '../state.ts';
+import { goal, link, readRules, warningRules } from '../state.ts';
 import { comparison, overviewExport, sourcedStatement } from './details.ts';
-import { keyFigures } from './kpis.ts';
 import { checklistCard } from './checklist.ts';
+import { keyFigures } from './kpis.ts';
 import {
-  dataTable, day, dayYear, empty, folded, invalidPeriod, keepInAddress, localNote, marginValue, marked, money, orderLink, plural, rangeText,
+  dataTable, day, empty, folded, invalidPeriod, localNote, marginValue, marked, money, orderLink, plural, rangeText,
   result, simTag, tag, tone, type Context,
 } from '../ui.ts';
 
-export function overview(context: Context, startTour: () => void, redraw: () => void): Child {
+export function overview(context: Context, _startTour: () => void, _redraw: () => void): Child {
   const { period, query } = context;
-  const level = levelChoice.read();
-  const shown = period.range ? figures(context, period.range, level) : null;
+  const shown = period.range ? figures(context, period.range) : null;
   return [
     h('div', { class: 'heading' },
-      h('h1', {}, 'Overblik'),
+      h('h1', {}, 'Regnskab i detaljer'),
       h('div', { class: 'actions' },
-        h('button', { type: 'button', class: 'button', onclick: startTour }, 'Vis rundtur'),
-        shown?.customise,
-        period.key !== 'facit' && h('a', { class: 'button', href: link('/noegletal', new URLSearchParams({ periode: 'facit' })) }, 'Vis regneeksempel')),
+        period.key !== 'facit' && h('a', { class: 'button', href: '#/okonomi?fane=detaljer&periode=facit' }, 'Vis regneeksempel')),
       period.range && h('p', { class: 'muted' }, rangeText(period.range), period.key !== 'facit' && [
         h('span', { class: 'separator' }, ' · '), h('span', { class: 'compare' }, previousText(context, period.range))])),
-    period.range && viewRow(context, redraw),
-    period.range && period.key !== 'facit' && compareBar(context, period.range, redraw),
     shown ? shown.content : invalidPeriod(),
     period.key === 'facit' && h('p', { class: 'muted' }, 'Regneeksemplet er tre ordrer. ',
       h('a', { href: link('/ordre/1042', query) }, 'Prøv en anden fragtomkostning på #1042'), '.'),
@@ -53,37 +47,7 @@ function previousText(context: Context, range: Range): string {
   return compareMode(context) === 'aar' ? 'året før mangler data for hele perioden' : 'historikken rækker ikke til en forrige periode';
 }
 
-/** Periode B vist ved siden af A, og valget mellem perioden før og de samme datoer året før. */
-function compareBar(context: Context, range: Range, redraw: () => void): HTMLElement {
-  const mode = compareMode(context);
-  const other = compared(context, range);
-  const box = (kind: 'a' | 'b', name: string, text: string) => h('p', { class: `compare-box ${kind}` },
-    h('span', {}, name), h('strong', {}, text));
-  return h('div', { class: 'compare-bar om-only', 'data-test': 'compare-bar' },
-    box('a', 'Periode A', `${day(range.from)} – ${day(range.to)}`),
-    h('div', { class: 'compare-modes' }, h('span', { class: 'compare-label' }, 'Sammenlign med'),
-      segmented('Sammenlign med', [['forrige', 'Perioden før'], ['aar', 'Samme dage sidste år']] as const, mode, (key) => {
-        keepInAddress('/noegletal', context.query, { mod: key === 'aar' ? key : '' });
-        redraw();
-        document.querySelector<HTMLButtonElement>(`.compare-bar [data-value="${key}"]`)?.focus();
-      })),
-    box('b', 'Periode B', other ? `${dayYear(other.range.from)} – ${dayYear(other.range.to)}` : 'Ingen data'));
-}
-
-/** Niveauet og indgangene til de to søsterskærme. */
-function viewRow(context: Context, redraw: () => void): HTMLElement {
-  return h('div', { class: 'view-row' },
-    segmented('Visning', LEVELS.map((key) => [key, LEVEL_NAMES[key]] as const), levelChoice.read(), (key) => {
-      levelChoice.write(key);
-      redraw();
-      document.querySelector<HTMLButtonElement>(`.view-row [data-value="${key}"]`)?.focus();
-    }),
-    h('nav', { class: 'view-links', 'aria-label': 'Sammenlign og annoncer' },
-      h('a', { href: link('/sammenligning', context.query) }, 'Sammenlign', h('span', { class: 'wide-text' }, ' med sidste år')),
-      h('a', { href: link('/kanaler', context.query) }, 'Annoncer', h('span', { class: 'wide-text' }, ' og sporing'))));
-}
-
-function figures(context: Context, range: Range, level: Level): { content: Child; customise?: HTMLElement } {
+function figures(context: Context, range: Range): { content: Child } {
   const { query } = context;
   const report = context.report(range);
   if (report.orders.length === 0 && report.adsTotal === 0 && report.fixed === 0) {
@@ -93,10 +57,10 @@ function figures(context: Context, range: Range, level: Level): { content: Child
           h('a', { class: 'button', href: '#/sammenligning' }, 'Sammenlign perioder'))),
     };
   }
+  // Fire nøgletal som overskrift for regnskabet. Ikke tilpasselige: tilpasningen bor i det nye Overblik.
   const days = graphSeries(context.report, range);
-  const mode: ChartMode = query.get('graf') === 'margin' ? 'margin' : 'kr';
   const other = context.period.key === 'facit' ? null : compared(context, report);
-  const numbers = keyFigures(context, report, days, level === 'enkel' ? SIMPLE_MAX : undefined, other?.report ?? null);
+  const numbers = keyFigures(context, report, days, undefined, other?.report ?? null);
   const orderHref = orderLink(context);
   const health = healthBox(dataHealth(report, context.raw.orders, context.file.checks), {
     orderHref,
@@ -104,19 +68,10 @@ function figures(context: Context, range: Range, level: Level): { content: Child
     fold: window.matchMedia('(max-width: 640px)').matches,
     note: 'Udtrækket fra butikken, de sendte køb og samtykket er eksempeldata, indtil integrationerne findes.',
   });
-  if (level === 'enkel') {
-    return { customise: numbers.button, content: [health, numbers.element, explanationCard(context, report), attention(report, query)] };
-  }
   const content = [
     health,
     numbers.element,
-    h('div', { class: 'board' },
-      attention(report, query),
-      dailyChart({
-        days, mode, simulated: report.simulated, compare: lastYearSeries(context, range),
-        onDay: (date) => showBreakdown(profitBreakdown(context, { from: date, to: date }), orderHref),
-        onMode: (next) => keepInAddress('/noegletal', query, { graf: next === 'margin' ? next : '' }),
-      })),
+    attention(report, query),
     bridgeCard(context, report),
     channelCard(context, report),
     h('div', { class: 'start-row' }, checklistCard(() => document.querySelector<HTMLElement>('main h1')?.focus()), goalCard(context)),
@@ -135,7 +90,7 @@ function figures(context: Context, range: Range, level: Level): { content: Child
       sourcedStatement(report, query.get('kilder') === '1'),
       comparison(context, report)),
   ];
-  return { content, customise: numbers.button };
+  return { content };
 }
 
 /** Profit Bridge mod perioden før. Udelades, når der ikke er en forrige periode at regne fra. */
@@ -169,33 +124,6 @@ function bridgeCard(context: Context, report: PeriodReport): Child {
 }
 
 /** Samme dage året før til den stiplede linje. Udelades, når året før ikke dækker hele perioden. */
-function lastYearSeries(context: Context, range: Range): { label: string; values: () => number[] } | undefined {
-  const before = { from: yearBefore(range.from), to: yearBefore(range.to) };
-  const { current, lastYear } = context.file.covered;
-  if (![current, lastYear].some((c) => before.from >= c.from && before.to <= c.to)) return undefined;
-  // Regnes først, når grafen tegnes, så nøgletallene ikke venter på det.
-  let values: number[] | null = null;
-  return {
-    label: `Samme dage ${before.to.slice(0, 4)}`,
-    values: () => (values ??= graphSeries((r) => context.covered(r)!.report, before).map((d) => d.profit)),
-  };
-}
-
-/** Regnestykket bag fortjenesten i en periode, ned til ordrerne. */
-function profitBreakdown(context: Context, range: Range): Breakdown {
-  const report = context.report(range);
-  const k = kpis(report);
-  const line = (label: string, ore: number, total = false) => ({ label, ore, value: formatKr(ore), total });
-  return {
-    title: `Fortjeneste ${rangeText(range)}`,
-    meaning: 'Salg uden moms minus alle udgifter og minus salg uden kendt omkostning.',
-    rows: [line('Salg uden moms', k.sales), line('Udgifter i alt', 0 - k.expenses),
-      ...(k.excluded ? [line('Salg, der ikke er regnet med', 0 - k.excluded)] : []), line('Reel fortjeneste', k.profit, true)],
-    parts: [amountParts('profit', sourceOf(report, context.data))],
-    link: { href: link('/ordrer', context.query), text: 'Se ordrerne' },
-  };
-}
-
 /** Vandfaldets tal som knapper: hver søjle kan efterregnes ned til ordrerne. */
 function stepFigures(context: Context, report: PeriodReport): HTMLElement {
   const keys: Record<string, AmountKey> = {
@@ -234,23 +162,6 @@ function channelCard(context: Context, report: PeriodReport): Child {
 }
 
 /** Det enkle niveaus ene forklaring: hvad flyttede fortjenesten siden perioden før? */
-function explanationCard(context: Context, report: PeriodReport): HTMLElement {
-  const found = compared(context, report);
-  const [previous, before] = [found?.range ?? null, found?.report ?? null];
-  return h('section', { class: 'card explanation', 'data-test': 'simple-explanation' },
-    h('h2', {}, 'Hvad skete der?'),
-    before
-      ? [h('p', { class: 'lead-text' }, changeSentence(report, before, `perioden ${rangeText(previous!)}`)),
-        h('ul', { class: 'bridge' }, profitBridge(report, before).map((step) => h('li', {}, h('span', {}, step.label),
-          h('span', { class: `amount ${step.effect > 0 ? 'gain' : 'loss'}` }, signedKr(step.effect))))),
-        h('p', {}, h('button', {
-          type: 'button', class: 'link',
-          onclick: () => showBreakdown(profitBreakdown(context, report), orderLink(context)),
-        }, 'Se regnestykket ned til ordrerne'))]
-      : h('p', {}, 'Data dækker ikke både perioden og en forrige periode, så der er intet at sammenligne med.'));
-}
-
-/** Momsen står kun her, ikke i vandfaldet. Refusioner nævnes kun, når der er nogen. */
 function vatNote(report: PeriodReport): HTMLElement {
   const { paidGross, vat } = report.totals;
   // Refusioner af periodens egne salg er "heraf"; refusioner af ældre salg er ikke en del af betalingen.

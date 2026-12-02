@@ -367,3 +367,5 @@ button.aw-open:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .kc-edit { gap: 0 14px; }
   .toast.saved { bottom: 84px; }
 }
+
+.toast.saved.with-action { pointer-events: auto; }

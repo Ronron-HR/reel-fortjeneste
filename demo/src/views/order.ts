@@ -24,8 +24,8 @@ import {
 export function orderDetail(number: string, context: Context, current: () => Context, refreshBanner: () => void): Child {
   const found = context.computed.orders.find((o) => String(o.order.number) === number);
   if (!found) {
-    return empty('Ordren findes ikke', `Der er ingen ordre med nummer ${number} i demobutikken.`,
-      h('a', { class: 'button primary', href: link('/ordrer', context.query) }, 'Se alle ordrer'));
+    return [h('h1', {}, 'Ordren findes ikke'), empty(`Ordre ${number} er ikke i butikken`, 'Der er ingen ordre med det nummer i demobutikken.',
+      h('a', { class: 'button primary', href: link('/ordrer', context.query) }, 'Se alle ordrer'))];
   }
   const { order } = found;
   const original = context.source.orders.find((o) => o.id === order.id)!;

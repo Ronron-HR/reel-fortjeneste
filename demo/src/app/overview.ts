@@ -7,15 +7,17 @@
 import { leads, profitBridge, refundStatus, signedKr, trust, verdict } from '@reel/screens';
 import { showBreakdown } from '@reel/screens/dom';
 import { h, type Child } from '../dom.ts';
-import { day, type Context } from '../ui.ts';
+import { type Context } from '../ui.ts';
+import { segmented } from '@reel/screens/dom';
 import { both, currentOrder } from '../views/comparisonPage.ts';
 import { planFor } from '../pilot/cash.ts';
 import { impactLine } from '../pilot/costsPage.ts';
 import { leadList, resolve, short, trustLine, why } from '../pilot/shared.ts';
 import { pilot } from '../pilot/state.ts';
 import { lineChart, sparkline } from './charts.ts';
-import { changeOf, format, measure, METRICS, metric, type Ctx, type Metric } from './metrics.ts';
+import { autoGrain, changeOf, format, roundAmounts, GRAIN_NAMES, grainsFor, measure, METRICS, metric, type Ctx, type FixedGrain, type Metric } from './metrics.ts';
 import { compareBar } from './viewBar.ts';
+import { confirmSaved } from './saved.ts';
 import { layout, resetLayout, setLayout } from './view.ts';
 
 /** Skærmens egen tilstand: redigering og hvilke kort der er åbne. Overlever, når siden tegnes igen. */
@@ -45,8 +47,18 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     grip.setPointerCapture(event.pointerId);
     source.classList.add('dragging');
     const under = (e: PointerEvent) => document.elementsFromPoint(e.clientX, e.clientY).find((n): n is HTMLElement => n instanceof HTMLElement && n.matches('li.kc[data-metric]') && n !== source);
-    const mark = (e: PointerEvent) => { document.querySelectorAll('.kc.drop').forEach((n) => n.classList.remove('drop')); under(e)?.classList.add('drop'); };
-    const stop = () => { grip.removeEventListener('pointermove', mark); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', stop); source.classList.remove('dragging'); document.querySelectorAll('.kc.drop').forEach((n) => n.classList.remove('drop')); };
+    // Nær skærmens kant ruller siden af sig selv, så kortet kan trækkes længere end det, der er synligt.
+    let pointerY = -1;
+    let scrolling = 0;
+    const roll = () => {
+      const edge = Math.min(80, window.innerHeight / 4);
+      const speed = pointerY < 0 ? 0 : pointerY < edge ? -(edge - pointerY) / 4 : pointerY > window.innerHeight - edge ? (pointerY - (window.innerHeight - edge)) / 4 : 0;
+      if (speed) window.scrollBy(0, speed);
+      scrolling = requestAnimationFrame(roll);
+    };
+    scrolling = requestAnimationFrame(roll);
+    const mark = (e: PointerEvent) => { pointerY = e.clientY; document.querySelectorAll('.kc.drop').forEach((n) => n.classList.remove('drop')); under(e)?.classList.add('drop'); };
+    const stop = () => { cancelAnimationFrame(scrolling); grip.removeEventListener('pointermove', mark); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', stop); source.classList.remove('dragging'); document.querySelectorAll('.kc.drop').forEach((n) => n.classList.remove('drop')); };
     const up = (e: PointerEvent) => {
       const to = under(e)?.dataset['metric'];
       stop();
@@ -59,18 +71,27 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     grip.addEventListener('pointercancel', stop);
   };
 
+  /** Tastatur: pil op/ned på håndtaget flytter kortet, og fokus bliver på håndtaget. */
+  const keyMove = (id: string, event: KeyboardEvent) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    setLayout((d) => { const i = d.ids.indexOf(id); const j = i + (event.key === 'ArrowDown' ? 1 : -1); if (j >= 0 && j < d.ids.length) [d.ids[i], d.ids[j]] = [d.ids[j]!, d.ids[i]!]; });
+    redraw();
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`li[data-metric="${id}"] .kc-grip`)?.focus());
+  };
+
   const card = (m: Metric, index: number, total: number): HTMLElement => {
     const off = m.unavailable?.(ctx) ?? null;
     const pinned = lay.pinned.includes(m.id);
     const wide = lay.wide.includes(m.id);
     const li = h('li', { class: `kc${wide ? ' wide' : ''}${off ? ' off' : ''}${pinned ? ' pinned' : ''}`, 'data-metric': m.id });
     const controls = editing ? h('div', { class: 'kc-edit' },
-      h('button', { type: 'button', class: 'kc-grip', 'aria-label': `Træk ${m.name} for at flytte`, title: 'Træk for at flytte', 'data-test': 'kpi-grip', onpointerdown: (event: Event) => startDrag(m.id, event as PointerEvent) }, '⠿ Træk'),
+      h('button', { type: 'button', class: 'kc-grip', 'aria-label': `Træk ${m.name} for at flytte`, title: 'Træk for at flytte', 'data-test': 'kpi-grip', onpointerdown: (event: Event) => startDrag(m.id, event as PointerEvent), onkeydown: (event: Event) => keyMove(m.id, event as KeyboardEvent) }, '⠿ Træk'),
       h('button', { type: 'button', class: 'link', disabled: index === 0, 'aria-label': `Flyt ${m.name} op`, onclick: () => { setLayout((d) => { const i = d.ids.indexOf(m.id); [d.ids[i - 1], d.ids[i]] = [d.ids[i]!, d.ids[i - 1]!]; }); redraw(); } }, 'Op'),
       h('button', { type: 'button', class: 'link', disabled: index === total - 1, 'aria-label': `Flyt ${m.name} ned`, onclick: () => { setLayout((d) => { const i = d.ids.indexOf(m.id); [d.ids[i + 1], d.ids[i]] = [d.ids[i]!, d.ids[i + 1]!]; }); redraw(); } }, 'Ned'),
       h('button', { type: 'button', class: 'link', 'aria-pressed': String(pinned), 'aria-label': `${pinned ? 'Frigør' : 'Fastgør'} ${m.name}`, onclick: () => { setLayout((d) => { d.pinned = pinned ? d.pinned.filter((x) => x !== m.id) : [...d.pinned, m.id]; }); redraw(); } }, pinned ? 'Frigør' : 'Fastgør'),
       h('button', { type: 'button', class: 'link', 'aria-pressed': String(wide), 'aria-label': `${wide ? 'Gør smallere' : 'Gør bredere'}: ${m.name}`, onclick: () => { setLayout((d) => { d.wide = wide ? d.wide.filter((x) => x !== m.id) : [...d.wide, m.id]; }); redraw(); } }, wide ? 'Smal' : 'Bred'),
-      h('button', { type: 'button', class: 'link', 'aria-label': `Fjern ${m.name}`, onclick: () => { setLayout((d) => { d.ids = d.ids.filter((x) => x !== m.id); d.pinned = d.pinned.filter((x) => x !== m.id); d.wide = d.wide.filter((x) => x !== m.id); }); redraw(); } }, 'Fjern')) : null;
+      h('button', { type: 'button', class: 'link', 'aria-label': `Fjern ${m.name}`, onclick: () => { const before = structuredClone(lay); setLayout((d) => { d.ids = d.ids.filter((x) => x !== m.id); d.pinned = d.pinned.filter((x) => x !== m.id); d.wide = d.wide.filter((x) => x !== m.id); }); redraw(); confirmSaved(`${m.name} er fjernet`, { label: 'Fortryd', run: () => { setLayout((d) => { Object.assign(d, before); }); redraw(); } }); } }, 'Fjern')) : null;
     if (off) return h('li', { class: li.className, 'data-metric': m.id, 'data-state': 'unavailable' }, h('div', { class: 'kc-main' }, h('span', { class: 'kc-name' }, m.name), h('strong', { class: 'kc-value' }, 'Ikke tilgængelig'), h('span', { class: 'kc-note' }, off)), controls);
     const now = a ? measure(m, ctx, a) : null;
     const before = b ? measure(m, ctx, b) : null;
@@ -92,7 +113,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
         more.hidden = !next;
       },
     }, h('span', { class: 'kc-name' }, m.name),
-    h('strong', { class: 'kc-value' }, now ? format(m, now.value) : '–'),
+    h('strong', { class: 'kc-value', 'data-precise': now ? format(m, now.value, true) : '', title: now && m.unit === 'kr' ? `Præcist: ${format(m, now.value, true)}` : undefined }, now ? format(m, now.value) : '–'),
     h('span', { class: `kc-delta ${change?.tone ?? ''}`, 'data-direction': change?.direction ?? 'none' }, change ? [arrow(change.direction), ' ', change.text, ' '] : null, h('span', { class: 'kc-vs' }, compareText)),
     now && now.series.length > 1 ? sparkline(now.series, `${m.name}, forløb i perioden${now.smoothed ? ' (7 dages glidende)' : ''}`) : null);
     li.append(main, more, ...(controls ? [controls] : []));
@@ -108,21 +129,22 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       const why = m.unavailable?.(ctx) ?? null;
       return h('li', {}, h('button', { type: 'button', class: 'button', disabled: !!why, onclick: () => { setLayout((d) => { d.ids.push(m.id); }); redraw(); } }, `Tilføj ${m.name}`), why ? h('small', { class: 'muted' }, ` Utilgængelig: ${why}`) : null);
     })) : h('p', { class: 'muted' }, 'Alle nøgletal er på overblikket.'),
-    h('p', { class: 'kc-hint muted' }, 'Træk i håndtaget "Træk" for at flytte et kort, eller brug Op og Ned. Fastgør lader et kort blive øverst. Dit valg gemmes kun i denne browser.'),
+    h('p', { class: 'kc-hint muted' }, 'Træk i håndtaget "Træk" for at flytte et kort, eller brug pil op/ned på håndtaget eller knapperne Op og Ned. Fastgør lader et kort blive øverst. Dit valg gemmes kun i denne browser.'),
     h('p', {}, h('button', { type: 'button', class: 'button', onclick: () => { resetLayout(); redraw(); } }, 'Nulstil til standard'))) : null;
 
   // Hovedgrafen: ét nøgletal over perioden, med sammenligningen som stiplet linje.
   const chosen = metric(lay.chart ?? 'profit') ?? metric('profit')!;
   const pickable = METRICS.filter((m) => ids.includes(m.id) && !m.unavailable?.(ctx));
-  const nowM = a ? measure(chosen, ctx, a) : null;
-  const beforeM = b ? measure(chosen, ctx, b) : null;
-  const labelsOf = (range: NonNullable<typeof a>) => measure(chosen, ctx, range).series.map((_, i) => day(addDay(range.from, i * (days(range) <= 31 ? 1 : 7))));
+  const allowed = a ? grainsFor(a) : [];
+  const grain: FixedGrain = a ? (lay.grain && allowed.includes(lay.grain) ? lay.grain : autoGrain(a)) : 'dag';
+  const nowM = a ? measure(chosen, ctx, a, grain) : null;
+  const beforeM = b ? measure(chosen, ctx, b, grain) : null;
   const chart = nowM && a && nowM.series.length > 1
     ? lineChart({
       question: `Hvordan udvikler ${chosen.name.toLowerCase()} sig i perioden?`,
-      label: `${chosen.name} pr. ${days(a) <= 31 ? 'dag' : 'uge'}`,
-      series: [{ name: r.names[0] || 'Perioden', values: nowM.series, labels: labelsOf(a) },
-        ...(b && beforeM && beforeM.series.length > 1 ? [{ name: r.names[1] || 'Sammenligning', values: beforeM.series, labels: labelsOf(b), dashed: true }] : [])],
+      label: `${chosen.name} pr. ${grain === 'dag' ? 'dag' : grain === 'uge' ? 'uge' : 'måned'}`,
+      series: [{ name: r.names[0] || 'Perioden', values: nowM.series, labels: nowM.labels },
+        ...(b && beforeM && beforeM.series.length > 1 ? [{ name: r.names[1] || 'Sammenligning', values: beforeM.series, labels: beforeM.labels, dashed: true }] : [])],
       format: (n) => format(chosen, n), axis: chosen.unit === 'kr' ? undefined : (n) => format(chosen, n),
     })
     : h('p', { class: 'state' }, a && days(a) <= 1 ? 'En enkelt dag har ingen kurve. Vælg en længere periode for at se udviklingen.' : 'Der er ingen data i perioden.');
@@ -141,7 +163,8 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     h('header', { class: 'pd-head' }, h('h1', {}, 'Overblik'),
       h('p', { class: 'muted' }, `Fjordlin · Demobutik · fiktive tal til og med ${short({ from: context.file.today, to: context.file.today })}. `, tour ? h('button', { type: 'button', class: 'link', onclick: tour }, 'Vis rundtur') : null)),
     compareBar(context, r, redraw),
-    ready ? h('p', { class: 'pd-verdict', 'data-answer': true }, trust(ready.a!.found!.report).level === 'preliminary' ? 'Foreløbigt: ' : '', verdict(ready.a!.found!.report, ready.b!.found!.report, r.names[1])) : null,
+    !ready && a && measure(metric('profit')!, ctx, a).value !== null ? h('p', { class: 'pd-verdict', 'data-answer': true }, `Resultat før skat ${short(a)}: ${format(metric('profit')!, measure(metric('profit')!, ctx, a).value)}. ${b ? 'Sammenligningen kan ikke vises.' : 'Ingen sammenligning valgt.'}`) : null,
+    ready ? h('p', { class: 'pd-verdict', 'data-answer': true }, trust(ready.a!.found!.report).level === 'preliminary' ? 'Foreløbigt: ' : '', roundAmounts(verdict(ready.a!.found!.report, ready.b!.found!.report, r.names[1]))) : null,
     h('section', { class: 'pd-q', 'aria-labelledby': 'k1', 'data-test': 'q-earn' },
       h('div', { class: 'kc-head' }, h('h2', { id: 'k1' }, 'Nøgletal'),
         h('button', { type: 'button', class: 'button', 'aria-pressed': String(editing), 'data-test': 'kpi-edit', onclick: () => { editing = !editing; redraw(); } }, editing ? 'Færdig' : 'Tilpas')),
@@ -150,7 +173,8 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       ready ? trustLine(ready.a!.found!.report) : null,
       h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/likviditet?fane=planlaeg' }, 'Hvad har jeg råd til? →'), ' ', h('a', { class: 'more-link', href: '#/likviditet' }, 'Likviditet →'))),
     h('section', { class: 'pd-q', 'aria-labelledby': 'k2', 'data-test': 'q-trend' },
-      h('div', { class: 'kc-head' }, h('h2', { id: 'k2' }, 'Udvikling'), picker), chart,
+      h('div', { class: 'kc-head' }, h('h2', { id: 'k2' }, 'Udvikling'), h('div', { class: 'kc-pickers' }, picker, allowed.length > 1 ? segmented('Interval', allowed.map((g) => [g, GRAIN_NAMES[g]] as const), grain, (next) => { setLayout((d) => { d.grain = next; }); redraw(); }) : null)), chart,
+      nowM?.partial.some(Boolean) ? h('p', { class: 'muted ac-hint', 'data-test': 'partial-note' }, 'Første eller sidste punkt dækker kun en del af intervallet.') : null,
       nowM?.smoothed ? h('p', { class: 'muted ac-hint', 'data-test': 'smoothed-note' }, 'Kurven er et 7 dages glidende tal, fordi enkelte dage har for lidt salg til et rimeligt forhold. Tallet på kortet er for hele perioden.') : null),
     h('section', { class: 'pd-q', 'aria-labelledby': 'k3', 'data-test': 'q-why' },
       h('h2', { id: 'k3' }, 'Hvad ændrede sig?'),
@@ -164,4 +188,3 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
 }
 
 const days = (r: { from: string; to: string }) => Math.round((Date.parse(r.to) - Date.parse(r.from)) / 86_400_000) + 1;
-const addDay = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);

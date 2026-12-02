@@ -180,8 +180,8 @@ export function productDetail(id: string, context: Context): Child {
   const { period, query } = context;
   const known = context.data.orders.flatMap((o) => o.lines).find((l) => l.productId === id);
   if (!known) {
-    return empty('Produktet findes ikke', 'Vælg et produkt fra listen.',
-      h('a', { class: 'button primary', href: link('/produkter', query) }, 'Se alle produkter'));
+    return [h('h1', {}, 'Produktet findes ikke'), empty('Vælg et produkt fra listen', 'Det produkt, du søgte, findes ikke i butikken.',
+      h('a', { class: 'button primary', href: link('/produkter', query) }, 'Se alle produkter'))];
   }
   const report = period.range && context.report(period.range);
   const row = report ? report.products.find((p) => p.productId === id) : undefined;

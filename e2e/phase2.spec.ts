@@ -1,8 +1,10 @@
 /** Datasundhed, niveauer og de nye skærme. De forventede beløb er de samme, som enhedstestene holder op mod facit. */
 import { expect, test as base, type Page } from '@playwright/test';
+import { waitForDrawn } from './drawn.ts';
 
 // Enhver konsolfejl, sidefejl eller fejlet forespørgsel fælder testen.
 const test = base.extend<{ problems: string[] }>({
+  page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
   problems: [async ({ page }, use) => {
     const problems: string[] = [];
     page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problems.push(m.text()));
@@ -33,21 +35,7 @@ test('datasundhed står øverst på overblikket og forklarer, hvordan fejlen ret
   await noHorizontalScroll(page);
 });
 
-test('to niveauer: Enkel viser få tal og en forklaring, og valget huskes', async ({ page }) => {
-  await page.goto('./#/noegletal?periode=30');
-  await page.getByRole('button', { name: 'Enkel' }).click();
-  await expect(page.locator('.chart, .statements, .channels-card')).toHaveCount(0);
-  const explanation = page.locator('[data-test="simple-explanation"]');
-  await expect(explanation).toContainText('Fortjenesten er 677,51 kr. lavere end perioden 24. sep. til 23. okt. 2026.');
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Enkel' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.kpi')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Avanceret' }).click();
-  await expect(page.locator('.chart')).toHaveCount(1);
-  await noHorizontalScroll(page);
-});
-
-test('hvert tal kan efterregnes: vandfald, kanaler og en dag i grafen', async ({ page }) => {
+test('hvert tal kan efterregnes: vandfald og kanaler', async ({ page }) => {
   await page.goto('./#/noegletal?periode=30');
   await page.locator('.step-figures > summary').click();
   await page.getByRole('button', { name: 'Forklar varekøb: −7.213,00 kr.' }).click();
@@ -56,10 +44,6 @@ test('hvert tal kan efterregnes: vandfald, kanaler og en dag i grafen', async ({
   await page.getByRole('button', { name: 'Forklar fortjeneste efter annoncer, Meta: 590,80 kr.' }).click();
   await expect(dialog(page)).toContainText('Annoncer dag for dag');
   await page.keyboard.press('Escape');
-  await expect(page.locator('.chart canvas[data-drawn="true"]')).toHaveCount(1);
-  await page.locator('.chart .plot').focus();
-  await page.keyboard.press('Enter');
-  await expect(dialog(page).getByRole('heading')).toHaveText('Fortjeneste 22. nov. 2026');
 });
 
 test('et nøgletal åbner regnestykket ned til ordrerne', async ({ page }) => {

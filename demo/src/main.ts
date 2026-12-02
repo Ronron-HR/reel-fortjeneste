@@ -22,7 +22,6 @@ import { markSimulated, withCostScenario } from './scenario.ts';
 import { clearScenarios, periodFrom, readRules, readScenario, saveRules, tick } from './state.ts';
 import { openSearch } from './search.ts';
 import { endTour, startTour } from './tour.ts';
-import { loadDrag } from './views/kpis.ts';
 import { tourSteps } from './tourSteps.ts';
 import { empty, periodPicker, type Context } from './ui.ts';
 import { ads } from './views/ads.ts';
@@ -147,7 +146,7 @@ function draw() {
   // Gamle adresser flytter til deres nye sted; et bart "Alle nøgletal" er det nye Overblik.
   const MOVED: Record<string, string> = { sammenlign: '/okonomi?fane=resultat', udvikling: '/okonomi?fane=udvikling', rapporter: '/okonomi?fane=rapporter', planlaeg: '/likviditet?fane=planlaeg' };
   if (location.hash !== '' && !id) {
-    const to = MOVED[section] ?? (section === 'noegletal' && [...query.keys()].length === 0 ? '/' : null);
+    const to = MOVED[section] ?? (section === 'noegletal' ? (query.size === 0 ? '/' : '/okonomi?fane=detaljer') : null);
     if (to) {
       const [target, extra = ''] = to.split('?');
       const merged = new URLSearchParams(extra);
@@ -163,7 +162,8 @@ function draw() {
   const landing = location.hash === '';
   document.body.classList.toggle('on-start', landing);
   // "Alle nøgletal" er det gamle, tætte overblik og har sin egen opbygning (klassen "om").
-  const om = !landing && section === 'noegletal';
+  const detailsTab = section === 'okonomi' && query.get('fane') === 'detaljer';
+  const om = !landing && (section === 'noegletal' || detailsTab);
   document.documentElement.classList.toggle('om', om);
   const TITLES: Record<string, string> = {
     '': 'Overblik', noegletal: 'Alle nøgletal', kampagne: 'Kampagne', sammenlign: 'Sammenlign', udvikling: 'Udvikling', meta: 'Annoncer',
@@ -175,8 +175,8 @@ function draw() {
   if (section === 'indstillinger' && query.get('sektion') === 'regler') tick({ rules: true });
   drawMenus(sectionOf(section), query, find);
   // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
-  const timeless = ['', 'forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne', 'sammenlign', 'udvikling', 'meta', 'likviditet', 'planlaeg', 'okonomi', 'omkostninger', 'start'].includes(section);
-  const globalPeriod = GLOBAL_PERIOD_PAGES.includes(section) && !id && !query.get('periode');
+  const timeless = ['', 'forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne', 'sammenlign', 'udvikling', 'meta', 'likviditet', 'planlaeg', 'okonomi', 'omkostninger', 'start'].includes(section) && !detailsTab;
+  const globalPeriod = ((GLOBAL_PERIOD_PAGES.includes(section) && !id) || detailsTab) && !query.get('periode');
   periodSlot.replaceChildren(...(landing || timeless || globalPeriod ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/';
@@ -223,6 +223,8 @@ function draw() {
     content, resolved && section === 'produkter' ? productBars(context) : null));
   drawBanner();
   countUp(view);
+  // Siden er tegnet: bruges af browsertests til at vente på det rigtige tidspunkt.
+  document.body.dataset['drawn'] = location.hash.slice(1);
   // Direkte links til et afsnit, fx #/indstillinger?sektion=maal.
   const target = query.get('sektion');
   if (target) requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));
@@ -273,8 +275,6 @@ async function load() {
   try {
     const response = await fetch(`${import.meta.env.BASE_URL}data.json`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    // Trækbiblioteket hentes, mens siden bygges, så det ikke tager båndbredde fra data.
-    void loadDrag();
     const loaded = (await response.json()) as DemoFile;
     // Browseren får et øjeblik, før siden bygges.
     await nextTask();

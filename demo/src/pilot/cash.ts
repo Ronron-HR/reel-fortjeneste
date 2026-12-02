@@ -9,6 +9,7 @@ import { segmented as segmentedDom } from '@reel/screens/dom';
 import { CASH } from '../../data/pilot.ts';
 import { methodOf } from '../../data/payments.ts';
 import { h, type Child } from '../dom.ts';
+import { wholeKr } from '../app/metrics.ts';
 import { dayYear, tag, type Context } from '../ui.ts';
 import { balanceChart } from './charts.ts';
 import { pilot, update } from './state.ts';
@@ -52,7 +53,7 @@ export function cashPage(context: Context, redraw: () => void): Child {
       h('p', { class: 'muted' }, tag('Koncept', 'tag-concept'), ' Opdigtede tal. En butik kan tjene penge og alligevel mangle dem på kontoen, fordi de er bundet i varer, ikke udbetalt endnu eller skal til momsen.')),
     h('section', { class: 'pd-q', 'data-test': 'cash-now' },
       h('h2', {}, 'Hvad står på kontoen?'),
-      h('p', { class: 'pd-verdict', 'data-answer': true }, `${formatKr(plan.balance)} ${own.own === null ? 'ifølge demoens bevægelser' : 'ifølge dig'}`),
+      h('p', { class: 'pd-verdict', 'data-answer': true }, `${wholeKr(plan.balance)} ${own.own === null ? 'ifølge demoens bevægelser' : 'ifølge dig'}`),
       h('p', { class: 'muted' }, own.own === null
         ? `Regnet fra en startsaldo ${dayYear(CASH.opening.date)} (opdigtet) og hver udbetaling og betaling siden. Salg og fortjeneste er ikke brugt som saldo.`
         : plan.unexplained === 0 ? 'Din saldo stemmer med demoens bevægelser.'
@@ -63,14 +64,14 @@ export function cashPage(context: Context, redraw: () => void): Child {
     h('section', { class: 'pd-q', 'data-test': 'cash-flows' },
       h('div', { class: 'pc-two' },
         h('div', {}, h('h2', {}, 'På vej ind'),
-          h('p', { class: 'pd-big' }, formatKr(pendingSum)),
+          h('p', { class: 'pd-big' }, wholeKr(pendingSum)),
           h('p', { class: 'muted' }, `Betalt af kunder, men ikke udbetalt endnu (${plan.pending.length} udbetalinger; kort, MobilePay og Klarna har hver sin ventetid). Ikke noget, du kan bruge i dag.`)),
         h('div', {}, h('h2', {}, 'Skal ud de næste to uger'),
-          h('p', { class: 'pd-big loss' }, formatKr(-sumSoon)),
+          h('p', { class: 'pd-big loss' }, wholeKr(-sumSoon)),
           h('p', { class: 'muted' }, `${soon.length} betalinger, bl.a. annoncer, fragt og varekøb.`)))),
     h('section', { class: 'pd-q', 'data-test': 'cash-forecast' },
       h('h2', {}, 'De næste 15 uger'),
-      h('p', { class: 'pd-verdict' }, `Laveste forventede saldo: ${formatKr(plan.lowest.ore)} den ${dayYear(plan.lowest.date)}.`),
+      h('p', { class: 'pd-verdict' }, `Laveste forventede saldo: ${wholeKr(plan.lowest.ore)} den ${dayYear(plan.lowest.date)}.`),
       h('p', { class: 'muted' }, 'En forventning, ikke en garanti. Den bygger på kendte udbetalinger, de seneste fire ugers gennemsnit, aftalte betalinger og et skøn for moms.'),
       balanceChart({ history: plan.history, ahead: plan.ahead, lowest: plan.lowest, marks, label: 'Banksaldo hidtil og forventet' }),
       h('div', { class: 'pc-controls' },

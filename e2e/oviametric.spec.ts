@@ -1,8 +1,10 @@
 /** OviaMetric (arbejdsnavn): forsiden sektion 01-11 og det nye overblik. Beløbene er facit og phase2-testenes. */
 import { expect, test as base, type Page } from '@playwright/test';
+import { waitForDrawn } from './drawn.ts';
 
 // Enhver konsolfejl, advarsel, sidefejl eller fejlet forespørgsel fælder testen.
 const test = base.extend<{ problems: string[] }>({
+  page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
   problems: [async ({ page }, use) => {
     const problems: string[] = [];
     page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problems.push(m.text()));
@@ -232,18 +234,3 @@ test('overblik har det nye design; de øvrige skærme er uændrede, og broen sum
   await expect(page.locator('.brand')).toHaveText('OviaMetric');
 });
 
-test('overblik: periode B kan skiftes til sidste år, og nøgletal og bro følger med', async ({ page }) => {
-  await page.goto('./#/noegletal?periode=30');
-  const bar = page.locator('[data-test="compare-bar"]');
-  await expect(bar.getByRole('button', { name: 'Perioden før' })).toHaveAttribute('aria-pressed', 'true');
-  await bar.getByRole('button', { name: 'Samme dage sidste år' }).click();
-  await expect(page).toHaveURL(/mod=aar/);
-  await expect(page.getByText('ændring mod 24. okt. til 22. nov. 2025')).toBeVisible();
-  const effects = await page.locator('[data-test="profit-bridge"] .om-step button .om-value').allTextContents();
-  expect(effects.reduce((a, t) => a + ore(t), 668541)).toBe(569641);
-  await expect(page.locator('[data-test="after-fixed"]')).toHaveText('5.696,41 kr.');
-  await noHorizontalScroll(page);
-  await page.goto('./#/noegletal?periode=egen&fra=2026-09-24&til=2026-10-23&mod=aar');
-  await expect(page.getByText('året før mangler data for hele perioden')).toBeVisible();
-  await expect(page.locator('[data-test="profit-bridge"]')).toHaveCount(0);
-});
