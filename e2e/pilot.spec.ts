@@ -513,3 +513,69 @@ test.describe('7. appen: ét overblik med nøgletalskort og én periode overalt'
     await expect(page.locator('[data-test="afford-assumptions"]')).toBeAttached();
   });
 });
+
+test.describe('8. én periode overalt og ét overblik', () => {
+  test('gamle adresser flytter til deres nye sted, og "Alle nøgletal" er ikke et menupunkt', async ({ page }) => {
+    await page.goto('./#/noegletal');
+    await expect(page).toHaveURL(/#\/$/);
+    await expect(page.getByRole('heading', { name: 'Nøgletal' })).toBeVisible();
+    for (const [from, to] of [['sammenlign', /okonomi\?fane=resultat/], ['udvikling', /okonomi\?fane=udvikling/], ['rapporter', /okonomi\?fane=rapporter/], ['planlaeg', /likviditet\?fane=planlaeg/]] as const) {
+      await page.goto(`./#/${from}`);
+      await expect(page).toHaveURL(to);
+      await expect(page.locator('main h1').first()).toBeVisible();
+    }
+    await expect(page.getByRole('link', { name: 'Alle nøgletal', exact: true })).toHaveCount(0);
+  });
+
+  test('samme periode på Overblik, Ordrer, Produkter og Tab-analyse, og samme antal ordrer', async ({ page }) => {
+    await page.goto('./#/');
+    const bar = page.locator('[data-test="compare-bar"]');
+    await bar.locator('select[name="periode"]').selectOption('7');
+    await expect(bar.locator('.pc-dates')).toContainText('16.–22. nov. 2026');
+    const orders = Number((await page.locator('li[data-metric="orders"] .kc-value').innerText()).replace(/\D/g, ''));
+    expect(orders).toBeGreaterThan(0);
+    for (const route of ['ordrer', 'produkter', 'tab']) {
+      await page.goto(`./#/${route}`);
+      await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('16.–22. nov. 2026');
+      await expect(page.locator('#period summary')).toHaveCount(0);
+    }
+    await page.goto('./#/ordrer');
+    await expect(page.locator('[data-test="count"]')).toHaveText(/[0-9]/);
+    const listed = [0, await page.locator('[data-test="count"]').innerText()];
+    // Ordrer-siden tæller også ordrer, der kun har en refundering i perioden; Overblik tæller ordrer med salg.
+    const count = Number(listed![1]!.replace(/\./g, ''));
+    expect(count).toBeGreaterThanOrEqual(orders);
+    expect(count - orders).toBeLessThanOrEqual(2);
+    // En periode, siderne ikke har ordrer til, siges højt i stedet for at vise noget andet tavst.
+    await page.goto('./#/');
+    await bar.locator('select[name="periode"]').selectOption('sidste-aar');
+    await page.goto('./#/ordrer');
+    await expect(page.locator('[data-test="period-note"]')).toContainText('kan ikke vises her');
+  });
+
+  test('Overblik viser facittets tal for facitperioden (uafhængig kilde: 199,00 kr. i dækningsbidrag)', async ({ page }) => {
+    await page.goto('./#/');
+    const bar = page.locator('[data-test="compare-bar"]');
+    await bar.locator('select[name="periode"]').selectOption('egen');
+    await page.locator('input[name="egen-fra"]').fill('2026-11-02');
+    await page.locator('input[name="egen-fra"]').blur();
+    await page.locator('input[name="egen-til"]').fill('2026-11-08');
+    await page.locator('input[name="egen-til"]').blur();
+    await bar.locator('select[name="sammenlign"]').selectOption('ingen');
+    await expect(page.locator('li[data-metric="contribution"] .kc-value')).toHaveText('199,00 kr.');
+    await page.goto('./#/ordrer');
+    await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('2.–8. nov. 2026');
+  });
+
+  test('forholdstal tegnes som glidende tal uden huller, og det siges', async ({ page }) => {
+    await page.goto('./#/');
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    const picker = page.locator('select[name="graf"]');
+    await picker.selectOption('margin');
+    await expect(page.locator('[data-test="smoothed-note"]')).toContainText('7 dages glidende');
+    const sparkline = page.locator('li[data-metric="margin"] svg.ac-spark');
+    await expect(sparkline).toHaveAttribute('aria-label', /glidende/);
+    const path = await sparkline.locator('path.ac-line').getAttribute('d');
+    expect((path ?? '').match(/M/g)?.length, 'én sammenhængende linje').toBe(1);
+  });
+});

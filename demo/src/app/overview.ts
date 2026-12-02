@@ -81,7 +81,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     }, h('span', { class: 'kc-name' }, m.name),
     h('strong', { class: 'kc-value' }, now ? format(m, now.value) : '–'),
     h('span', { class: `kc-delta ${change?.tone ?? ''}`, 'data-direction': change?.direction ?? 'none' }, change ? [arrow(change.direction), ' ', change.text, ' '] : null, h('span', { class: 'kc-vs' }, compareText)),
-    now && now.series.length > 1 ? sparkline(now.series, `${m.name}, forløb i perioden`) : null);
+    now && now.series.length > 1 ? sparkline(now.series, `${m.name}, forløb i perioden${now.smoothed ? ' (7 dages glidende)' : ''}`) : null);
     li.append(main, more, ...(controls ? [controls] : []));
     return li;
   };
@@ -136,7 +136,8 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       ready ? trustLine(ready.a!.found!.report) : null,
       h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/likviditet?fane=planlaeg' }, 'Hvad har jeg råd til? →'), ' ', h('a', { class: 'more-link', href: '#/likviditet' }, 'Likviditet →'))),
     h('section', { class: 'pd-q', 'aria-labelledby': 'k2', 'data-test': 'q-trend' },
-      h('div', { class: 'kc-head' }, h('h2', { id: 'k2' }, 'Udvikling'), picker), chart),
+      h('div', { class: 'kc-head' }, h('h2', { id: 'k2' }, 'Udvikling'), picker), chart,
+      nowM?.smoothed ? h('p', { class: 'muted ac-hint', 'data-test': 'smoothed-note' }, 'Kurven er et 7 dages glidende tal, fordi enkelte dage har for lidt salg til et rimeligt forhold. Tallet på kortet er for hele perioden.') : null),
     h('section', { class: 'pd-q', 'aria-labelledby': 'k3', 'data-test': 'q-why' },
       h('h2', { id: 'k3' }, 'Hvad ændrede sig?'),
       changes.length ? h('ul', { class: 'kc-changes' }, changes.map((c) => h('li', {}, h('span', {}, c.label), h('strong', { class: c.effect >= 0 ? 'gain' : 'loss' }, signedKr(c.effect))))) : null,

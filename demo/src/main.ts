@@ -8,7 +8,7 @@ import './studio/studio.css';
 import './studio/pilot.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
-import { FULL_RANGE } from '../data/periods.ts';
+import { DATA_RANGE, FULL_RANGE } from '../data/periods.ts';
 import type { DemoFile } from '../data/file.ts';
 import { DEMO_RULES, withRules } from '../data/rules.ts';
 import { applyCostBook, applyExtras } from '@reel/screens';
@@ -47,6 +47,10 @@ import { vision } from './views/vision.ts';
 import { comparePage } from './pilot/compare.ts';
 import { costsPage } from './pilot/costsPage.ts';
 import { overview as appOverview } from './app/overview.ts';
+import { isEvent, resolveView } from './app/range.ts';
+import { view as globalView } from './app/view.ts';
+import { compareBar } from './app/viewBar.ts';
+import { resolve } from './pilot/shared.ts';
 import { metaPage } from './pilot/meta.ts';
 import { onboarding } from './pilot/onboarding.ts';
 import { planPage } from './pilot/plan.ts';
@@ -62,6 +66,10 @@ let source: Dataset | null = null;
 /** "Til startsiden" viser forsiden, også efter en færdig opsætning. */
 let landingRequested = false;
 let file: DemoFile | null = null;
+
+/** Produkter, Ordrer og Tab-analyse følger den globale periode, når de ikke er åbnet med en udtrykkelig ?periode=. */
+const GLOBAL_PERIOD_PAGES = ['ordrer', 'produkter', 'tab'];
+let periodNote: string | null = null;
 
 function contextFor(query: URLSearchParams): Context {
   // Først reglerne på det, data mangler; derefter brugerens simuleringer.
@@ -87,7 +95,18 @@ function contextFor(query: URLSearchParams): Context {
   const world = () => worldFor({
     file: file!, source: source!, rules, book: own.costs, extras: own.expenses.extras, shipping: readScenario('fragt'), costs: readScenario('kostpris'),
   });
-  return { data, raw: source!, source: base, computed, query, period: periodFrom(query), report, file: file!, covered, world };
+  let period = periodFrom(query);
+  periodNote = null;
+  if (!query.get('periode')) {
+    const chosen = globalView();
+    const res = isEvent(chosen.period) ? null : resolveView(chosen, file!.today);
+    if (res?.a && res.a.from === DATA_RANGE.from && res.a.to === DATA_RANGE.to) period = periodFrom(new URLSearchParams());
+    else if (res?.a && covered(res.a)) period = { key: 'egen', range: res.a, from: res.a.from, to: res.a.to };
+    else if (res?.problem || !res?.a || chosen.period !== '30') {
+      periodNote = res?.problem ?? 'Den valgte periode kan ikke vises her. Siden viser de seneste 30 dage, som er de ordrer, den har.';
+    }
+  }
+  return { data, raw: source!, source: base, computed, query, period, report, file: file!, covered, world };
 }
 
 function route() {
@@ -115,6 +134,18 @@ function drawBanner() {
 function draw() {
   if (!source) return;
   const { path, section, id, query } = route();
+  // Gamle adresser flytter til deres nye sted; et bart "Alle nøgletal" er det nye Overblik.
+  const MOVED: Record<string, string> = { sammenlign: '/okonomi?fane=resultat', udvikling: '/okonomi?fane=udvikling', rapporter: '/okonomi?fane=rapporter', planlaeg: '/likviditet?fane=planlaeg' };
+  if (location.hash !== '' && !id) {
+    const to = MOVED[section] ?? (section === 'noegletal' && [...query.keys()].length === 0 ? '/' : null);
+    if (to) {
+      const [target, extra = ''] = to.split('?');
+      const merged = new URLSearchParams(extra);
+      query.forEach((value, key) => { if (key !== 'fane') merged.set(key, value); });
+      location.replace(`#${target}${merged.size ? `?${merged}` : ''}`);
+      return;
+    }
+  }
   const context = contextFor(query);
   // Efter en færdig opsætning åbner appen direkte på overblikket.
   if (location.hash === '' && pilot().onboarding === 'faerdig' && !landingRequested) history.replaceState(null, '', '#/');
@@ -135,7 +166,8 @@ function draw() {
   drawMenus(sectionOf(section), query, find);
   // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
   const timeless = ['', 'forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne', 'sammenlign', 'udvikling', 'meta', 'likviditet', 'planlaeg', 'okonomi', 'omkostninger', 'start'].includes(section);
-  periodSlot.replaceChildren(...(landing || timeless ? [] : [periodPicker(path, context.period, query)]));
+  const globalPeriod = GLOBAL_PERIOD_PAGES.includes(section) && !id && !query.get('periode');
+  periodSlot.replaceChildren(...(landing || timeless || globalPeriod ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/';
     startTour(tourSteps());
@@ -173,7 +205,11 @@ function draw() {
   else if (section === 'produkt') content = productDetail(decodeURIComponentSafe(id), context);
   else content = empty('Siden findes ikke', 'Linket peger på noget, demoen ikke har.', h('a', { href: '#/' }, 'Gå til overblikket'));
 
-  view.replaceChildren(h('div', {}, conceptTabs(sectionOf(section), query), content));
+  const resolved = globalPeriod ? resolve(context) : null;
+  view.replaceChildren(h('div', {}, conceptTabs(sectionOf(section), query),
+    resolved ? compareBar(context, resolved, render, { noCompare: true }) : null,
+    resolved && periodNote ? h('p', { class: 'state', role: 'status', 'data-test': 'period-note' }, periodNote) : null,
+    resolved && section === 'ordrer' ? h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/tab' }, 'Ordrer med tab: se hvorfor →')) : null, content));
   drawBanner();
   countUp(view);
   // Direkte links til et afsnit, fx #/indstillinger?sektion=maal.

@@ -27,7 +27,8 @@ const sum = (values: number[]) => values.reduce((a, v) => a + v, 0);
 const text = async (target: Locator) => (await target.innerText()).replace(/\s+/g, ' ').trim();
 
 const open = async (page: Page, path: string, query: string, extra = '') => {
-  const search = [query, extra].filter(Boolean).join('&');
+  // Det ældre overblik er en detaljevisning og nås kun med en udtrykkelig periode.
+  const search = [path === '/noegletal' && !query ? 'periode=30' : query, extra].filter(Boolean).join('&');
   await page.goto(`./#${path}${search ? `?${search}` : ''}`);
   await expect(page.locator('main h1').first()).toBeVisible();
 };

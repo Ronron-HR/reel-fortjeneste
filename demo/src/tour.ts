@@ -24,11 +24,13 @@ export function startTour(steps: TourStep[]): void {
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   const pathNow = () => location.hash.slice(1).split('?')[0] || '';
+  const fullNow = () => location.hash.slice(1) || '';
+  const base = (path: string) => path.split('?')[0]!;
 
   /** Følger elementet, mens diagrammer tegnes og siden scrolles. */
   function follow() {
     const step = steps[index]!;
-    const boxes = pathNow() === step.path
+    const boxes = fullNow() === step.path || (pathNow() === base(step.path) && !step.path.includes('?'))
       ? [...document.querySelectorAll(step.target)].map((n) => n.getBoundingClientRect())
       : [];
     spot.hidden = boxes.length === 0;
@@ -67,13 +69,13 @@ export function startTour(steps: TourStep[]): void {
         index > 0 ? button('Tilbage', () => show(index - 1)) : h('span', {}),
         forward),
     ]);
-    if (pathNow() !== step.path) location.hash = step.path;
+    if (fullNow() !== step.path && !(pathNow() === base(step.path) && !step.path.includes('?'))) location.hash = step.path;
     forward.focus({ preventScroll: true });
   }
 
   const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') finish(); };
   // Går brugeren selv et andet sted hen, lukkes rundturen.
-  const onNavigate = () => { if (pathNow() !== steps[index]!.path) finish(); };
+  const onNavigate = () => { if (pathNow() !== base(steps[index]!.path)) finish(); };
 
   function finish() {
     cancelAnimationFrame(frame);

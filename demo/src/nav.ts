@@ -25,7 +25,6 @@ export const MORE: Page[] = [
   { path: '/start', label: 'Opsætning', icon: 'check' },
   { path: '/forbindelser', label: 'Integrationer', icon: 'plug' },
   { path: '/indstillinger', label: 'Indstillinger', icon: 'settings' },
-  { path: '/noegletal', label: 'Alle nøgletal', icon: 'overview' },
 ];
 /** Konceptsiderne er ikke en del af hovedmenuen. De ligger under "Koncepter", så de ikke forveksles med det, der virker i dag. */
 export const CONCEPT: Page[] = [

@@ -27,6 +27,8 @@ export interface Metric {
   atDay?: (ctx: Ctx, date: string) => number | null;
   /** Det regnestykke, der kan åbnes: nøgle til "Forklar tallet". */
   breakdown?: 'result' | 'profit';
+  /** Forhold og gennemsnit tegnes som 7 dages glidende tal, så enkelte dage med lidt salg ikke giver et sprunget billede. */
+  smooth?: boolean;
 }
 
 const NEEDS_CUSTOMERS = 'Kræver kundedata fra Shopify (nye mod tilbagevendende kunder). Demoen har ingen pålidelige kundenumre, så tallet vises ikke.';
@@ -40,17 +42,17 @@ export const METRICS: Metric[] = [
     explain: 'Salg uden moms i perioden, efter refusioner. Metas tilskrevne værdi er ikke med.' },
   { id: 'contribution', name: 'Dækningsbidrag', unit: 'kr', good: 'up', breakdown: 'result', value: (r) => contribution(r.report),
     explain: 'Det, salget efterlader efter varekøb, fragt, gebyrer, pakning og annoncer. Før faste udgifter.' },
-  { id: 'margin', name: 'Fortjenstmargin', unit: 'pct', good: 'up', value: (r) => marginTenths(periodProfit(r.report), r.report.totals.net),
+  { id: 'margin', name: 'Fortjenstmargin', unit: 'pct', good: 'up', smooth: true, value: (r) => marginTenths(periodProfit(r.report), r.report.totals.net),
     explain: 'Resultat før skat i procent af salg uden moms.' },
-  { id: 'orders', name: 'Ordrer', unit: 'num', good: 'up', value: (r) => figures(r.report).orders, explain: 'Antal ordrer med salg i perioden.' },
-  { id: 'aov', name: 'Gns. ordreværdi', unit: 'kr', good: 'up', value: (r) => figures(r.report).orderValue, explain: 'Salg uden moms divideret med antal ordrer.' },
+  { id: 'orders', name: 'Ordrer', unit: 'num', good: 'up', value: (r) => figures(r.report).orders, explain: 'Antal ordrer med salg i perioden. Ordrer-siden viser også ordrer, der kun har en refundering i perioden, så dens tal kan være lidt højere.' },
+  { id: 'aov', name: 'Gns. ordreværdi', unit: 'kr', good: 'up', smooth: true, value: (r) => figures(r.report).orderValue, explain: 'Salg uden moms divideret med antal ordrer.' },
   { id: 'ads', name: 'Annoncekøb', unit: 'kr', good: 'none', value: (r) => r.report.adsTotal,
     explain: 'Alt, der er brugt på annoncer i perioden, Meta og andre. Trækkes kun fra én gang i resultatet.' },
-  { id: 'roas', name: 'ROAS (Meta)', unit: 'ratio', good: 'up', unavailable: needsMeta, value: (r) => r.meta?.roas ?? null,
+  { id: 'roas', name: 'ROAS (Meta)', unit: 'ratio', good: 'up', smooth: true, unavailable: needsMeta, value: (r) => r.meta?.roas ?? null,
     explain: 'Det, Meta selv tilskriver sine annoncer i værdi inkl. moms, pr. annoncekrone. Det er ikke ekstra salg; butikkens salg kommer kun fra ordrerne.' },
-  { id: 'mer', name: 'MER', unit: 'ratio', good: 'up', value: (r) => figures(r.report).mer,
+  { id: 'mer', name: 'MER', unit: 'ratio', good: 'up', smooth: true, value: (r) => figures(r.report).mer,
     explain: 'Butikkens samlede salg uden moms pr. krone brugt på annoncer (alle kanaler). Siger noget om hele butikken, ikke om én annonce.' },
-  { id: 'cpo', name: 'Annoncer pr. ordre', unit: 'kr', good: 'down', value: (r) => { const o = figures(r.report).orders; return o ? Math.round(r.report.adsTotal / o) : null; },
+  { id: 'cpo', name: 'Annoncer pr. ordre', unit: 'kr', good: 'down', smooth: true, value: (r) => { const o = figures(r.report).orders; return o ? Math.round(r.report.adsTotal / o) : null; },
     explain: 'Annonceudgift divideret med alle ordrer. Ikke kundeanskaffelsespris, for den kræver at man kender nye kunder.' },
   { id: 'cac', name: 'CAC', unit: 'kr', good: 'down', unavailable: () => NEEDS_CUSTOMERS, explain: 'Annonceudgift pr. ny kunde.' },
   { id: 'ncac', name: 'Ny-kunde-CAC', unit: 'kr', good: 'down', unavailable: () => NEEDS_CUSTOMERS, explain: 'Annonceudgift pr. kunde, der køber for første gang.' },
@@ -92,11 +94,16 @@ export function buckets(range: Range): Range[] {
 }
 
 /** Tallet for hele perioden, og for hver dag eller uge. null i en periode uden data. */
-export function measure(m: Metric, ctx: Ctx, range: Range): { value: number | null; series: (number | null)[] } {
-  if (m.atDay) return { value: m.atDay(ctx, range.to), series: buckets(range).map((b) => m.atDay!(ctx, b.to)) };
+export function measure(m: Metric, ctx: Ctx, range: Range): { value: number | null; series: (number | null)[]; smoothed: boolean } {
+  if (m.atDay) return { value: m.atDay(ctx, range.to), series: buckets(range).map((b) => m.atDay!(ctx, b.to)), smoothed: false };
   const whole = repFor(ctx, range);
-  if (!whole) return { value: null, series: [] };
-  return { value: m.value!(whole), series: buckets(range).map((b) => { const r = repFor(ctx, b); return r ? m.value!(r) : null; }) };
+  if (!whole) return { value: null, series: [], smoothed: false };
+  const parts = buckets(range);
+  const daily = parts.length > 1 && parts[0]!.from === parts[0]!.to;
+  const smoothed = !!m.smooth && daily;
+  // Glidende: hver dag regnes over de seneste 7 dage (aldrig før periodens start).
+  const window = (b: Range): Range => (smoothed ? { from: addDays(b.to, -6) < range.from ? range.from : addDays(b.to, -6), to: b.to } : b);
+  return { value: m.value!(whole), smoothed, series: parts.map((b) => { const r = repFor(ctx, window(b)); return r ? m.value!(r) : null; }) };
 }
 
 export interface Change { text: string; direction: 'up' | 'down' | 'flat'; tone: 'gain' | 'loss' | '' }

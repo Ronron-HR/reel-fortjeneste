@@ -20,7 +20,7 @@ export function tourSteps(): TourStep[] {
       text: 'Højst tre ting, tallene peger på, den vigtigste først. Mangler en kostpris, står den øverst.',
     },
     {
-      path: '/planlaeg', target: '[data-test="afford-now"]', title: 'Hvad har jeg råd til? (koncept)',
+      path: '/likviditet?fane=planlaeg', target: '[data-test="afford-now"]', title: 'Hvad har jeg råd til? (koncept)',
       text: 'Prøv et varekøb og et annoncebudget, og se, hvad der er tilbage på kontoen om fire uger. Penge på kontoen og resultatet er to forskellige ting. Tallene er opdigtede.',
     },
     {

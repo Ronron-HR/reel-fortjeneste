@@ -13,7 +13,7 @@ import { setView, view } from './view.ts';
 const STANDARD: PeriodId[] = ['i-dag', 'i-gaar', '7', '30', 'denne-maaned', 'sidste-maaned', 'i-aar', 'sidste-aar', 'egen'];
 const COMPARES: CompareId[] = ['forrige', 'sidste-aar', 'forrige-maaned', 'egen', 'ingen'];
 
-export function compareBar(context: Context, r: Resolved, redraw: () => void): HTMLElement {
+export function compareBar(context: Context, r: Resolved, redraw: () => void, options: { noCompare?: boolean } = {}): HTMLElement {
   const v = view();
   const today = context.file.today;
   const set = (change: (draft: ReturnType<typeof view>) => void) => { setView(change); redraw(); };
@@ -42,11 +42,11 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void): H
   return h('section', { class: 'vb pc-bar', 'aria-label': 'Periode og sammenligning', 'data-test': 'compare-bar' },
     h('div', { class: 'vb-row' },
       h('label', { for: 'vb-periode' }, 'Periode', period),
-      h('label', { for: 'vb-sammenlign' }, 'Sammenlign med', compare)),
+      options.noCompare ? null : h('label', { for: 'vb-sammenlign' }, 'Sammenlign med', compare)),
     v.period === 'egen' ? h('div', { class: 'vb-row vb-dates', 'data-test': 'custom-periods' }, date('egen-fra', 'Fra', v.from, (d, x) => { d.from = x; }), date('egen-til', 'Til', v.to, (d, x) => { d.to = x; })) : null,
-    v.compare === 'egen' && !isEvent(v.period) ? h('div', { class: 'vb-row vb-dates' }, date('sam-fra', 'Sammenlign fra', v.cfrom, (d, x) => { d.cfrom = x; }), date('sam-til', 'Til', v.cto, (d, x) => { d.cto = x; })) : null,
+    v.compare === 'egen' && !isEvent(v.period) && !options.noCompare ? h('div', { class: 'vb-row vb-dates' }, date('sam-fra', 'Sammenlign fra', v.cfrom, (d, x) => { d.cfrom = x; }), date('sam-til', 'Til', v.cto, (d, x) => { d.cto = x; })) : null,
     h('p', { class: 'pc-dates', 'aria-live': 'polite' },
-      a ? [h('strong', {}, r.names[0] || 'Periode'), ' ', h('span', {}, short(a)), b ? [h('span', { class: 'pc-vs' }, 'mod'), h('strong', {}, r.names[1] || 'sammenligning'), ' ', h('span', {}, short(b))] : h('span', { class: 'pc-none' }, ' · ingen sammenligning')]
+      a ? [h('strong', {}, r.names[0] || 'Periode'), ' ', h('span', {}, short(a)), b && !options.noCompare ? [h('span', { class: 'pc-vs' }, 'mod'), h('strong', {}, r.names[1] || 'sammenligning'), ' ', h('span', {}, short(b))] : options.noCompare ? null : h('span', { class: 'pc-none' }, ' · ingen sammenligning')]
         : h('span', { class: 'pc-none' }, r.cmp.note ?? 'Vælg en periode')),
     r.cmp.note && a ? h('p', { class: 'pc-note' }, r.cmp.note) : null,
     h('p', {}, h('button', { type: 'button', class: 'link', onclick: () => set((d) => { Object.assign(d, { period: '30', from: '', to: '', compare: 'forrige', cfrom: '', cto: '' }); }) }, 'Nulstil periode')));

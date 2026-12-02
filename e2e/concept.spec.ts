@@ -21,17 +21,17 @@ const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
 test('hver konceptside er mærket øverst, nås fra "Koncepter" under tandhjulet eller "Mere" og læses i alle perioder uden vandret scroll', async ({ page, isMobile }) => {
   const opener = page.locator(isMobile ? '.menu-bottom summary' : '.gear summary');
   const menu = page.locator(isMobile ? '.menu-bottom .menu' : '.gear .menu');
-  await page.goto('./#/noegletal');
+  await page.goto('./#/noegletal?periode=30');
   await opener.click();
   await expect(menu).toContainText('Koncepter (demodata)');
   // Konceptsiderne er ikke i hovedmenuen.
   await expect(page.locator('.menu-top')).not.toContainText('Koncept');
   await page.keyboard.press('Escape');
   for (const [path, title] of CONCEPT) {
-    await page.goto('./#/noegletal');
+    await page.goto('./#/noegletal?periode=30');
     await opener.click();
     await menu.getByRole('link', { name: title, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`#/${path}$`));
+    await expect(page).toHaveURL(new RegExp(`#/${path}(\\?.*)?$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect(page.locator('.concept-banner')).toContainText('Koncept · demodata');
     for (const query of ['', '?periode=facit', '?periode=egen&fra=2025-01-01&til=2025-01-02', '?periode=egen&fra=2026-11-15&til=2026-11-15']) {
@@ -86,7 +86,7 @@ test('daglig opsummering: dagens tal er de samme som i overblikkets graf, og int
       await page.goto(`./#/dagsrapport${query}${query ? '&' : '?'}dag=${date}`);
       const fact = async (name: string) => (await page.locator(`[data-test="day-${name}"]`).innerText()).trim();
       const report = [await fact('sales'), await fact('expenses'), await fact('profit')];
-      await page.getByRole('link', { name: 'Se perioden i overblikket' }).click();
+      await page.goto(`./#/noegletal${query || '?periode=30'}`);
       const plot = page.locator('.plot');
       await expect(plot.locator('canvas[data-drawn="true"]').first()).toBeVisible();
       await plot.focus();
@@ -126,7 +126,7 @@ test('rabat og kostpris nævnes ved siden af den største årsag', async ({ page
 });
 
 test('lokal lagring er tydelig; indsigtskortene står side om side på mobil', async ({ page, isMobile }) => {
-  await page.goto('./#/noegletal');
+  await page.goto('./#/noegletal?periode=30');
   await expect(page.locator('.goal .local-note')).toHaveText('Gemmes kun i denne browser i demoen');
   await expect(page.locator('.checklist .local-note')).toBeVisible();
   const tops = await page.locator('.insights > *').evaluateAll((nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().top)));
