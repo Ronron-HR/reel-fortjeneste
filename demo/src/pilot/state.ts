@@ -17,7 +17,8 @@ export interface Pilot {
   meta: { status: MetaStatus; account: string | null };
   costs: CostBook;
   /** Hvilke udgifter butiksejeren har sagt, at butikken har. */
-  expenses: { has: string[]; extras: ExtraExpenses };
+  /** `has`: udgifter butikken har. `none`: butiksejeren har sagt, at der ingen er. Hverken eller = ved ikke endnu. */
+  expenses: { has: string[]; none?: string[]; extras: ExtraExpenses };
   comparison: { mode: ModeId; a: string; b: string; from: string; to: string; pickA: string; pickB: string; swap: boolean };
   cash: { own: number | null; salesPercent: number; extra: Payment[] };
   /** "Hvad har jeg råd til?": det, butiksejeren selv har sat. Ældre gemte tilstande har den ikke. */

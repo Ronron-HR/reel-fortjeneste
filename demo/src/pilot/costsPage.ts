@@ -8,6 +8,7 @@ import { h, type Child } from '../dom.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { plural, type Context } from '../ui.ts';
 import { costBulk, costTable, expensesForm } from './costs.ts';
+import { costFilter, costTools, costUndoBar } from './costTools.ts';
 import { trustLine } from './shared.ts';
 import { resetButton } from './onboarding.ts';
 import { pilot } from './state.ts';
@@ -40,11 +41,14 @@ export function costsPage(context: Context, redraw: () => void): Child {
     h('section', { class: 'pd-q', 'aria-labelledby': 'k1' },
       h('h2', { id: 'k1' }, 'Varernes kostpris'),
       h('p', { class: 'muted' }, 'Kostpris pr. stk. uden moms. Skriv prisen direkte i rækken. En vare uden pris tæller ikke som 0 kr., men holdes ude af fortjenesten. Har prisen været en anden sidste år, så skriv den; ellers siger du selv, at dagens pris også gjaldt.'),
+      costUndoBar(redraw),
+      costTools(redraw),
       costBulk(redraw),
+      costFilter(),
       costTable(context, redraw, { onlyMissing: false })),
     h('section', { class: 'pd-q', id: 'udgifter', 'aria-labelledby': 'k2' },
       h('h2', { id: 'k2' }, 'Andre udgifter'),
-      expensesForm(redraw)),
+      expensesForm(redraw, context)),
     h('section', { class: 'pd-q' },
       h('h2', {}, 'Opsætning og demodata'),
       h('p', { class: 'muted' }, own.onboarding === 'faerdig' ? 'Opsætningen er færdig.' : 'Opsætningen er ikke færdig.'),

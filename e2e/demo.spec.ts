@@ -659,14 +659,14 @@ test('rundturen fremhæver otte elementer ét ad gangen', async ({ page }) => {
   await page.getByRole('button', { name: 'Vis rundtur' }).click();
   const tour = page.getByRole('dialog');
   const expected: [string, string][] = [
-    ['Reel fortjeneste og margin', '.kpi:nth-of-type(-n+2)'],
-    ['Fra salg til fortjeneste', '[data-tour="fald"]'],
-    ['Hvorfor tab?', '[data-tour="tab"]'],
-    ['Ordren der gav tab', '[data-tour="svar"]'],
-    ['Annoncer (koncept)', '[data-tour="annoncer"]'],
-    ['Kunder (koncept)', '[data-tour="kunder"]'],
-    ['Spørg dine tal (eksempel)', '[data-tour="spoerg"]'],
-    ['Visionen', '[data-tour="vision"] h2'],
+    ['Hvor meget tjener jeg?', '[data-test="q-earn"] .pd-figures'],
+    ['Sammenligning og datoer', '[data-test="compare-bar"]'],
+    ['Hvorfor har det ændret sig?', '[data-test="q-why"] .s-dark'],
+    ['Hvad bør jeg undersøge?', '[data-test="q-check"]'],
+    ['Hvad har jeg råd til? (koncept)', '[data-test="afford-now"]'],
+    ['Kostpriser og tillid', '[data-test="cost-status"]'],
+    ['Annoncer (Meta)', '[data-test="meta-says"]'],
+    ['Likviditet (koncept)', '[data-test="cash-now"]'],
   ];
   for (const [i, [title, target]] of expected.entries()) {
     await expect(tour).toContainText(`Trin ${i + 1} af 8`);
@@ -681,15 +681,9 @@ test('rundturen fremhæver otte elementer ét ad gangen', async ({ page }) => {
       return Math.abs(spot.y + 6 - first.y) < 3 && Math.abs(spot.x + 6 - first.x) < 3 && first.y >= 0 && !overlapsCard;
     }, { message: title }).toBe(true);
     await noHorizontalScroll(page);
-    if (title === 'Ordren der gav tab') {
-      await expect(page).toHaveURL(/#\/ordre\/1056$/);
-      // Man kan prøve prisen, mens rundturen er åben.
-      await editShipping(page, '99');
-      await expect(orderResult(page)).toContainText('Simuleret');
-    }
     if (i < expected.length - 1) await tour.getByRole('button', { name: 'Næste' }).click();
   }
-  await expect(page).toHaveURL(/#\/vision$/);
+  await expect(page).toHaveURL(/#\/likviditet$/);
   await tour.getByRole('button', { name: 'Tilbage' }).click();
   await expect(tour).toContainText('Trin 7 af 8');
   await tour.getByRole('button', { name: 'Næste' }).click();
@@ -703,8 +697,6 @@ test('rundturen kan lukkes når som helst: Luk, Escape og ved at gå et andet st
   const open = () => page.getByRole('button', { name: 'Vis rundtur' }).click();
   const tour = page.getByRole('dialog');
   await open();
-  // Rundturen vises altid på de seneste 30 dage.
-  await expect(page.locator('#period summary')).toHaveText('30 dage');
   await tour.getByRole('button', { name: 'Luk' }).click();
   await expect(tour).toHaveCount(0);
   await open();
@@ -1043,19 +1035,19 @@ test('produkter viser returandel og fortjeneste efter returer', async ({ page })
   await noHorizontalScroll(page);
 });
 
-test('navigation: syv faste sider, eller fire og "Mere"; resten og konceptsiderne ligger i en menu', async ({ page, isMobile }) => {
+test('navigation: seks faste sider, eller fire og "Mere"; resten og konceptsiderne ligger i en menu', async ({ page, isMobile }) => {
   await page.goto('./#/noegletal');
   if (isMobile) {
-    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Sammenlign', 'Udvikling', 'Annoncer']);
+    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Sammenlign', 'Råd til?', 'Annoncer']);
     await expect(page.locator('.menu-bottom summary')).toHaveText('Mere');
     await page.locator('.menu-bottom summary').click();
-    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Likviditet', 'Produkter', 'Ordrer', 'Omkostninger', 'Rapporter', 'Alle nøgletal', 'Tab-analyse',
+    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Produkter', 'Ordrer', 'Udvikling', 'Likviditet', 'Omkostninger', 'Rapporter', 'Alle nøgletal', 'Tab-analyse',
       'Opsætning', 'Integrationer', 'Indstillinger', 'Annoncer', 'Kunder', 'Spørg dine tal', 'Daglig opsummering', 'Vision']);
     await noHorizontalScroll(page);
     await page.locator('.menu-bottom .menu a', { hasText: 'Rapporter' }).click();
   } else {
-    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Sammenlign', 'Udvikling', 'Annoncer', 'Likviditet', 'Produkter', 'Ordrer']);
-    await expect(page.locator('.menu-extra a')).toHaveText(['Omkostninger', 'Rapporter', 'Alle nøgletal', 'Tab-analyse']);
+    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Sammenlign', 'Råd til?', 'Annoncer', 'Produkter', 'Ordrer']);
+    await expect(page.locator('.menu-extra a')).toHaveText(['Udvikling', 'Likviditet', 'Omkostninger', 'Rapporter', 'Alle nøgletal', 'Tab-analyse']);
     await page.locator('.gear summary').click();
     await expect(page.locator('.gear .menu a:visible')).toHaveText(['Opsætning', 'Integrationer', 'Indstillinger', 'Annoncer', 'Kunder', 'Spørg dine tal', 'Daglig opsummering', 'Vision']);
     await page.keyboard.press('Escape');
@@ -1102,7 +1094,7 @@ test('søg overalt: Ctrl+K og søgeikonet finder ordrer, produkter, sider og nø
   await expect(page.locator('.kpi')).toHaveCount(4);
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: 'Søg' });
-  await expect(dialog.locator('.hit')).toHaveCount(10);
+  await expect(dialog.locator('.hit')).toHaveCount(9);
   await dialog.getByRole('searchbox', { name: 'Søg' }).fill('1056');
   await expect(dialog.getByRole('status')).toHaveText('1 resultat');
   await page.keyboard.press('Enter');
@@ -1305,13 +1297,9 @@ test('bundmenuen har højst fem punkter, og ingen menutekst brydes ved 320 px', 
   }
 });
 
-test('rundtur og søgning følger de valgte nøgletal', async ({ page }) => {
+test('søgning følger de valgte nøgletal', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('reel-fortjeneste:noegletal', JSON.stringify(['cm3', 'sales'])));
   await page.goto('./');
-  await page.getByRole('button', { name: 'Vis rundtur' }).click();
-  await expect(page.getByRole('dialog').getByRole('heading')).toHaveText('Dine nøgletal');
-  await expect(page.locator('.tour-spot')).toBeVisible();
-  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Søg', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Søg' });
   await dialog.getByRole('searchbox', { name: 'Søg' }).fill('tilpas');

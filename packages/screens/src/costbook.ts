@@ -11,6 +11,8 @@ export interface CostEntry {
   now?: Ore;
   /** Kostpris året før: et beløb, eller "same" = butiksejeren har bekræftet, at dagens pris også gjaldt. */
   before?: Ore | 'same';
+  /** Datoen, prisen gælder fra, som butiksejeren har skrevet. Vises ved varen; ændrer ikke, hvilke ordrer prisen rammer. */
+  since?: string;
 }
 
 export interface CostBook {

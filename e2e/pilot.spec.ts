@@ -27,20 +27,19 @@ const panel = (page: Page) => page.locator('[data-test="ob-step"]');
 const stepNumber = (page: Page) => panel(page).getAttribute('data-step');
 const next = (page: Page, name = 'Fortsæt') => panel(page).getByRole('button', { name, exact: true }).click();
 
-/** Fra forsiden til trin 3 med Meta forbundet. */
+/** Fra forsiden til trin 2 (kostpriser) med Meta forbundet. */
 async function toCosts(page: Page) {
   await page.goto('./');
   await page.getByRole('link', { name: 'Kom i gang', exact: true }).first().click();
   await panel(page).getByRole('button', { name: 'Kom i gang' }).click();
-  await expect(panel(page).getByRole('heading', { name: 'Datakilder' })).toBeVisible();
+  await expect(panel(page).getByRole('heading', { name: 'Kostpriser' })).toBeVisible();
+  await panel(page).locator('summary', { hasText: 'Annoncer fra Meta' }).click();
   await panel(page).getByRole('button', { name: 'Forbind i demoen' }).click();
   await expect(page.locator('[data-test="meta-connect"]')).toHaveAttribute('data-status', 'connected');
-  await next(page);
-  await expect(panel(page).getByRole('heading', { name: 'Kostpriser' })).toBeVisible();
 }
 
 test.describe('1. ejer, der aldrig har brugt fortjenesteværktøj', () => {
-  test('forside, seks trin og første indsigt uden hjælp; derefter åbner appen på overblikket', async ({ page }) => {
+  test('forside, tre trin og første indsigt uden hjælp; derefter åbner appen på overblikket', async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('h1').first()).toHaveText('Se, hvad din webshop tjener, og hvorfor det ændrer sig.');
     await page.getByRole('link', { name: 'Kom i gang', exact: true }).first().click();
@@ -49,34 +48,24 @@ test.describe('1. ejer, der aldrig har brugt fortjenesteværktøj', () => {
     await expect(panel(page)).toContainText('Du skal ikke oprette en konto eller logge ind igen');
     await panel(page).getByRole('button', { name: 'Kom i gang' }).click();
 
-    // Trin 2: Meta. Intet kræver et login, og der står, hvad der sker, hvis man springer over.
-    await expect(panel(page).getByRole('heading', { name: 'Datakilder' })).toBeVisible();
-    await expect(panel(page)).toContainText('Shopify');
-    await expect(panel(page)).toContainText('Forbundet gennem installationen');
-    await expect(panel(page)).toContainText('Ja, Meta kan springes over');
+    // Trin 2: kostpriser, prioriteret efter betydning, og Meta som valgfrit. Intet kræver et login.
+    await expect(panel(page).getByRole('heading', { name: 'Kostpriser' })).toBeVisible();
+    await panel(page).locator('summary', { hasText: 'Annoncer fra Meta' }).click();
+    await expect(panel(page)).toContainText('spring over');
     await panel(page).getByRole('button', { name: 'Forbind i demoen' }).click();
     await expect(page.locator('[data-test="meta-connect"]')).toHaveAttribute('data-status', 'connecting');
     await expect(page.locator('[data-test="meta-connect"]')).toHaveAttribute('data-status', 'connected');
-    await next(page);
-
-    // Trin 3: kostpriser, prioriteret efter betydning. Ukendt tæller ikke som 0.
+    await panel(page).locator('summary', { hasText: 'Andre udgifter' }).click();
+    await expect(panel(page)).toContainText('Bekræftet');
     await expect(page.locator('[data-test="ob-impact"]')).toContainText(/står for \d+ % af salget med ukendt kostpris/);
     await expect(page.locator('[data-test="ob-skip-note"]')).toContainText('holdes ude af fortjenesten');
     await panel(page).getByRole('button', { name: 'Udfyld alle fra demoens prisliste' }).click();
     await expect(page.locator('[data-test="ob-impact"]')).toContainText('Alle varer har en kostpris');
     await next(page);
 
-    // Trin 4 og 5.
-    await expect(panel(page).getByRole('heading', { name: 'Andre udgifter' })).toBeVisible();
-    await expect(panel(page)).toContainText('Bekræftet');
-    await next(page);
-    await expect(panel(page).getByRole('heading', { name: 'Hvad vil du undersøge?' })).toBeVisible();
-    await expect(page.locator('[data-test="ob-dates"]')).toContainText('mod');
-    await expect(panel(page).getByRole('radio', { name: /^Black Friday/ })).toBeDisabled();
-    await expect(panel(page)).toContainText('begynder 27. nov. 2026');
-    await panel(page).getByRole('button', { name: 'Se resultatet' }).click();
-
-    // Trin 6.
+    // Trin 3: den første indsigt med datoerne for begge perioder synlige og en sammenligning, der kan skiftes.
+    await expect(panel(page).getByRole('heading', { name: 'Første indsigt' })).toBeVisible();
+    await expect(page.locator('[data-test="compare-bar"]')).toContainText('mod');
     await expect(page.locator('[data-test="ob-verdict"]')).toContainText(/Du tjener .* (mere|mindre) end i/);
     await expect(page.locator('[data-test="trust"]')).toBeVisible();
     await expect(panel(page)).toContainText('afgør ikke alene, om du bør gentage eller stoppe noget');
@@ -94,7 +83,7 @@ test.describe('1. ejer, der aldrig har brugt fortjenesteværktøj', () => {
     await page.goto('./');
     await expect(page.getByRole('link', { name: 'Fortsæt opsætningen' })).toBeVisible();
     await page.getByRole('link', { name: 'Fortsæt opsætningen' }).click();
-    expect(await stepNumber(page)).toBe('3');
+    expect(await stepNumber(page)).toBe('2');
     await page.goto('./#/indstillinger');
     const reset = page.locator('[data-test="reset-demo"]');
     await reset.click();
@@ -112,8 +101,6 @@ test.describe('2. ejer med manglende kostpriser', () => {
     expect(before).toMatch(/\d+ af \d+ varer står for \d+ %/);
     // Spring over: tallene bliver foreløbige på overblikket.
     await next(page, 'Spring over og gør tallene foreløbige');
-    await next(page);
-    await next(page, 'Se resultatet');
     await panel(page).getByRole('button', { name: 'Gå til overblikket' }).click();
     await expect(page.locator('[data-test="q-earn"] [data-test="trust"]')).toHaveAttribute('data-level', 'preliminary');
     await expect(page.locator('.pd-verdict').first()).toContainText('Foreløbigt');
@@ -336,7 +323,7 @@ test.describe('tal og tilstande, der skal hænge sammen', () => {
   test('menuen har faste sider og konceptsider under tandhjulet, ikke i hovedmenuen', async ({ page, isMobile }) => {
     await page.goto('./#/');
     if (!isMobile) {
-      await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Sammenlign', 'Udvikling', 'Annoncer', 'Likviditet', 'Produkter', 'Ordrer']);
+      await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Sammenlign', 'Råd til?', 'Annoncer', 'Produkter', 'Ordrer']);
       await expect(page.locator('.menu-top')).not.toContainText('Koncept');
       await page.locator('.gear summary').click();
       await expect(page.locator('.gear .menu')).toContainText('Koncepter (demodata)');

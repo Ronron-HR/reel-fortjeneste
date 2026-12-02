@@ -8,7 +8,7 @@ import './studio/studio.css';
 import './studio/pilot.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
-import { DATA_RANGE, FULL_RANGE } from '../data/periods.ts';
+import { FULL_RANGE } from '../data/periods.ts';
 import type { DemoFile } from '../data/file.ts';
 import { DEMO_RULES, withRules } from '../data/rules.ts';
 import { applyCostBook, applyExtras } from '@reel/screens';
@@ -137,8 +137,8 @@ function draw() {
   const timeless = ['', 'forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne', 'sammenlign', 'udvikling', 'meta', 'likviditet', 'planlaeg', 'omkostninger', 'start'].includes(section);
   periodSlot.replaceChildren(...(landing || timeless ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
-    location.hash = '/noegletal';
-    startTour(tourSteps(contextFor(new URLSearchParams()).report(DATA_RANGE)));
+    location.hash = '/';
+    startTour(tourSteps());
   };
 
   let content: Child;

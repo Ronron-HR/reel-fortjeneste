@@ -3,13 +3,15 @@
  * aldrig 0. Rettelser slår straks igennem i alle tal, og "gælder samme pris sidste år?" skal bekræftes.
  */
 import { formatKr, parseKr, rulesToValues, type Ore } from '@reel/engine';
-import { missingProducts, type CostEntry, type MissingProduct } from '@reel/screens';
+import { figures, missingProducts, type CostEntry, type MissingProduct } from '@reel/screens';
+import { segmented } from '@reel/screens/dom';
 import { CATALOG, PILOT_MISSING } from '../../data/pilot.ts';
 import { DEMO_RULES } from '../../data/rules.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
 import { readRules, saveRules } from '../state.ts';
 import { tag, type Context } from '../ui.ts';
+import { pushUndo } from './costHistory.ts';
 import { pilot, update } from './state.ts';
 
 /** Så mange øre må en kostpris højst være af salgsprisen uden moms, før den afvises som en tastefejl. */
@@ -85,7 +87,7 @@ export function costTable(context: Context, redraw: () => void, options: CostTab
           save(c.productId, (e) => { e.now = ore; });
           return null;
         }),
-        h('small', { class: 'pc-since' }, `Gælder fra ${c.since} · ${c.source}`),
+        h('small', { class: 'pc-since' }, `Gælder fra ${entry.since ?? c.since} · ${entry.now !== undefined ? 'skrevet af dig' : c.source}`),
         h('span', { class: 'pc-state' }, tag(st.label, st.kind), lacking && h('button', { type: 'button', class: 'link', onclick: () => save(c.productId, (e) => { e.now = c.listCostNow; if (e.before === undefined && own.missing.includes(c.productId)) e.before = c.listCostBefore; }) }, own.missing.includes(c.productId) ? 'Hent fra prisliste' : `Brug ${formatKr(c.listCostNow)} på dem`))),
       h('td', { 'data-label': 'Sidste år' }, choice,
         before === 'own' ? input(`before-${c.productId}`, text(typeof entry.before === 'number' ? entry.before : undefined), `Kostpris sidste år for ${c.title}`, (value) => {
@@ -105,11 +107,11 @@ export function costTable(context: Context, redraw: () => void, options: CostTab
 /** Samlede handlinger for alle varer i tabellen. */
 export function costBulk(redraw: () => void): HTMLElement {
   const only = pilot().costs.missing;
-  const fill = (both: boolean) => { update((p) => { for (const c of CATALOG) { if (only.length && !only.includes(c.productId)) continue; const e = (p.costs.entries[c.productId] ??= {}); e.now = c.listCostNow; if (both) e.before = c.listCostBefore; } }); redraw(); };
+  const fill = (both: boolean) => { pushUndo(); update((p) => { for (const c of CATALOG) { if (only.length && !only.includes(c.productId)) continue; const e = (p.costs.entries[c.productId] ??= {}); e.now = c.listCostNow; if (both) e.before = c.listCostBefore; } }); redraw(); };
   return h('p', { class: 'pc-bulk' },
     h('button', { type: 'button', class: 'button', onclick: () => fill(true) }, 'Udfyld alle fra demoens prisliste'),
-    h('button', { type: 'button', class: 'button', onclick: () => { update((p) => { for (const id of only) { const e = (p.costs.entries[id] ??= {}); if (e.now !== undefined) e.before = 'same'; } }); redraw(); } }, 'Sæt alle til "samme pris sidste år"'),
-    h('button', { type: 'button', class: 'button', onclick: () => { update((p) => { p.costs.entries = {}; }); redraw(); } }, 'Ryd det, jeg har skrevet'));
+    h('button', { type: 'button', class: 'button', onclick: () => { pushUndo(); update((p) => { for (const id of only) { const e = (p.costs.entries[id] ??= {}); if (e.now !== undefined) e.before = 'same'; } }); redraw(); } }, 'Sæt alle til "samme pris sidste år"'),
+    h('button', { type: 'button', class: 'button', onclick: () => { pushUndo(); update((p) => { p.costs.entries = {}; }); redraw(); } }, 'Ryd det, jeg har skrevet'));
 }
 
 /** Skal opsætningen starte med manglende kostpriser? Kun øvelsen, ikke de faste demodata. */
@@ -119,14 +121,32 @@ export function startMissing(): void {
 
 const kr = (ore: Ore | null) => (ore === null ? '' : text(ore));
 
-/** Udgifter ud over varekøb: det, der er bekræftet, det, der er skønnet, og det, der mangler. */
-export function expensesForm(redraw: () => void): HTMLElement {
+/** Gennemsnit pr. ordre de seneste 30 dage fra butikkens egne filer, til at svare på spørgsmålene med. */
+export function averages(context: Context): { orders: number; shipping: Ore; packaging: Ore } | null {
+  const report = context.world().report(DATA_RANGE);
+  const orders = figures(report).orders;
+  if (!orders) return null;
+  return { orders, shipping: Math.round(report.totals.shipping / orders), packaging: Math.round((report.totals.packaging + report.totals.pickPack) / orders) };
+}
+
+type Answer = 'ukendt' | 'nej' | 'ja';
+
+/** Udgifter ud over varekøb i hverdagssprog: det, der er bekræftet, det, der er skønnet, og det, der mangler. */
+export function expensesForm(redraw: () => void, context?: Context): HTMLElement {
   const own = pilot().expenses;
   const rules = readRules() ?? DEMO_RULES;
   const values = rulesToValues(rules);
-  const has = (key: string) => own.has.includes(key);
-  const toggle = (key: string, label: string) => h('label', { class: 'pc-has' },
-    h('input', { type: 'checkbox', checked: has(key), onchange: (event: Event) => { const on = (event.target as HTMLInputElement).checked; update((p) => { p.expenses.has = on ? [...new Set([...p.expenses.has, key])] : p.expenses.has.filter((k) => k !== key); }); redraw(); } }), label);
+  const avg = context ? averages(context) : null;
+  const answer = (key: string): Answer => (own.has.includes(key) ? 'ja' : (own.none ?? []).includes(key) ? 'nej' : 'ukendt');
+  const choose = (key: string, label: string) => segmented(label, [['ukendt', 'Ved ikke endnu'], ['nej', 'Nej, ingen'], ['ja', 'Ja']] as const, answer(key), (value) => {
+    update((p) => {
+      p.expenses.has = p.expenses.has.filter((k) => k !== key);
+      p.expenses.none = (p.expenses.none ?? []).filter((k) => k !== key);
+      if (value === 'ja') p.expenses.has.push(key);
+      if (value === 'nej') p.expenses.none.push(key);
+    });
+    redraw();
+  });
   const monthly = (key: 'fixedMonthly' | 'adsMonthly', label: string) => input(key, kr(own.extras[key]), label, (value) => {
     if (value.trim() === '') { update((p) => { p.expenses.extras[key] = null; }); redraw(); return null; }
     const ore = parseKr(value);
@@ -137,22 +157,28 @@ export function expensesForm(redraw: () => void): HTMLElement {
   });
   const section = (title: string, state: Child, body: Child, key?: string) => h('li', { class: 'pc-exp', 'data-exp': key },
     h('div', { class: 'pc-exp-head' }, h('h3', {}, title), state), body);
+  const stateOf = (key: 'ads' | 'fixed', amount: Ore | null): Child => {
+    const a = answer(key);
+    return a === 'ja' ? (amount ? tag('Skøn', 'tag-demo') : tag('Mangler', 'tag-missing')) : a === 'nej' ? tag('Bekræftet: ingen', 'tag-active') : tag('Ved ikke endnu', 'tag-missing');
+  };
+  const unknownNote = (key: string) => (answer(key) === 'ukendt' ? h('p', { class: 'muted' }, 'Tæller ikke med i resultatet endnu, så resultatet før skat kan være højere, end det i virkeligheden er.') : null);
   const fees = ['Kort', 'MobilePay', 'Klarna'].map((m) => `${m} ${values[`fee.${m}.percent`] ?? ''} % + ${values[`fee.${m}.fixed`] ?? ''} kr.`).join(' · ');
   return h('div', { class: 'pc-expenses', 'data-test': 'expenses' },
     h('p', { class: 'pc-legend-states' },
       tag('Bekræftet', 'tag-active'), ' kommer fra butikkens egne data eller fakturaer. ', tag('Skøn', 'tag-demo'), ' er en sats eller et beløb, du har sat. ', tag('Mangler', 'tag-missing'), ' er ukendt og tæller aldrig som 0 kr.'),
     h('ul', { class: 'pc-exp-list' },
-      section('Fragt', tag('Bekræftet', 'tag-active'), h('p', { class: 'muted' }, 'Fragtomkostningerne kommer fra butikkens fragtfil pr. ordre. Ret satser under Indstillinger, hvis en ordre mangler.'), 'shipping'),
-      section('Emballage og pluk/pak', tag('Bekræftet', 'tag-active'), h('p', { class: 'muted' }, 'Kommer fra butikkens fil pr. ordre.'), 'packaging'),
-      section('Betalingsgebyrer', tag('Skøn', 'tag-demo'),
+      section('Hvad koster det dig normalt at sende en pakke?', tag('Bekræftet', 'tag-active'),
+        h('p', { class: 'muted' }, avg ? `Butikkens fragtfil siger ${formatKr(avg.shipping)} i snit pr. ordre de seneste 30 dage (${avg.orders} ordrer). Passer det ikke, så ret satserne under Indstillinger.` : 'Fragtomkostningerne kommer fra butikkens fragtfil pr. ordre. Ret satser under Indstillinger, hvis en ordre mangler.'), 'shipping'),
+      section('Hvad betaler du for emballage og pluk/pak pr. ordre?', tag('Bekræftet', 'tag-active'),
+        h('p', { class: 'muted' }, avg ? `${formatKr(avg.packaging)} i snit pr. ordre, fra butikkens fil.` : 'Kommer fra butikkens fil pr. ordre.'), 'packaging'),
+      section('Hvor meget betaler du for betalingsløsninger?', tag('Skøn', 'tag-demo'),
         h('div', {}, h('p', { class: 'muted' }, `Gebyret er ikke hentet fra betalingsudbyderen, så demoen skønner det med dine satser: ${fees}`),
           h('p', {}, h('a', { class: 'more-link', href: '#/indstillinger?sektion=regler' }, 'Ret satserne'), ' · ',
             h('button', { type: 'button', class: 'link', onclick: () => { saveRules(null); redraw(); } }, 'Brug standardsatserne'))), 'fees'),
-      section('Annoncer ud over Meta og Google', has('ads') && own.extras.adsMonthly ? tag('Skøn', 'tag-demo') : has('ads') ? tag('Mangler', 'tag-missing') : tag('Ingen', 'tag-planned'),
-        h('div', {}, toggle('ads', 'Jeg har andre annoncer, fx Snapchat eller influencere'),
-          has('ads') ? h('div', {}, h('p', { class: 'muted' }, 'Skriv en månedlig sum. Det er et skøn, og det trækkes fra fortjenesten hver dag.'), monthly('adsMonthly', 'Andre annoncer pr. måned')) : null), 'ads'),
-      section('Faste udgifter pr. måned', has('fixed') && own.extras.fixedMonthly ? tag('Skøn', 'tag-demo') : has('fixed') ? tag('Mangler', 'tag-missing') : tag('Kun abonnementer', 'tag-planned'),
-        h('div', {}, toggle('fixed', 'Jeg har flere faste udgifter, fx husleje, programmer eller løn'),
-          has('fixed') ? h('div', {}, h('p', { class: 'muted' }, 'Abonnementer og apps ligger allerede i data. Skriv kun det, der kommer oveni, pr. måned.'), monthly('fixedMonthly', 'Andre faste udgifter pr. måned')) : null), 'fixed')));
+      section('Har du andre annoncer end Meta og Google?', stateOf('ads', own.extras.adsMonthly),
+        h('div', {}, choose('ads', 'Andre annoncer, fx Snapchat eller influencere'), unknownNote('ads'),
+          answer('ads') === 'ja' ? h('div', {}, h('p', { class: 'muted' }, 'Skriv en månedlig sum. Det er et skøn, og det trækkes fra fortjenesten hver dag.'), monthly('adsMonthly', 'Andre annoncer pr. måned')) : null), 'ads'),
+      section('Hvilke faste udgifter har du hver måned?', stateOf('fixed', own.extras.fixedMonthly),
+        h('div', {}, choose('fixed', 'Faste udgifter ud over abonnementer, fx husleje, programmer eller løn'), unknownNote('fixed'),
+          answer('fixed') === 'ja' ? h('div', {}, h('p', { class: 'muted' }, 'Abonnementer og apps ligger allerede i data. Skriv kun det, der kommer oveni, pr. måned.'), monthly('fixedMonthly', 'Andre faste udgifter pr. måned')) : null), 'fixed')));
 }
-

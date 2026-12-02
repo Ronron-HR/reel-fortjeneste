@@ -231,3 +231,18 @@
 .pa-sum th, .pa-sum td { padding: 7px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 450; }
 .pa-sum td { text-align: right; }
 .pa-sum .sum th, .pa-sum .sum td { font-weight: 700; border-top: 2px solid var(--ink); }
+
+/* Hurtigere kostpriser */
+.pc-tools { display: grid; gap: 10px; margin-block: 12px; }
+.pc-tools textarea { width: 100%; max-width: 640px; font: 14px/1.45 ui-monospace, Consolas, monospace; padding: 10px; }
+.pc-preview { overflow-x: auto; }
+.pc-pick { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-right: 18px; }
+.pc-group fieldset { border: 0; padding: 0; margin: 0 0 10px; }
+.pc-group legend { font-weight: 650; padding: 0 0 6px; }
+.pc-filter { margin-block: 10px; }
+.pc-filter input { width: min(100%, 360px); }
+.pc-undo { margin: 8px 0; font-weight: 600; }
+.pc-file, .pc-check { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Tabeller på tablet ruller i sig selv i stedet for at give siden vandret scroll */
+div:has(> table.list) { overflow-x: auto; }

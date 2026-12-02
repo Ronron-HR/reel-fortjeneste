@@ -1,52 +1,39 @@
-/** Rundturens otte trin. Ordren i trin fire findes i data: den med det største kendte tab. */
-import { formatKr, lowestOrders, type PeriodReport } from '@reel/engine';
-import { CAUSE_LABEL, lossGroups, whyLoss } from './analysis.ts';
-import { DEFAULT_KPIS, kpiChoice } from './state.ts';
+/** Rundturens otte trin gennem det nye produkt: overblik, sammenligning, forklaring, handling, råd, kostpriser, annoncer og likviditet. */
 import type { TourStep } from './tour.ts';
 
-export function tourSteps(report: PeriodReport): TourStep[] {
-  const worst = lowestOrders(report, 1)[0]!;
-  const number = worst.result.order.number;
-  const path = `/ordre/${number}`;
-  const found = lossGroups(report);
-  const largest = found.groups[0]!;
-  // Har brugeren valgt sine egne nøgletal, vises de samlet i stedet for de to første.
-  const own = !kpiChoice.read().join().startsWith(DEFAULT_KPIS.slice(0, 2).join());
+export function tourSteps(): TourStep[] {
   return [
-    own ? {
-      path: '/noegletal', target: '[data-tour="noegletal"]', title: 'Dine nøgletal',
-      text: 'Her står de nøgletal, du har valgt. "Tilpas nøgletal" tilføjer, fjerner og flytter kort.',
-    } : {
-      path: '/noegletal', target: '.kpi:nth-of-type(-n+2)', title: 'Reel fortjeneste og margin',
-      text: 'De vigtigste nøgletal først: hvad du har tilbage, hvor stor en del af salget det er, og om det går op eller ned. Med "Tilpas nøgletal" vælger du selv.',
+    {
+      path: '/', target: '[data-test="q-earn"] .pd-figures', title: 'Hvor meget tjener jeg?',
+      text: 'Dækningsbidraget er det, salget efterlader efter varekøb, fragt, gebyrer og annoncer. Resultat før skat tager de faste udgifter med. Tryk på et tal for at se regnestykket.',
     },
     {
-      path: '/noegletal', target: '[data-tour="fald"]', title: 'Fra salg til fortjeneste',
-      text: 'Salget er uden dansk moms. Hvert trin er en udgift, fx fragt eller gebyr til MobilePay og kort, og det sidste er det, der er tilbage.',
+      path: '/', target: '[data-test="compare-bar"]', title: 'Sammenligning og datoer',
+      text: 'Datoerne for begge perioder står altid her. Skift mellem måned mod måned, samme måned sidste år, Black Friday og egne datoer.',
     },
     {
-      path: '/tab', target: '[data-tour="tab"]', title: 'Hvorfor tab?',
-      text: `${found.count} ordrer gav tab på ${formatKr(found.total)} i alt. Her står den største årsag, ${CAUSE_LABEL[largest.cause].toLowerCase()} (${largest.orders.length}), med et forslag til, hvad du kan gøre.`,
+      path: '/', target: '[data-test="q-why"] .s-dark', title: 'Hvorfor har det ændret sig?',
+      text: 'Trådene viser, hvor forskellen kom fra. Tryk på en post for at se ordrerne bag. Det er sammenhænge i tallene, ikke forklaringer på, hvorfor kunderne handlede.',
     },
     {
-      path, target: '[data-tour="svar"]', title: 'Ordren der gav tab',
-      text: `Ordre #${number} gav et tab på ${formatKr(Math.abs(worst.totals.after))} ${whyLoss(worst.result) ? 'Sætningen øverst siger hvorfor.' : 'Vandfaldet viser, hvor pengene gik hen.'} Længere nede kan du prøve en anden fragtpris.`,
+      path: '/', target: '[data-test="q-check"]', title: 'Hvad bør jeg undersøge?',
+      text: 'Højst tre ting, tallene peger på, den vigtigste først. Mangler en kostpris, står den øverst.',
     },
     {
-      path: '/annoncer', target: '[data-tour="annoncer"]', title: 'Annoncer (koncept)',
-      text: 'Annoncerne holdes op mod fortjenesten, ikke kun salget: hvad hver kanal og kampagne efterlader. Kanalerne er opdigtede i demoen.',
+      path: '/planlaeg', target: '[data-test="afford-now"]', title: 'Hvad har jeg råd til? (koncept)',
+      text: 'Prøv et varekøb og et annoncebudget, og se, hvad der er tilbage på kontoen om fire uger. Penge på kontoen og resultatet er to forskellige ting. Tallene er opdigtede.',
     },
     {
-      path: '/kunder', target: '[data-tour="kunder"]', title: 'Kunder (koncept)',
-      text: 'Nye mod tilbagevendende kunder, genkøb og hvad en kunde er værd over tid. Kundenumrene er opdigtede.',
+      path: '/omkostninger', target: '[data-test="cost-status"]', title: 'Kostpriser og tillid',
+      text: 'Det, der mangler, og hvad det koster i præcision. Skriv priser i rækken, indsæt fra et regneark eller en CSV-fil, og fortryd, hvis det blev forkert. Ukendt tæller aldrig som 0 kr.',
     },
     {
-      path: '/spoerg', target: '[data-tour="spoerg"]', title: 'Spørg dine tal (eksempel)',
-      text: 'Vælg et spørgsmål, og få svaret regnet ud med links til tallene. Faste spørgsmål uden AI; en AI-assistent er planlagt.',
+      path: '/meta', target: '[data-test="meta-says"]', title: 'Annoncer (Meta)',
+      text: 'Metas egne tal for køb og værdi er adskilt fra butikkens salg. Meta-salg er ikke ekstra salg, og annoncer trækkes kun én gang. Kampagnerne er opdigtede.',
     },
     {
-      path: '/vision', target: '[data-tour="vision"] h2', title: 'Visionen',
-      text: 'Tre kolonner: det der virker i dag, det der er planlagt, og det der indtil videre er koncept.',
+      path: '/likviditet', target: '[data-test="cash-now"]', title: 'Likviditet (koncept)',
+      text: 'Penge på kontoen er ikke det samme som fortjeneste: penge er bundet i varer, ikke udbetalt endnu eller skal til momsen. Banksaldoen er opdigtet i demoen.',
     },
   ];
 }
