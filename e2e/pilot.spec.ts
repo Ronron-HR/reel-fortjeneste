@@ -541,7 +541,7 @@ test.describe('8. én periode overalt og ét overblik', () => {
     }
     await page.goto('./#/ordrer');
     await expect(page.locator('[data-test="count"]')).toHaveText(/[0-9]/);
-    const listed = [0, await page.locator('[data-test="count"]').innerText()];
+    const listed = ['', await page.locator('[data-test="count"]').innerText()];
     // Ordrer-siden tæller også ordrer, der kun har en refundering i perioden; Overblik tæller ordrer med salg.
     const count = Number(listed![1]!.replace(/\./g, ''));
     expect(count).toBeGreaterThanOrEqual(orders);
