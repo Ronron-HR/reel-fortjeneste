@@ -88,7 +88,7 @@ export function planPage(context: Context, redraw: () => void): Child {
 
   return h('div', { class: 'pd pa' },
     h('header', { class: 'pd-head' }, h('h1', {}, 'Hvad har jeg råd til?'),
-      h('p', { class: 'muted' }, tag('Koncept', 'tag-concept'), ' Prøv en beslutning, og se, hvad den gør ved pengene på kontoen. Opdigtede tal for Fjordlin; en forventning, ikke en garanti.')),
+      h('p', { class: 'muted' }, tag('Koncept', 'tag-concept'), ' Prøv en beslutning og se, hvad den gør ved pengene. Opdigtede tal; en forventning, ikke en garanti.')),
     h('section', { class: 'pd-q', 'data-test': 'afford-now' },
       h('h2', {}, 'Penge på kontoen om fire uger'),
       h('p', { class: 'muted' }, `Perioden er ${dayYear(from)} til ${dayYear(to)}.`),

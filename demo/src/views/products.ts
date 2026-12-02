@@ -202,7 +202,7 @@ export function productDetail(id: string, context: Context): Child {
   ];
 
   return [
-    h('p', {}, h('a', { href: link('/produkter', query) }, 'Tilbage til produkter')),
+    h('p', { class: 'crumb' }, h('a', { href: link('/produkter', query) }, 'Tilbage til produkter')),
     h('h1', {}, known.title),
     !report && invalidPeriod(),
     report && !row && empty('Ingen salg i perioden', 'Vælg en anden periode i toppen.'),

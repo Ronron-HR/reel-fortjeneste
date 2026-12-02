@@ -69,15 +69,7 @@ export function trendChart(options: {
       values.forEach((v, i) => { if (v === null) parts.push([]); else parts.at(-1)!.push([X(i), Y(v)]); });
       return parts.filter((p) => p.length > 1);
     };
-    const threads: SVGElement[] = [];
-    for (let i = 0; i < count; i++) {
-      const [a, b] = [now.values[i], before.values[i]];
-      if (a === null || a === undefined || b === null || b === undefined) continue;
-      for (let k = -2; k <= 2; k++) {
-        const x = X(i) + k * (narrow ? 3 : 4.5);
-        threads.push(s('path', { d: `M${x.toFixed(1)} ${Y(a).toFixed(1)}V${Y(b).toFixed(1)}`, class: a >= b ? 's-more' : 's-less' }));
-      }
-    }
+    // Tråde mellem linjerne hører til forsiden; i appen er det to almindelige linjer.
     const rule = s('path', { class: 's-rule', d: '' });
     const dots = [s('circle', { class: 's-dot-before', r: 5 }), s('circle', { class: 's-dot-now', r: 7 })] as const;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -87,7 +79,6 @@ export function trendChart(options: {
       ...found.map((v) => s('path', { class: v === 0 ? 's-grid zero' : 's-grid', d: `M8 ${Y(v * 100)}H${W}` })),
       ...found.map((v) => s('text', { class: 's-axis', x: 8, y: Y(v * 100) - 6 }, `${v.toLocaleString('da-DK')} kr.`)),
       ...labels.map((l, i) => (narrow && i % 2 ? null : s('text', { class: 's-axis', x: X(i), y: H - 8, 'text-anchor': i === 0 ? 'start' : i === count - 1 ? 'end' : 'middle' }, l))).filter((n): n is SVGElement => !!n),
-      ...threads,
       ...line(before.values).map((p) => s('path', { class: 's-before', d: path(p) })),
       ...line(now.values).map((p) => s('path', { class: 's-now', d: path(p) })),
       rule, ...dots);

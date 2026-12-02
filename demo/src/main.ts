@@ -6,6 +6,7 @@ import './om/overview.css';
 // Studio-designet ligger sidst og styrer farver, skrift og form på alle skærme.
 import './studio/studio.css';
 import './studio/pilot.css';
+import './app/system.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
 import { DATA_RANGE, FULL_RANGE } from '../data/periods.ts';

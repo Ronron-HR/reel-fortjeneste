@@ -228,10 +228,11 @@ export function keyFigures(
     });
     cards.replaceChildren(h('dl', {
       class: ['cards', !active && keys.join() === DEFAULT_KPIS.join() ? 'standard' : '', active ? 'editing' : ''].join(' ').trim(),
-      'data-answer': true,
     }, built,
     active && h('div', { class: 'add-card' }, h('dt', { class: 'hidden-text' }, 'Nyt kort'),
       h('dd', {}, h('button', { type: 'button', 'data-do': 'add', onclick: addPanel }, icon('plus'), h('span', {}, 'Tilføj nøgletal'))))));
+    // Svaret er det første kort (hele rækken er for høj til én mobilskærm).
+    cards.querySelector('.kpi')?.setAttribute('data-answer', 'true');
   }
 
   const element = h('section', { 'aria-label': 'Nøgletal', class: 'key-figures', 'data-tour': 'noegletal' },

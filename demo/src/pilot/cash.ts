@@ -50,7 +50,7 @@ export function cashPage(context: Context, redraw: () => void): Child {
   const vat = plan.nextVat;
   return h('div', { class: 'pd' },
     h('header', { class: 'pd-head' }, h('h1', {}, 'Likviditet'),
-      h('p', { class: 'muted' }, tag('Koncept', 'tag-concept'), ' Opdigtede tal. En butik kan tjene penge og alligevel mangle dem på kontoen, fordi de er bundet i varer, ikke udbetalt endnu eller skal til momsen.')),
+      h('p', { class: 'muted' }, tag('Koncept', 'tag-concept'), ' Opdigtede tal. Penge på kontoen er ikke det samme som fortjeneste.')),
     h('section', { class: 'pd-q', 'data-test': 'cash-now' },
       h('h2', {}, 'Hvad står på kontoen?'),
       h('p', { class: 'pd-verdict', 'data-answer': true }, `${wholeKr(plan.balance)} ${own.own === null ? 'ifølge demoens bevægelser' : 'ifølge dig'}`),

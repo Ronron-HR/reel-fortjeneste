@@ -61,8 +61,9 @@ export function drawMenus(current: string, query: URLSearchParams, find: () => v
       h('div', { class: 'menu' }, h('ul', {}, items.map((item) => (item.tagName === 'LI' ? item : h('li', {}, item))))));
   const label = (text: string, kind = '') => h('li', { class: `menu-label ${kind}`.trim() }, text);
 
-  document.querySelector('.menu-top')!.replaceChildren(...MAIN.map((p) => entry(p, current, query)));
-  document.querySelector('.menu-extra')!.replaceChildren(...EXTRA.map((p) => entry(p, current, query)));
+  document.querySelector('.menu-top')!.replaceChildren(...MAIN.map((p) => entry(p, current, query, true)));
+  // Opsætning ligger også i menuspalten på brede skærme; tandhjulet har dem stadig, og smalle skærme bruger "Mere".
+  document.querySelector('.menu-extra')!.replaceChildren(...EXTRA.map((p) => entry(p, current, query)), ...MORE.filter((p) => p.path !== '/start').map((p) => entry(p, current, query, true)));
   // Tandhjulet: opsætning og forbindelser, og på smalle skærme også det, menuspalten ellers viser.
   const concept = () => [label('Koncepter (demodata)'), ...CONCEPT.map((p) => entry(p, current, query, true))];
   document.querySelector('#tools')!.replaceChildren(

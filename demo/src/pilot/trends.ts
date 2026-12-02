@@ -60,7 +60,7 @@ export function trendsPage(context: Context, redraw: () => void): Child {
 
   return h('div', { class: 'pd' },
     h('header', { class: 'pd-head' }, h('h1', {}, 'Udvikling'),
-      h('p', { class: 'muted' }, 'Hvordan butikken har det måned for måned og år for år. Tal for november er til og med den 22., så den måned er endnu ikke slut.')),
+      h('p', { class: 'muted' }, 'Måned for måned og år for år. November er til og med den 22.')),
     h('section', { class: 'pd-q', 'data-test': 'trend' },
       picker,
       trendChart({

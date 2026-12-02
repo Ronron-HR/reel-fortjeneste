@@ -170,7 +170,7 @@ export function measure(m: Metric, ctx: Ctx, range: Range, grain: Grain = 'auto'
   return { value: m.value!(whole), series, labels, partial, smoothed, grain: g };
 }
 
-export interface Change { text: string; direction: 'up' | 'down' | 'flat'; tone: 'gain' | 'loss' | '' }
+export interface Change { text: string; direction: 'up' | 'down' | 'flat'; tone: 'gain' | 'loss' | ''; /** Kort tekst til ændringsmærket på et kort: procent, eller procentpoint for procenttal. */ pill: string }
 
 /** "+1.234,00 kr. (+12,3 %)": absolut og relativ ændring med retning i ord. */
 export function changeOf(m: Metric, now: number | null, before: number | null): Change | null {
@@ -178,10 +178,11 @@ export function changeOf(m: Metric, now: number | null, before: number | null): 
   const diff = now - before;
   const direction = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
   const tone = diff === 0 || m.good === 'none' ? '' : (diff > 0) === (m.good === 'up') ? 'gain' : 'loss';
-  if (diff === 0) return { text: 'Uændret', direction, tone };
+  if (diff === 0) return { text: 'Uændret', direction, tone, pill: '0 %' };
   const sign = diff > 0 ? '+' : '−';
   const abs = Math.abs(diff);
   const body = m.unit === 'kr' ? wholeKr(abs) : m.unit === 'pct' ? `${formatTenths(abs).replace(' %', '')} procentpoint` : m.unit === 'ratio' ? (abs / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 }) : abs.toLocaleString('da-DK');
   const pct = m.unit === 'pct' || before === 0 ? '' : ` (${diff > 0 ? '+' : '−'}${(Math.abs(diff / before) * 100).toLocaleString('da-DK', { maximumFractionDigits: 1 })} %)`;
-  return { text: `${sign}${body}${pct}`, direction, tone };
+  const pill = m.unit === 'pct' ? `${sign}${formatTenths(abs).replace(' %', '')} pp` : before === 0 ? `${sign}${body}` : `${sign}${(Math.abs(diff / before) * 100).toLocaleString('da-DK', { maximumFractionDigits: 1 })} %`;
+  return { text: `${sign}${body}${pct}`, direction, tone, pill };
 }

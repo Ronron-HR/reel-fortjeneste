@@ -33,7 +33,7 @@ export function costsPage(context: Context, redraw: () => void): Child {
   const own = pilot();
   return h('div', { class: 'pd' },
     h('header', { class: 'pd-head' }, h('h1', {}, 'Omkostninger'),
-      h('p', { class: 'muted' }, 'Ret og udfyld, hvad en vare koster, og hvad butikken ellers bruger penge på. Rettelser slår straks igennem i alle tal og gemmes kun i denne browser.')),
+      h('p', { class: 'muted' }, 'Rettelser slår igennem i alle tal og gemmes kun i denne browser.')),
     h('nav', { class: 'pc-jump', 'aria-label': 'Hvad vil du gøre?', 'data-test': 'cost-jump' },
       h('p', { class: 'pc-jump-title' }, 'Hvad vil du gøre?'),
       h('ul', {}, [

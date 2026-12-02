@@ -521,6 +521,7 @@ const VIEWS = [
 ];
 
 test('5-sekunderstest: hver skærms svar ses uden scroll', async ({ page }) => {
+  test.setTimeout(90_000); // ca. 40 sider med indlæsning og genindlæsning
   for (const hash of VIEWS) {
     await page.goto(`./${hash}`);
     await page.reload();
@@ -1005,7 +1006,7 @@ test('navigation: seks faste sider, eller fire og "Mere"; resten og konceptsider
     await page.goto('./#/rapporter');
   } else {
     await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Økonomi', 'Likviditet', 'Annoncer', 'Produkter', 'Ordrer']);
-    await expect(page.locator('.menu-extra a')).toHaveCount(0);
+    await expect(page.locator('.menu-extra a')).toHaveText(['Omkostninger', 'Integrationer', 'Indstillinger']);
     await page.locator('.gear summary').click();
     await expect(page.locator('.gear .menu a:visible')).toHaveText(['Omkostninger', 'Opsætning', 'Integrationer', 'Indstillinger', 'Annoncer', 'Kunder', 'Spørg dine tal', 'Daglig opsummering', 'Vision']);
     await page.keyboard.press('Escape');

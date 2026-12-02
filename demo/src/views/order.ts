@@ -118,7 +118,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
   const state = found.missing.length > 0 ? 'Mangler data'
     : refunded.refundGross === 0 ? null : refunded.refundGross >= refunded.paidGross ? 'Refunderet' : 'Delvist refunderet';
   return [
-    h('p', {}, h('a', { href: link('/ordrer', context.query) }, 'Tilbage til ordrer')),
+    h('p', { class: 'crumb' }, h('a', { href: link('/ordrer', context.query) }, 'Tilbage til ordrer')),
     h('div', { class: 'order-title' }, h('h1', {}, `Ordre #${order.number} · ${day(order.date)}`), state && tag(state, 'tag-missing')),
     summary,
     suggestion,

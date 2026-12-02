@@ -56,6 +56,7 @@ export function lineChart(options: { series: LineSeries[]; label: string; format
   const all = series.flatMap((x) => x.values).filter((v): v is number => v !== null);
   const box = h('div', { class: 'ac-chart', 'data-test': 'line-chart' });
   const read = h('p', { class: 'ac-read', role: 'status', 'aria-live': 'polite' });
+  const tip = h('div', { class: 'ac-tip', 'aria-hidden': 'true' });
   let at = Math.max(0, count - 1);
   let width = 0;
 
@@ -64,13 +65,17 @@ export function lineChart(options: { series: LineSeries[]; label: string; format
       const v = x.values[at];
       return [h('span', { class: `ac-key k${i}` }, `${x.labels[at] ?? ''}: `), h('strong', {}, v === null || v === undefined ? 'ingen data' : format(v)), ' '];
     }));
+    tip.replaceChildren(h('b', {}, series[0]!.labels[at] ?? ''), ...series.map((x, i) => {
+      const v = x.values[at];
+      return h('span', { class: `ac-tip-row k${i}` }, h('i', { class: `ac-dotkey k${i}` }), h('em', {}, x.name), h('strong', {}, v === null || v === undefined ? 'ingen data' : format(v)));
+    }));
   };
   const draw = () => {
     const W = Math.max(280, Math.round(box.clientWidth || width || 640));
     width = W;
     const narrow = W < 520;
-    const H = narrow ? 210 : 280;
-    const [left, right, top, bottom] = [narrow ? 62 : 78, 12, 12, 26];
+    const H = narrow ? 220 : 300;
+    const [left, right, top, bottom] = [narrow ? 58 : 66, 10, 10, 24];
     const ticks = niceTicks(Math.min(...all, 0), Math.max(...all, 0));
     const [low, high] = [ticks[0]!, ticks.at(-1)!];
     const X = (i: number) => left + (i * (W - left - right)) / Math.max(1, count - 1);
@@ -82,11 +87,13 @@ export function lineChart(options: { series: LineSeries[]; label: string; format
       return d;
     };
     const names = series[0]!.labels;
-    const marks = count <= 1 ? [0] : [0, Math.round((count - 1) / 2), count - 1];
+    const wanted = narrow ? 3 : 6;
+    const marks = count <= 1 ? [0] : [...new Set(Array.from({ length: Math.min(wanted, count) }, (_, k) => Math.round((k * (count - 1)) / Math.max(1, Math.min(wanted, count) - 1))))];
     const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'ac-svg', role: 'img', 'aria-label': `${options.label}. ${options.question}`, tabindex: 0 },
       ...ticks.map((t) => s('path', { class: t === 0 ? 'ac-grid zero' : 'ac-grid', d: `M${left} ${Y(t).toFixed(1)}H${W - right}` })),
       ...ticks.map((t) => s('text', { class: 'ac-axis', x: left - 8, y: (Y(t) + 4).toFixed(1), 'text-anchor': 'end' }, axis(t))),
       ...marks.map((i) => s('text', { class: 'ac-axis', x: X(i).toFixed(1), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === count - 1 ? 'end' : 'middle' }, names[i] ?? '')),
+      ...(series[0] && !series[0].dashed && series[0].values.every((v) => v !== null) ? [s('path', { class: 'ac-area', d: `${line(series[0])}L${X(count - 1).toFixed(1)} ${Y(Math.max(low, 0)).toFixed(1)}L${X(0).toFixed(1)} ${Y(Math.max(low, 0)).toFixed(1)}Z` })] : []),
       ...[...series].reverse().map((x) => s('path', { class: x.dashed ? 'ac-line before' : 'ac-line', d: line(x), fill: 'none' })),
       s('path', { class: 'ac-cursor', d: `M${X(at).toFixed(1)} ${top}V${H - bottom}` }),
       ...series.map((x, i) => (x.values[at] === null || x.values[at] === undefined ? null : s('circle', { class: `ac-dot k${i}`, cx: X(at).toFixed(1), cy: Y(x.values[at]!).toFixed(1), r: 4 }))).filter((n): n is SVGElement => !!n));
@@ -106,15 +113,19 @@ export function lineChart(options: { series: LineSeries[]; label: string; format
       draw();
       box.querySelector<SVGElement>('svg')?.focus();
     });
-    box.replaceChildren(svg as unknown as HTMLElement);
+    box.replaceChildren(svg as unknown as HTMLElement, tip);
     say();
+    const xPx = X(at);
+    tip.style.left = `${xPx > W * 0.6 ? xPx - 12 : xPx + 12}px`;
+    tip.style.transform = xPx > W * 0.6 ? 'translateX(-100%)' : 'none';
+    tip.style.top = '8px';
   };
   if (all.length === 0) return h('p', { class: 'state' }, 'Der er ingen data i perioden.');
   new ResizeObserver(() => requestAnimationFrame(() => { if (box.clientWidth && Math.abs(box.clientWidth - width) > 8) draw(); })).observe(box);
   queueMicrotask(draw);
   return h('div', { class: 'ac-wrap' },
     h('p', { class: 'ac-legend' }, series.map((x, i) => h('span', { class: `ac-key k${i}` }, x.name))), box, read,
-    h('p', { class: 'muted ac-hint' }, 'Peg eller brug piletaster for at se dag for dag.'));
+    h('p', { class: 'ac-hint hidden-text' }, 'Peg eller brug piletaster for at se dag for dag.'));
 }
 
 export interface Step { label: string; value: number; note?: string }

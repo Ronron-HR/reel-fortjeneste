@@ -19,3 +19,10 @@ Hver fjernelse skyldes, at funktionen er afløst (det gamle tilpasselige nøglet
 | e2e/oviametric.spec.ts | overblik: periode B kan skiftes til sidste år | Det gamle sammenligningsvalg (Perioden før / Samme dage sidste år) er afløst af den globale vælger; testet i pilot.spec afsnit 7 |
 | e2e/sums.spec.ts | overblik: dagene i grafen summerer | Dagsgrafen er fjernet; invarianten (dage og uger summerer til periodens tal) er flyttet til enhedstest i tests/app.test.ts |
 | e2e/demo.spec.ts | søgning følger de valgte nøgletal | Valgte nøgletal findes nu i det nye Overblik; søgning til Tilpas nøgletal testes i pilot.spec |
+
+## Ændrede præsentationstests (konkurrencedesign, 2/12; ingen slettet, ingen låst tal ændret)
+| Fil | Test | Ændring og begrundelse |
+|---|---|---|
+| e2e/pilot.spec.ts | 2. ejer med manglende kostpriser; 7. appen (vandfaldet …) | Tillidslinjen ligger nu i kortet "Datagrundlag" under diagrammet (niveau 2) og et mærke "Foreløbige tal" i værktøjslinjen. Selektoren `[data-test="q-earn"] [data-test="trust"]` er flyttet til `[data-test="trust"]`; samme `data-level`. |
+| e2e/pilot.spec.ts | 5. tilbagevendende ejer på mobil | `.pd-verdict` skulle ses i første skærm. Svaret på Overblik er nu kortet "Resultat før skat" (`data-answer`); testen kræver det kort i første skærm. |
+| e2e/demo.spec.ts | navigation (desktop) | Menuspalten har nu gruppen "Opsætning" (Omkostninger, Integrationer, Indstillinger) i `.menu-extra`; forventningen er ændret fra 0 til de tre links. Tandhjulet har dem stadig. |

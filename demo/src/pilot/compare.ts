@@ -16,8 +16,7 @@ export function comparePage(context: Context, redraw: () => void): Child {
   const r = resolve(context);
   const head = [
     h('header', { class: 'pd-head' },
-      h('h1', {}, 'Sammenlign'),
-      h('p', { class: 'muted' }, 'Stil to perioder op mod hinanden. Datoerne står altid øverst, og en periode, der ikke er slut, tæller kun lige så mange dage som den anden.')),
+      h('h1', {}, 'Sammenlign')),
     compareBar(context, r, redraw),
   ];
   if (!r.a?.found || !r.b?.found) return h('div', { class: 'pd' }, head, h('p', { class: 'state', role: 'status' }, r.cmp.note ?? 'Vælg en sammenligning.'));

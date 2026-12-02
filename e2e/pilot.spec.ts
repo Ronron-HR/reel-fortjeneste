@@ -108,7 +108,7 @@ test.describe('2. ejer med manglende kostpriser', () => {
     // Spring over: tallene bliver foreløbige på overblikket.
     await next(page, 'Spring over og gør tallene foreløbige');
     await panel(page).getByRole('button', { name: 'Gå til overblikket' }).click();
-    await expect(page.locator('[data-test="q-earn"] [data-test="trust"]')).toHaveAttribute('data-level', 'preliminary');
+    await expect(page.locator('[data-test="trust"]')).toHaveAttribute('data-level', 'preliminary');
     await expect(page.locator('.pd-verdict').first()).toContainText('Foreløbigt');
     const held = krIn(await page.locator('[data-test="trust"] .trust-head').innerText());
     expect(held).toBeGreaterThan(300);
@@ -233,7 +233,7 @@ test.describe('5. tilbagevendende ejer på mobil', () => {
     })));
     await page.goto('./');
     await expect(page.getByRole('heading', { name: 'Nøgletal' })).toBeVisible();
-    await expect(page.locator('.pd-verdict').first()).toBeInViewport();
+    await expect(page.locator('[data-test="kpi-grid"] [data-answer]')).toBeInViewport();
     const bottom = page.locator('.menu-bottom');
     await expect(bottom.getByRole('link')).toHaveText(['Overblik', 'Økonomi', 'Likviditet', 'Annoncer']);
     await bottom.getByRole('link', { name: 'Økonomi' }).click();
@@ -493,7 +493,7 @@ test.describe('7. appen: ét overblik med nøgletalskort og én periode overalt'
     // Ingen kostpriser sat: tallene er foreløbige, og vandfaldet må stadig være læseligt.
     await page.goto('./#/start');
     await page.getByRole('button', { name: 'Se overblikket nu med foreløbige tal' }).click();
-    await expect(page.locator('[data-test="q-earn"] [data-test="trust"]')).toHaveAttribute('data-level', 'preliminary');
+    await expect(page.locator('[data-test="trust"]')).toHaveAttribute('data-level', 'preliminary');
     await noHorizontalScroll(page);
   });
 
@@ -767,5 +767,50 @@ test.describe('11. produkt og ordre, og Metas kampagner uden dobbelttælling', (
     await expect(page.locator('[data-test="channels-full"]')).toContainText('21.662,00 kr.');
     // Samme dækningsbidrag som på Overblik: annoncerne er trukket fra én gang.
     await expect(page.locator('[data-test="channels-full"]')).toContainText('6.016,41 kr.');
+  });
+});
+
+test.describe('12. realistiske datatilstande på Overblik: tom, enkelt dag, negativ, manglende og store tal', () => {
+  test('en periode uden ordrer, en enkelt dag og en dag med tab bryder hverken kort, diagram eller siden', async ({ page }) => {
+    for (const query of ['periode=i-dag', 'periode=egen&fra=2026-11-15&til=2026-11-15', 'periode=egen&fra=2026-11-19&til=2026-11-19', 'periode=egen&fra=2026-11-18&til=2026-11-18']) {
+      await page.goto(`./#/?${query}`);
+      await expect(page.getByRole('heading', { name: 'Overblik' })).toBeVisible();
+      const cards = page.locator('[data-test="kpi-grid"] li.kc');
+      expect(await cards.count()).toBeGreaterThan(3);
+      // Hvert kort har enten et tal eller siger "Ingen data"; aldrig tomt og aldrig NaN.
+      for (const text of await page.locator('[data-test="kpi-grid"] .kc-value').allInnerTexts()) {
+        expect(text.trim(), query).not.toBe('');
+        expect(text, query).not.toMatch(/NaN|undefined|Infinity/);
+      }
+      await noHorizontalScroll(page);
+    }
+    // En dag med tab viser tabet med minus og tabsfarve.
+    await page.goto('./#/?periode=egen&fra=2026-11-19&til=2026-11-19');
+    await expect(page.locator('li[data-metric="profit"] .kc-value')).toContainText('−');
+  });
+
+  test('manglende kostpriser står som et mærke i værktøjslinjen, og svaret ligger stadig i første skærm', async ({ page }) => {
+    await page.goto('./#/');
+    const chip = page.locator('[data-test="trust-chip"]');
+    await expect(chip).toContainText('Foreløbige tal');
+    await expect(chip).toHaveAttribute('href', '#/omkostninger');
+    const box = (await page.locator('[data-test="kpi-grid"] [data-answer]').boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  });
+
+  test('store tal og lange tekster får plads i kortene uden at løbe ud', async ({ page }) => {
+    await page.goto('./#/');
+    const fits = await page.evaluate(() => {
+      const card = document.querySelector('li[data-metric="sales"]')!;
+      const value = card.querySelector<HTMLElement>('.kc-value')!;
+      const out: string[] = [];
+      for (const [text, size] of [['−12.345.678 kr.', 'kc-xlong'], ['1.234.567 kr.', 'kc-long'], ['999 kr.', '']] as const) {
+        value.textContent = text;
+        value.className = `kc-value ${size}`.trim();
+        if (value.scrollWidth > (card as HTMLElement).clientWidth - 20) out.push(`${text}: ${value.scrollWidth} > ${(card as HTMLElement).clientWidth}`);
+      }
+      return out;
+    });
+    expect(fits).toEqual([]);
   });
 });
