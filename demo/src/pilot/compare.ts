@@ -8,8 +8,9 @@ import { figureButton, showBreakdown } from '@reel/screens/dom';
 import { h, type Child } from '../dom.ts';
 import { both, currentOrder } from '../views/comparisonPage.ts';
 import { type Context } from '../ui.ts';
-import { delta } from './dashboard.ts';
-import { compareBar, leadList, periodStatus, resolve, short, trustLine, why } from './shared.ts';
+import { delta } from './delta.ts';
+import { compareBar } from '../app/viewBar.ts';
+import { leadList, periodStatus, resolve, short, trustLine, why } from './shared.ts';
 
 export function comparePage(context: Context, redraw: () => void): Child {
   const r = resolve(context);
@@ -43,7 +44,7 @@ export function comparePage(context: Context, redraw: () => void): Child {
         figure('Resultat før skat', 'cmp-profit', 'profit', periodProfit)),
       trustLine(ra),
       periodStatus(context, r)),
-    h('section', { class: 'pd-q' }, h('h2', {}, 'Hvor blev forskellen af?'), why(context, r)),
+    h('section', { class: 'pd-q' }, h('h2', {}, 'Hvor blev forskellen af?'), why(context, r, { fold: true })),
     h('section', { class: 'pd-q' },
       h('h2', {}, 'Varerne bag ændringen'),
       h('p', { class: 'muted' }, 'Fortjenesten pr. vare efter annoncer. Varer med mindre salg kan stadig have givet mere, hvis de var billigere at sælge.'),

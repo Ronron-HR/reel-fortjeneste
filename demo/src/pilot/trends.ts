@@ -8,7 +8,7 @@ import { segmented } from '@reel/screens/dom';
 import { h, type Child } from '../dom.ts';
 import { keepInAddress, tag, type Context } from '../ui.ts';
 import { seasonStrip, trendChart } from './charts.ts';
-import { delta } from './dashboard.ts';
+import { delta } from './delta.ts';
 import { short } from './shared.ts';
 
 const SHORT = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];

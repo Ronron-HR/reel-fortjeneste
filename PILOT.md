@@ -100,3 +100,9 @@ En kostpris står kun som Faktisk, når ordren er lagt efter installationen, og 
 ## Fjern appen
 
 I Shopify Admin: **Indstillinger**, siden med apps (og salgskanaler), vælg Reel fortjeneste, og afinstallér. Sig også til os, så vi kan bekræfte, at data er slettet.
+
+## Pilotniveauer for demoen (2/12 2026)
+
+- **A, demo-klar:** forside og app med fiktive data (Fjordlin) kan vises uden forklaring. Intet er forbundet.
+- **B, klar til brugbarhedstest med en mulig pilotkunde:** nøgletalskort, global periode og sammenligning, omkostninger med dato og fortryd, "Hvad har jeg råd til?" med laveste saldo. Test med rigtige personer er ikke gjort; simulerede gennemgange er ikke kundevalidering.
+- **C, installation i en rigtig butik:** kræver backend, Shopify-login, synkronisering af rigtig historik, Meta-autorisation, sikker hosting, privatlivsdokumentation og test i en rigtig butik. Ikke målet nu. Demoen påstår ikke produktionsparathed, og pris er ikke besluttet.

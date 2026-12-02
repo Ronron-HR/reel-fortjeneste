@@ -29,10 +29,17 @@ export const COST_YEAR_START: IsoDate = '2026-01-01';
 function costFor(line: OrderLine, date: IsoDate, book: CostBook): Known {
   const entry = book.entries[line.productId];
   const lacking = book.missing.includes(line.productId);
-  if (date >= COST_YEAR_START) {
+  // Prisen gælder fra "since" (som standard fra årets start). Ordrer før den dato beholder den tidligere pris og
+  // omskrives aldrig tavst: den, butiksejeren selv har skrevet som tidligere pris, ellers datafilens egen, ellers ukendt.
+  const since = entry?.now !== undefined && entry.since && entry.since > COST_YEAR_START ? entry.since : COST_YEAR_START;
+  if (date >= since) {
     if (entry?.now !== undefined) {
       return entry.now === line.unitCost.ore ? line.unitCost : { ore: entry.now, source: 'Simuleret' };
     }
+    return lacking ? { ore: null, source: line.unitCost.source } : line.unitCost;
+  }
+  if (date >= COST_YEAR_START) {
+    if (typeof entry?.before === 'number') return entry.before === line.unitCost.ore ? line.unitCost : { ore: entry.before, source: 'Simuleret' };
     return lacking ? { ore: null, source: line.unitCost.source } : line.unitCost;
   }
   if (entry?.before === 'same') {

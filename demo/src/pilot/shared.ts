@@ -4,7 +4,7 @@
  */
 import { formatKr, type PeriodReport, type Range } from '@reel/engine';
 import {
-  campaignFlow, campaignResult, comparison, gapSentence, MODE_NAMES, rangeText, signedKr, trust,
+  campaignFlow, campaignResult, comparison, gapSentence, rangeText, signedKr, trust,
   type CampaignResult, type Comparison, type Lead, type ModeId, type BridgeKey,
 } from '@reel/screens';
 import { figureButton, showBreakdown } from '@reel/screens/dom';
@@ -13,7 +13,9 @@ import { h, type Child } from '../dom.ts';
 import { bridgeFigure, motionButton } from '../studio/threads.ts';
 import { tag, type Context } from '../ui.ts';
 import { both, currentOrder, STEP_AMOUNT, status, type Side } from '../views/comparisonPage.ts';
-import { pilot, update } from './state.ts';
+import { waterfall } from '../app/charts.ts';
+import { isEvent, resolveView } from '../app/range.ts';
+import { view } from '../app/view.ts';
 import type { World } from './world.ts';
 
 
@@ -42,79 +44,25 @@ export function sideOf(w: World, range: Range): Side {
 
 export function resolve(context: Context, modeOverride?: ModeId): Resolved {
   const w = context.world();
-  const own = pilot().comparison;
-  const id = modeOverride ?? own.mode;
-  const cmp = comparison(id, w.today, w.range, {
-    custom: own.from && own.to && own.a && own.b ? { a: { from: own.a, to: own.b }, b: { from: own.from, to: own.to } } : undefined,
-    campaigns: CAMPAIGN_PERIODS, pick: [own.pickA, own.pickB],
-  });
-  const swapped = modeOverride === undefined && own.swap && cmp.ready;
-  const [a, b] = swapped ? [cmp.b, cmp.a] : [cmp.a, cmp.b];
-  const names = swapped ? [cmp.bName, cmp.aName] as const : [cmp.aName, cmp.bName] as const;
-  return { cmp, a: cmp.ready && a ? sideOf(w, a) : null, b: cmp.ready && b ? sideOf(w, b) : null, w, names };
-}
-
-const GROUPS: { title: string; ids: ModeId[] }[] = [
-  { title: 'Måned for måned', ids: ['maaned', 'sidste-maaned', 'forrige'] },
-  { title: 'Mod sidste år', ids: ['samme-maaned', 'sidste-aar', 'aar-til-dato', 'helaar'] },
-  { title: 'Begivenheder og kampagner', ids: ['optakt', 'black-friday', 'black-week', 'kampagner'] },
-  { title: 'Dine egne datoer', ids: ['egen'] },
-];
-
-/** Den valgte sammenligning med datoerne, og en menu, der viser, hvad der kan vælges og hvorfor ikke resten. */
-export function compareBar(context: Context, r: Resolved, redraw: () => void): HTMLElement {
-  const own = pilot().comparison;
-  const pick = (mode: ModeId) => { update((p) => { p.comparison.mode = mode; p.comparison.swap = false; }); redraw(); };
-  const shown = (id: ModeId) => resolve(context, id);
-  const item = (id: ModeId) => {
-    const c = id === own.mode ? r.cmp : shown(id).cmp;
-    return h('li', { class: id === own.mode ? 'on' : '' },
-      h('button', { type: 'button', 'aria-pressed': String(id === own.mode), disabled: !c.ready && id !== 'egen' && id !== 'kampagner', onclick: () => pick(id) }, MODE_NAMES[id]),
-      c.ready && c.a && c.b ? h('small', {}, `${short(c.a)} mod ${short(c.b)}`) : h('small', {}, c.note ?? ''));
+  if (modeOverride !== undefined) {
+    const cmp = comparison(modeOverride, w.today, w.range, { campaigns: CAMPAIGN_PERIODS, pick: ['optakt-26', 'optakt-25'] });
+    return { cmp, a: cmp.ready && cmp.a ? sideOf(w, cmp.a) : null, b: cmp.ready && cmp.b ? sideOf(w, cmp.b) : null, w, names: [cmp.aName, cmp.bName] as const };
+  }
+  const v = view();
+  if (isEvent(v.period)) {
+    const mode: ModeId = v.period === 'black-friday' ? 'black-friday' : v.period === 'black-week' ? 'black-week' : 'kampagner';
+    const cmp = comparison(mode, w.today, w.range, { campaigns: CAMPAIGN_PERIODS, pick: ['optakt-26', 'optakt-25'] });
+    return { cmp, a: cmp.ready && cmp.a ? sideOf(w, cmp.a) : null, b: cmp.ready && cmp.b ? sideOf(w, cmp.b) : null, w, names: [cmp.aName, cmp.bName] as const };
+  }
+  const res = resolveView(v, w.today);
+  const [sa, sb] = [res.a ? sideOf(w, res.a) : null, res.b ? sideOf(w, res.b) : null];
+  const covered = !!sa?.found && !!sb?.found;
+  const missing = res.a && !sa?.found ? 'Der er ingen data for perioden endnu.' : res.b && !sb?.found ? `Der er ingen data for sammenligningsperioden (data starter ${rangeText({ from: w.range.from, to: w.range.from }).replace(/ til .*/, '')}).` : null;
+  const cmp: Comparison = {
+    id: 'egen', name: 'Valgt periode', a: res.a, b: res.b, aName: res.aName, bName: res.bName,
+    ready: covered && !res.problem, note: res.problem ?? missing ?? res.note, instead: null,
   };
-  const [a, b] = [r.a?.range, r.b?.range];
-  return h('section', { class: 'pc-bar', 'aria-label': 'Sammenligning', 'data-test': 'compare-bar' },
-    h('p', { class: 'pc-name' }, MODE_NAMES[own.mode]),
-    h('p', { class: 'pc-dates', 'aria-live': 'polite' },
-      a && b ? [h('strong', {}, r.names[0] || short(a)), ' ', h('span', {}, short(a)), h('span', { class: 'pc-vs' }, 'mod'), h('strong', {}, r.names[1] || short(b)), ' ', h('span', {}, short(b))]
-        : h('span', { class: 'pc-none' }, r.cmp.note ?? 'Ingen sammenligning')),
-    own.mode === 'egen' && customForm(redraw),
-    own.mode === 'kampagner' && campaignForm(redraw),
-    r.cmp.ready && r.cmp.note && h('p', { class: 'pc-note' }, r.cmp.note),
-    !r.cmp.ready && r.cmp.instead && h('p', { class: 'pc-note' },
-      h('button', { type: 'button', class: 'link', onclick: () => pick(r.cmp.instead!) }, `Vis ${MODE_NAMES[r.cmp.instead!].toLowerCase()} i stedet`)),
-    h('details', { class: 'pc-menu' },
-      h('summary', {}, 'Skift sammenligning'),
-      h('div', { class: 'pc-groups' }, GROUPS.map((g) => h('div', {}, h('h3', {}, g.title), h('ul', {}, g.ids.map(item)))),
-        r.cmp.ready && h('p', {}, h('button', { type: 'button', class: 'link', onclick: () => { update((p) => { p.comparison.swap = !p.comparison.swap; }); redraw(); } },
-          own.swap ? 'Vend tilbage' : 'Byt om på de to perioder')))));
-}
-
-function customForm(redraw: () => void): HTMLElement {
-  const own = pilot().comparison;
-  const input = (name: string, label: string, value: string) => h('label', {}, label, h('input', { type: 'date', name, value }));
-  return h('form', {
-    class: 'pc-custom', 'data-test': 'custom-periods',
-    onsubmit: (event: Event) => {
-      event.preventDefault();
-      const f = new FormData(event.target as HTMLFormElement);
-      update((p) => {
-        [p.comparison.a, p.comparison.b, p.comparison.from, p.comparison.to] = ['a-fra', 'a-til', 'b-fra', 'b-til'].map((n) => String(f.get(n))) as [string, string, string, string];
-      });
-      redraw();
-    },
-  },
-  h('fieldset', {}, h('legend', {}, 'Ny periode'), input('a-fra', 'Fra', own.a || '2026-11-01'), input('a-til', 'Til', own.b || '2026-11-22')),
-  h('fieldset', {}, h('legend', {}, 'Sammenlignes med'), input('b-fra', 'Fra', own.from || '2025-11-01'), input('b-til', 'Til', own.to || '2025-11-22')),
-  h('button', { type: 'submit', class: 'button primary' }, 'Brug perioderne'));
-}
-
-function campaignForm(redraw: () => void): HTMLElement {
-  const own = pilot().comparison;
-  const select = (name: 'pickA' | 'pickB', label: string) => h('label', {}, label, h('select', {
-    onchange: (event: Event) => { const v = (event.target as HTMLSelectElement).value; update((p) => { p.comparison[name] = v; }); redraw(); },
-  }, CAMPAIGN_PERIODS.map((c) => h('option', { value: c.id, selected: c.id === own[name] }, `${c.name} (${short(c)})`))));
-  return h('div', { class: 'pc-custom' }, select('pickA', 'Kampagne'), select('pickB', 'Sammenlignes med'));
+  return { cmp, a: cmp.ready ? sa : null, b: cmp.ready ? sb : null, w, names: [res.aName, res.bName] as const };
 }
 
 /** "Kan jeg stole på tallene?": hvor meget er kendt, skønnet eller mangler. */
@@ -153,7 +101,14 @@ export function why(context: Context, r: Resolved, options: { fold?: boolean } =
   const rows = [...(result.sales.change === 0 ? [] : [{ key: 'sales' as const, effect: result.sales.change }]), ...result.costs];
   return h('div', { class: 'pc-why', 'data-test': 'why' },
     h('p', { class: 'pc-gap' }, h('span', {}, sentence.happened), ' ', h('strong', {}, sentence.open)),
-    flow ? h('div', { class: 's-dark' },
+    waterfall({
+      label: `Fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}`,
+      start: { label: `Dækningsbidrag ${r.names[1]}`, value: result.contribution.before, note: short(b.range) },
+      steps: rows.map((row) => ({ label: stepLabel(result, row.key), value: row.effect, note: detail(row.key) })),
+      end: { label: `Dækningsbidrag ${r.names[0]}`, value: result.contribution.now, note: short(a.range) },
+      onOpen: (i) => open(rows[i]!.key),
+    }),
+    flow ? h('details', { class: 'pd-more', 'data-test': 'threads' }, h('summary', {}, 'Vis som tråde (valgfri forklaring)'), h('div', { class: 's-dark' },
       bridgeFigure({
         flow,
         label: `Tråde fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}. Tallene står i tabellen under.`,
@@ -164,7 +119,7 @@ export function why(context: Context, r: Resolved, options: { fold?: boolean } =
       }),
       h('p', { class: 's-unit' }, `Hver hel tråd er ${formatKr(flow.unit)} Tryk på en post for ordrerne bag.`),
       motionButton())
-      : h('p', { class: 'muted' }, 'Et af de to dækningsbidrag er negativt, så forskellen vises kun som tabel.'),
+) : null,
     foldable(h('table', { class: 's-gap-table' },
       h('caption', {}, `Fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}`),
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Post'), h('th', { scope: 'col' }, 'Virkning'))),

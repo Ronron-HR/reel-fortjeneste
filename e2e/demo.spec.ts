@@ -623,7 +623,7 @@ test('startsiden viser før og efter fra demobutikken, og tallene passer med ove
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Integrationer');
   await page.goBack();
   await page.getByRole('link', { name: 'Se demoen' }).click();
-  await expect(page.getByRole('heading', { name: 'Hvor meget tjener jeg?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nøgletal' })).toBeVisible();
   await page.goto('./#/noegletal');
   await expect(afterFixed(page)).toHaveText('5.696,41 kr.');
   await expect(figure(page, 'paid')).toHaveText('27.527,50 kr.');
@@ -659,9 +659,9 @@ test('rundturen fremhæver otte elementer ét ad gangen', async ({ page }) => {
   await page.getByRole('button', { name: 'Vis rundtur' }).click();
   const tour = page.getByRole('dialog');
   const expected: [string, string][] = [
-    ['Hvor meget tjener jeg?', '[data-test="q-earn"] .pd-figures'],
+    ['Hvor meget tjener jeg?', '[data-test="kpi-grid"]'],
     ['Sammenligning og datoer', '[data-test="compare-bar"]'],
-    ['Hvorfor har det ændret sig?', '[data-test="q-why"] .s-dark'],
+    ['Hvorfor har det ændret sig?', '[data-test="q-why"] [data-test="waterfall"]'],
     ['Hvad bør jeg undersøge?', '[data-test="q-check"]'],
     ['Hvad har jeg råd til? (koncept)', '[data-test="afford-now"]'],
     ['Kostpriser og tillid', '[data-test="cost-status"]'],
@@ -1038,20 +1038,19 @@ test('produkter viser returandel og fortjeneste efter returer', async ({ page })
 test('navigation: seks faste sider, eller fire og "Mere"; resten og konceptsiderne ligger i en menu', async ({ page, isMobile }) => {
   await page.goto('./#/noegletal');
   if (isMobile) {
-    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Sammenlign', 'Råd til?', 'Annoncer']);
+    await expect(page.locator('.menu-bottom > a')).toHaveText(['Overblik', 'Økonomi', 'Likviditet', 'Annoncer']);
     await expect(page.locator('.menu-bottom summary')).toHaveText('Mere');
     await page.locator('.menu-bottom summary').click();
-    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Produkter', 'Ordrer', 'Udvikling', 'Likviditet', 'Omkostninger', 'Rapporter', 'Alle nøgletal', 'Tab-analyse',
-      'Opsætning', 'Integrationer', 'Indstillinger', 'Annoncer', 'Kunder', 'Spørg dine tal', 'Daglig opsummering', 'Vision']);
+    await expect(page.locator('.menu-bottom .menu a')).toHaveText(['Produkter', 'Ordrer', 'Omkostninger', 'Opsætning', 'Integrationer', 'Indstillinger', 'Alle nøgletal', 'Annoncer', 'Kunder', 'Spørg dine tal', 'Daglig opsummering', 'Vision']);
     await noHorizontalScroll(page);
-    await page.locator('.menu-bottom .menu a', { hasText: 'Rapporter' }).click();
+    await page.goto('./#/rapporter');
   } else {
-    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Sammenlign', 'Råd til?', 'Annoncer', 'Produkter', 'Ordrer']);
-    await expect(page.locator('.menu-extra a')).toHaveText(['Udvikling', 'Likviditet', 'Omkostninger', 'Rapporter', 'Alle nøgletal', 'Tab-analyse']);
+    await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Økonomi', 'Likviditet', 'Annoncer', 'Produkter', 'Ordrer']);
+    await expect(page.locator('.menu-extra a')).toHaveCount(0);
     await page.locator('.gear summary').click();
-    await expect(page.locator('.gear .menu a:visible')).toHaveText(['Opsætning', 'Integrationer', 'Indstillinger', 'Annoncer', 'Kunder', 'Spørg dine tal', 'Daglig opsummering', 'Vision']);
+    await expect(page.locator('.gear .menu a:visible')).toHaveText(['Omkostninger', 'Opsætning', 'Integrationer', 'Indstillinger', 'Alle nøgletal', 'Annoncer', 'Kunder', 'Spørg dine tal', 'Daglig opsummering', 'Vision']);
     await page.keyboard.press('Escape');
-    await page.locator('.menu-extra a', { hasText: 'Rapporter' }).click();
+    await page.goto('./#/rapporter');
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rapporter');
   for (const width of [320, 700, 1024, 1141, 1280]) {
@@ -1094,7 +1093,7 @@ test('søg overalt: Ctrl+K og søgeikonet finder ordrer, produkter, sider og nø
   await expect(page.locator('.kpi')).toHaveCount(4);
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: 'Søg' });
-  await expect(dialog.locator('.hit')).toHaveCount(9);
+  await expect(dialog.locator('.hit')).toHaveCount(11);
   await dialog.getByRole('searchbox', { name: 'Søg' }).fill('1056');
   await expect(dialog.getByRole('status')).toHaveText('1 resultat');
   await page.keyboard.press('Enter');

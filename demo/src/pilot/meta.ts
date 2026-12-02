@@ -9,7 +9,8 @@ import { h, type Child } from '../dom.ts';
 import { dayYear, tag, type Context } from '../ui.ts';
 import { threadBars } from './charts.ts';
 import { metaConnect, statusTag } from './metaConnect.ts';
-import { compareBar, resolve, short } from './shared.ts';
+import { compareBar } from '../app/viewBar.ts';
+import { resolve, short } from './shared.ts';
 import { pilot } from './state.ts';
 
 const ratio = (v: number | null) => (v === null ? '–' : (v / 100).toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));

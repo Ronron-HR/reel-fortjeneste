@@ -1,0 +1,13 @@
+/** "+1.234,00 kr. (+12,3 %)" med retning i ord, ikke kun farve. */
+import { formatTenths } from '@reel/engine';
+import { signedKr } from '@reel/screens';
+import { h } from '../dom.ts';
+import { change } from '../model.ts';
+
+export function delta(now: number, before: number, compact = false): HTMLElement {
+  const diff = now - before;
+  const pct = change(now, before);
+  const word = compact ? '' : diff > 0 ? ' mere' : diff < 0 ? ' mindre' : '';
+  return h('span', { class: diff > 0 ? 'gain' : diff < 0 ? 'loss' : '', 'data-direction': diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat' },
+    diff === 0 ? 'Uændret' : `${signedKr(diff)}${word}`, pct !== null && diff !== 0 ? ` (${pct > 0 ? '+' : ''}${formatTenths(pct)})` : '');
+}

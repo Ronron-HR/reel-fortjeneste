@@ -11,25 +11,21 @@ export interface Page {
 
 export const MAIN: Page[] = [
   { path: '/', label: 'Overblik', icon: 'overview' },
-  { path: '/sammenlign', label: 'Sammenlign', icon: 'campaign' },
-  { path: '/planlaeg', label: 'Råd til?', icon: 'cash' },
+  { path: '/okonomi', label: 'Økonomi', icon: 'trend' },
+  { path: '/likviditet', label: 'Likviditet', icon: 'cash' },
   { path: '/meta', label: 'Annoncer', icon: 'campaigns' },
   { path: '/produkter', label: 'Produkter', icon: 'products' },
   { path: '/ordrer', label: 'Ordrer', icon: 'orders' },
 ];
 /** Det, der bruges sjældnere: i menuspalten under de faste sider og under "Mere" på mobil. */
-export const EXTRA: Page[] = [
-  { path: '/udvikling', label: 'Udvikling', icon: 'trend' },
-  { path: '/likviditet', label: 'Likviditet', icon: 'cash' },
-  { path: '/omkostninger', label: 'Omkostninger', icon: 'coins' },
-  { path: '/rapporter', label: 'Rapporter', icon: 'reports' },
-  { path: '/noegletal', label: 'Alle nøgletal', icon: 'overview' },
-  { path: '/tab', label: 'Tab-analyse', icon: 'losses' },
-];
+export const EXTRA: Page[] = [];
+/** Indstillinger: omkostninger, opsætning, forbindelser og konfiguration samlet ét sted. */
 export const MORE: Page[] = [
+  { path: '/omkostninger', label: 'Omkostninger', icon: 'coins' },
   { path: '/start', label: 'Opsætning', icon: 'check' },
   { path: '/forbindelser', label: 'Integrationer', icon: 'plug' },
   { path: '/indstillinger', label: 'Indstillinger', icon: 'settings' },
+  { path: '/noegletal', label: 'Alle nøgletal', icon: 'overview' },
 ];
 /** Konceptsiderne er ikke en del af hovedmenuen. De ligger under "Koncepter", så de ikke forveksles med det, der virker i dag. */
 export const CONCEPT: Page[] = [
@@ -43,6 +39,8 @@ const BOTTOM = 4;
 
 /** Den side i menuen, adressen hører til. */
 export const sectionOf = (section: string): string => section === '' ? '/'
+  : ['sammenlign', 'udvikling', 'rapporter', 'okonomi'].includes(section) ? '/okonomi'
+  : section === 'planlaeg' ? '/likviditet' : section === 'tab' ? '/ordrer'
   : section === 'ordre' ? '/ordrer' : section === 'produkt' ? '/produkter' : `/${section}`;
 
 const inConcept = (path: string) => CONCEPT.some((p) => p.path === path);

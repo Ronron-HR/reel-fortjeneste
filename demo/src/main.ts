@@ -44,13 +44,13 @@ import { settings } from './views/settings.ts';
 import { setupPage } from './views/setupPage.ts';
 import { start } from './views/start.ts';
 import { vision } from './views/vision.ts';
-import { cashPage } from './pilot/cash.ts';
 import { comparePage } from './pilot/compare.ts';
 import { costsPage } from './pilot/costsPage.ts';
-import { dashboard } from './pilot/dashboard.ts';
+import { overview as appOverview } from './app/overview.ts';
 import { metaPage } from './pilot/meta.ts';
 import { onboarding } from './pilot/onboarding.ts';
 import { planPage } from './pilot/plan.ts';
+import { economyPage, liquidityPage } from './pilot/economy.ts';
 import { trendsPage } from './pilot/trends.ts';
 
 const TITLE = document.title;
@@ -126,7 +126,7 @@ function draw() {
   document.documentElement.classList.toggle('om', om);
   const TITLES: Record<string, string> = {
     '': 'Overblik', noegletal: 'Alle nøgletal', kampagne: 'Kampagne', sammenlign: 'Sammenlign', udvikling: 'Udvikling', meta: 'Annoncer',
-    likviditet: 'Likviditet', planlaeg: 'Hvad har jeg råd til?', omkostninger: 'Omkostninger', start: 'Opsætning',
+    likviditet: 'Likviditet', planlaeg: 'Hvad har jeg råd til?', okonomi: 'Økonomi', omkostninger: 'Omkostninger', start: 'Opsætning',
   };
   document.title = !landing && section in TITLES ? `${TITLES[section]} · OviaMetric` : TITLE;
   // Kom-i-gang-listen krydser af, når siden er set.
@@ -134,7 +134,7 @@ function draw() {
   if (section === 'indstillinger' && query.get('sektion') === 'regler') tick({ rules: true });
   drawMenus(sectionOf(section), query, find);
   // Perioden styrer tal; startside, forbindelser, indstillinger og de faste rapporter har ingen.
-  const timeless = ['', 'forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne', 'sammenlign', 'udvikling', 'meta', 'likviditet', 'planlaeg', 'omkostninger', 'start'].includes(section);
+  const timeless = ['', 'forbindelser', 'indstillinger', 'rapporter', 'vision', 'priser', 'opsaetning', 'kampagne', 'sammenlign', 'udvikling', 'meta', 'likviditet', 'planlaeg', 'okonomi', 'omkostninger', 'start'].includes(section);
   periodSlot.replaceChildren(...(landing || timeless ? [] : [periodPicker(path, context.period, query)]));
   const tour = () => {
     location.hash = '/';
@@ -143,13 +143,14 @@ function draw() {
 
   let content: Child;
   if (landing) content = start(context, tour);
-  else if (section === '') content = dashboard(context, render, tour);
+  else if (section === '') content = appOverview(context, render, tour);
   else if (section === 'noegletal') content = overview(context, tour, render);
   else if (section === 'sammenlign') content = comparePage(context, render);
   else if (section === 'udvikling') content = trendsPage(context, render);
   else if (section === 'meta') content = metaPage(context, render);
-  else if (section === 'likviditet') content = cashPage(context, render);
+  else if (section === 'likviditet') content = liquidityPage(context, render);
   else if (section === 'planlaeg') content = planPage(context, render);
+  else if (section === 'okonomi') content = economyPage(context, render);
   else if (section === 'omkostninger') content = costsPage(context, render);
   else if (section === 'start') content = onboarding(context, render);
   else if (section === 'forbindelser') content = connections(render);

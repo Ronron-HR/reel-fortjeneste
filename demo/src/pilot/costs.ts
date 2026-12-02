@@ -3,7 +3,7 @@
  * aldrig 0. Rettelser slår straks igennem i alle tal, og "gælder samme pris sidste år?" skal bekræftes.
  */
 import { formatKr, parseKr, rulesToValues, type Ore } from '@reel/engine';
-import { figures, missingProducts, type CostEntry, type MissingProduct } from '@reel/screens';
+import { COST_YEAR_START, figures, missingProducts, type CostEntry, type MissingProduct } from '@reel/screens';
 import { segmented } from '@reel/screens/dom';
 import { CATALOG, PILOT_MISSING } from '../../data/pilot.ts';
 import { DEMO_RULES } from '../../data/rules.ts';
@@ -87,7 +87,12 @@ export function costTable(context: Context, redraw: () => void, options: CostTab
           save(c.productId, (e) => { e.now = ore; });
           return null;
         }),
-        h('small', { class: 'pc-since' }, `Gælder fra ${entry.since ?? c.since} · ${entry.now !== undefined ? 'skrevet af dig' : c.source}`),
+        entry.now !== undefined ? h('span', { class: 'pc-since' },
+          h('label', {}, 'Gælder fra ', h('input', { type: 'date', name: `since-${c.productId}`, value: entry.since ?? COST_YEAR_START, min: COST_YEAR_START, max: context.file.today, onchange: (event: Event) => { const value = (event.target as HTMLInputElement).value; if (value) save(c.productId, (e) => { e.since = value; }); } })),
+          h('small', {}, (entry.since ?? COST_YEAR_START) > COST_YEAR_START
+            ? ` Skrevet af dig. Ordrer før ${entry.since}: ${typeof entry.before === 'number' ? formatKr(entry.before) : own.missing.includes(c.productId) ? 'ukendt pris, holdes ude af fortjenesten' : 'datafilens egen pris'}. De omskrives ikke.`
+            : ' Skrevet af dig. Gælder hele året; vælg en senere dato, hvis prisen først gælder derfra.'))
+        : h('small', { class: 'pc-since' }, `Gælder fra ${c.since} · ${c.source}`),
         h('span', { class: 'pc-state' }, tag(st.label, st.kind), lacking && h('button', { type: 'button', class: 'link', onclick: () => save(c.productId, (e) => { e.now = c.listCostNow; if (e.before === undefined && own.missing.includes(c.productId)) e.before = c.listCostBefore; }) }, own.missing.includes(c.productId) ? 'Hent fra prisliste' : `Brug ${formatKr(c.listCostNow)} på dem`))),
       h('td', { 'data-label': 'Sidste år' }, choice,
         before === 'own' ? input(`before-${c.productId}`, text(typeof entry.before === 'number' ? entry.before : undefined), `Kostpris sidste år for ${c.title}`, (value) => {

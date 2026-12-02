@@ -16,7 +16,7 @@ function responsive(kind: string, draw: (svg: SVGElement, width: number) => void
   let width = 0;
   new ResizeObserver(([entry]) => {
     const next = Math.round(entry!.contentRect.width);
-    if (next && next !== width) draw(svg, (width = next));
+    if (next && next !== width) { width = next; requestAnimationFrame(() => draw(svg, next)); }
   }).observe(holder);
   return { figure: h('figure', { class: `pc-chart ${kind}` }, holder), svg };
 }

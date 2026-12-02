@@ -4,7 +4,7 @@ import type { TourStep } from './tour.ts';
 export function tourSteps(): TourStep[] {
   return [
     {
-      path: '/', target: '[data-test="q-earn"] .pd-figures', title: 'Hvor meget tjener jeg?',
+      path: '/', target: '[data-test="kpi-grid"]', title: 'Hvor meget tjener jeg?',
       text: 'Dækningsbidraget er det, salget efterlader efter varekøb, fragt, gebyrer og annoncer. Resultat før skat tager de faste udgifter med. Tryk på et tal for at se regnestykket.',
     },
     {
@@ -12,8 +12,8 @@ export function tourSteps(): TourStep[] {
       text: 'Datoerne for begge perioder står altid her. Skift mellem måned mod måned, samme måned sidste år, Black Friday og egne datoer.',
     },
     {
-      path: '/', target: '[data-test="q-why"] .s-dark', title: 'Hvorfor har det ændret sig?',
-      text: 'Trådene viser, hvor forskellen kom fra. Tryk på en post for at se ordrerne bag. Det er sammenhænge i tallene, ikke forklaringer på, hvorfor kunderne handlede.',
+      path: '/', target: '[data-test="q-why"] [data-test="waterfall"]', title: 'Hvorfor har det ændret sig?',
+      text: 'Vandfaldet viser, hvilke poster der flyttede dækningsbidraget. Tryk på en post for at se ordrerne bag; trådene kan vælges som en ekstra forklaring. Det er sammenhænge i tallene, ikke forklaringer på, hvorfor kunderne handlede.',
     },
     {
       path: '/', target: '[data-test="q-check"]', title: 'Hvad bør jeg undersøge?',

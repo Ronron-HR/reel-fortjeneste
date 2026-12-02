@@ -8,7 +8,7 @@ import { icon } from '../icons.ts';
 import { previousRange } from '../model.ts';
 import { link } from '../state.ts';
 import { contribution, periodProfit } from '@reel/screens';
-import { delta } from '../pilot/dashboard.ts';
+import { delta } from '../pilot/delta.ts';
 import { resolve, short } from '../pilot/shared.ts';
 import { empty, marginValue, plural, rangeText, result, tag, type Context } from '../ui.ts';
 

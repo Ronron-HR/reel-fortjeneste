@@ -17,7 +17,8 @@ import { impactLine } from './costsPage.ts';
 import { costBulk, costTable, expensesForm, startMissing } from './costs.ts';
 import { costFilter, costTools, costUndoBar } from './costTools.ts';
 import { metaConnect } from './metaConnect.ts';
-import { compareBar, leadList, resolve, short, trustLine, why } from './shared.ts';
+import { compareBar } from '../app/viewBar.ts';
+import { leadList, resolve, short, trustLine, why } from './shared.ts';
 import { freshPilot, pilot, resetPilot, update } from './state.ts';
 
 export const STEPS = ['Velkommen', 'Kostpriser', 'Første indsigt'];

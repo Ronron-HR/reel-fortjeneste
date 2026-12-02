@@ -36,6 +36,8 @@ export interface PlanChoice {
   incoming: 'paa-vej' | 'forventet';
   /** Forventet salg uden moms pr. annoncekrone; null = seneste 30 dage. */
   salesPerKr: number | null;
+  /** Dagen varekøbet betales (til laveste saldo); null = om en uge. */
+  inventoryDate: string | null;
 }
 
 export const freshPilot = (): Pilot => ({
@@ -74,7 +76,7 @@ export function update(change: (draft: Pilot) => void): Pilot {
 
 export const resetPilot = (): void => store.write(freshPilot());
 
-export const planChoice = (): PlanChoice => ({ inventory: 0, ads: null, reserve: 1_000_000, incoming: 'paa-vej', salesPerKr: null, ...store.read().plan });
+export const planChoice = (): PlanChoice => ({ inventory: 0, ads: null, reserve: 1_000_000, incoming: 'paa-vej', salesPerKr: null, inventoryDate: null, ...store.read().plan });
 
 /** Nøglen, der skifter, når noget ændres, som påvirker tallene. Bruges til at huske beregninger. */
 export const signature = (): string => {

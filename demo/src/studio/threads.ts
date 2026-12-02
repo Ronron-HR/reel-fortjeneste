@@ -136,7 +136,7 @@ function stage(kind: string, label: string, draw: (width: number) => Drawing): H
     scenes.add(scene);
     run();
   };
-  new ResizeObserver(([entry]) => build(Math.round(entry!.contentRect.width))).observe(art);
+  new ResizeObserver(([entry]) => requestAnimationFrame(() => build(Math.round(entry!.contentRect.width)))).observe(art);
   new IntersectionObserver(([entry]) => { scene.visible = entry!.isIntersecting; }, { rootMargin: '40px' }).observe(art);
   return figure;
 }
@@ -488,7 +488,7 @@ export function yearChart(options: {
   svg.addEventListener('pointermove', pick);
   new ResizeObserver(([entry]) => {
     const next = Math.round(entry!.contentRect.width);
-    if (next && next !== width) draw((width = next));
+    if (next && next !== width) { width = next; requestAnimationFrame(() => draw(next)); }
   }).observe(holder);
   say();
   return h('figure', { class: 's-chart' }, holder,

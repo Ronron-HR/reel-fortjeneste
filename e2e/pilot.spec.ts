@@ -71,11 +71,11 @@ test.describe('1. ejer, der aldrig har brugt fortjenesteværktøj', () => {
     await expect(panel(page)).toContainText('afgør ikke alene, om du bør gentage eller stoppe noget');
     await panel(page).getByRole('button', { name: 'Gå til overblikket' }).click();
     await expect(page).toHaveURL(/#\/$/);
-    await expect(page.getByRole('heading', { name: 'Hvor meget tjener jeg?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Nøgletal' })).toBeVisible();
 
     // Hjemme igen: adressen uden hash åbner direkte på overblikket.
     await page.goto('./');
-    await expect(page.getByRole('heading', { name: 'Hvor meget tjener jeg?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Nøgletal' })).toBeVisible();
   });
 
   test('opsætningen kan forlades og genoptages fra forsiden, og demoen kan nulstilles', async ({ page }) => {
@@ -169,16 +169,17 @@ test.describe('3. ejer med Shopify og Meta', () => {
 
 test.describe('4. ejer, der sammenligner Black Friday over to år', () => {
   test('Black Friday kan ikke vælges før den begynder, optakten kan, og forskellen summerer til øre', async ({ page }) => {
-    await page.goto('./#/sammenlign');
+    await page.goto('./#/okonomi');
     const bar = page.locator('[data-test="compare-bar"]');
-    await expect(bar).toContainText('Denne måned mod forrige');
+    await bar.locator('select[name="periode"]').selectOption('denne-maaned');
     await expect(bar).toContainText('1.–22. nov. 2026');
-    await bar.getByText('Skift sammenligning').click();
-    await expect(bar.getByRole('button', { name: 'Black Friday', exact: true })).toBeDisabled();
+    await expect(bar).toContainText('1.–22. okt. 2026');
+    await bar.locator('select[name="periode"]').selectOption('black-friday');
     await expect(bar).toContainText('begynder 27. nov. 2026');
-    await expect(bar.getByRole('button', { name: 'Hele kalenderår' })).toBeDisabled();
-    await expect(bar).toContainText('2024');
-    await bar.getByRole('button', { name: 'Optakt til Black Friday', exact: true }).click();
+    await bar.locator('select[name="periode"]').selectOption('sidste-aar');
+    await expect(bar).toContainText('1. jan. til 31. dec. 2025');
+    await expect(bar).toContainText('ingen data');
+    await bar.locator('select[name="periode"]').selectOption('kampagne');
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('16.–22. nov. 2026');
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('17.–23. nov. 2025');
     // Tabellen: salgets ændring minus dækningsbidragets ændring = forskellen; posterne summerer til dækningsbidragets ændring.
@@ -193,23 +194,22 @@ test.describe('4. ejer, der sammenligner Black Friday over to år', () => {
     // Tre tal i overskriften er de samme som i tabellerne.
     await expect(page.locator('[data-test="cmp-contribution"]')).toContainText(/\d/);
     // År til dato og egne perioder.
-    await bar.getByText('Skift sammenligning').click();
-    await bar.getByRole('button', { name: 'År til dato', exact: true }).click();
+    await bar.locator('select[name="periode"]').selectOption('i-aar');
+    await bar.locator('select[name="sammenlign"]').selectOption('sidste-aar');
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1. jan. til 22. nov. 2026');
-    await page.locator('[data-test="compare-bar"]').getByText('Skift sammenligning').click();
-    await page.locator('[data-test="compare-bar"]').getByRole('button', { name: 'Egne perioder' }).click();
-    // Formularen står synlig under datoerne; menuen behøver ikke åbnes igen.
-    await page.locator('input[name="a-fra"]').fill('2026-11-10');
-    await page.locator('input[name="a-til"]').fill('2026-11-01');
-    await page.getByRole('button', { name: 'Brug perioderne' }).click();
-    await expect(page.locator('[data-test="compare-bar"]')).toContainText('fra-dato før eller samme dag');
+    await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1. jan. til 22. nov. 2025');
+    await bar.locator('select[name="periode"]').selectOption('egen');
+    await page.locator('input[name="egen-fra"]').fill('2026-11-10');
+    await page.locator('input[name="egen-fra"]').blur();
+    await page.locator('input[name="egen-til"]').fill('2026-11-01');
+    await page.locator('input[name="egen-til"]').blur();
+    await expect(page.locator('[data-test="compare-bar"]')).toContainText('før eller samme dag');
   });
 
   test('en kampagne, der stadig kører, tæller lige mange dage', async ({ page }) => {
-    await page.goto('./#/sammenlign');
+    await page.goto('./#/okonomi');
     const bar = page.locator('[data-test="compare-bar"]');
-    await bar.getByText('Skift sammenligning').click();
-    await bar.getByRole('button', { name: 'Kampagne mod kampagne' }).click();
+    await bar.locator('select[name="periode"]').selectOption('kampagne');
     await expect(page.locator('[data-test="compare-bar"]')).toContainText('stadig');
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('optakten til Black Friday 2026');
   });
@@ -225,12 +225,12 @@ test.describe('5. tilbagevendende ejer på mobil', () => {
       comparison: { mode: 'maaned', a: '', b: '', from: '', to: '', pickA: 'optakt-26', pickB: 'optakt-25', swap: false }, cash: { own: null, salesPercent: 100, extra: [] },
     })));
     await page.goto('./');
-    await expect(page.getByRole('heading', { name: 'Hvor meget tjener jeg?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Nøgletal' })).toBeVisible();
     await expect(page.locator('.pd-verdict').first()).toBeInViewport();
     const bottom = page.locator('.menu-bottom');
-    await expect(bottom.getByRole('link')).toHaveText(['Overblik', 'Sammenlign', 'Råd til?', 'Annoncer']);
-    await page.locator('.menu-bottom summary').click();
-    await bottom.getByRole('link', { name: 'Udvikling' }).click();
+    await expect(bottom.getByRole('link')).toHaveText(['Overblik', 'Økonomi', 'Likviditet', 'Annoncer']);
+    await bottom.getByRole('link', { name: 'Økonomi' }).click();
+    await page.locator('.eco-tabs').getByRole('link', { name: 'Udvikling' }).click();
     await expect(page.getByRole('heading', { name: 'Udvikling', level: 1 })).toBeVisible();
     await page.getByRole('button', { name: 'Salg uden moms' }).click();
     await page.getByLabel('Vælg måned: Salg uden moms pr. måned, 2026 mod 2025').fill('3');
@@ -240,8 +240,8 @@ test.describe('5. tilbagevendende ejer på mobil', () => {
     const menu = page.locator('.menu-bottom .menu');
     const box = (await menu.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(0);
-    await expect(menu.getByRole('link', { name: 'Likviditet' })).toBeVisible();
-    await menu.getByRole('link', { name: 'Likviditet' }).click();
+    await expect(menu.getByRole('link', { name: 'Produkter' })).toBeVisible();
+    await bottom.getByRole('link', { name: 'Likviditet' }).click();
     await expect(page.getByRole('heading', { name: 'Hvad står på kontoen?' })).toBeVisible();
     // Sidens sidste indhold ligger over bundmenuen, når der scrolles ned.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -266,7 +266,7 @@ test.describe('tal og tilstande, der skal hænge sammen', () => {
 
   test('Overblik og Sammenlign viser samme tal for samme periode', async ({ page }) => {
     await page.goto('./#/');
-    const home = ore(await page.locator('[data-test="pd-contribution"] .pd-big').innerText());
+    const home = ore(await page.locator('li[data-metric="contribution"] .kc-value').innerText());
     await page.goto('./#/sammenlign');
     const compared = ore(await page.locator('[data-test="cmp-contribution"] .pd-big').innerText());
     expect(compared).toBe(home);
@@ -324,7 +324,7 @@ test.describe('tal og tilstande, der skal hænge sammen', () => {
   test('menuen har faste sider og konceptsider under tandhjulet, ikke i hovedmenuen', async ({ page, isMobile }) => {
     await page.goto('./#/');
     if (!isMobile) {
-      await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Sammenlign', 'Råd til?', 'Annoncer', 'Produkter', 'Ordrer']);
+      await expect(page.locator('.menu-top a')).toHaveText(['Overblik', 'Økonomi', 'Likviditet', 'Annoncer', 'Produkter', 'Ordrer']);
       await expect(page.locator('.menu-top')).not.toContainText('Koncept');
       await page.locator('.gear summary').click();
       await expect(page.locator('.gear .menu')).toContainText('Koncepter (demodata)');
@@ -375,7 +375,7 @@ test.describe('6. enkelhed: råd til, hurtige kostpriser og tablet', () => {
     await expect(undo).toContainText('3 priser er brugt');
     const hoodie = page.locator('tr[data-product="hoodie"] input[name="now-hoodie"]');
     await expect(hoodie).toHaveValue('72,50');
-    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('skrevet af dig');
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Skrevet af dig');
     await undo.getByRole('button', { name: 'Fortryd' }).click();
     await expect(page.locator('[data-test="cost-undo"]')).toContainText('fortrudt');
     await expect(hoodie).not.toHaveValue('72,50');
@@ -397,9 +397,9 @@ test.describe('6. enkelhed: råd til, hurtige kostpriser og tablet', () => {
 
   test('overblikket svarer først: tal, penge på kontoen og rundtur, og tabeller rammer ikke siden på tablet', async ({ page }) => {
     await page.goto('./#/');
-    await expect(page.locator('[data-test="cash-line"]')).toBeVisible();
+    await expect(page.locator('[data-test="kpi-grid"] li')).toHaveCount(6);
     await expect(page.getByRole('button', { name: 'Vis rundtur' })).toBeVisible();
-    await expect(page.locator('[data-test="q-why"] details.pd-more')).toBeVisible();
+    await expect(page.locator('[data-test="q-why"] details.pd-more').first()).toBeVisible();
     for (const width of [768, 1024]) {
       await page.setViewportSize({ width, height: 900 });
       for (const route of ['/', '/ordrer', '/produkter', '/planlaeg', '/omkostninger', '/start', '/likviditet', '/sammenlign']) {
@@ -408,5 +408,108 @@ test.describe('6. enkelhed: råd til, hurtige kostpriser og tablet', () => {
         await noHorizontalScroll(page);
       }
     }
+  });
+});
+
+test.describe('7. appen: ét overblik med nøgletalskort og én periode overalt', () => {
+  const names = (page: Page) => page.locator('[data-test="kpi-grid"] .kc-name');
+
+  test('kortene kan tilføjes, fjernes, flyttes, fastgøres og nulstilles, og valget huskes; utilgængelige står som sådan', async ({ page }) => {
+    await page.goto('./#/');
+    await expect(names(page)).toHaveText(['Omsætning', 'Resultat før skat', 'Dækningsbidrag', 'Fortjenstmargin', 'Annoncekøb', 'Ordrer']);
+    // Tastatur: knappen kan nås og åbner tilpasningen.
+    await page.getByRole('button', { name: 'Tilpas' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-test="kpi-tools"]')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Tilføj CAC', exact: true })).toBeDisabled();
+    await expect(page.locator('[data-test="kpi-tools"]')).toContainText('Kræver kundedata fra Shopify');
+    await expect(page.getByRole('button', { name: 'Tilføj Konverteringsrate' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Tilføj ROAS (Meta)' }).click();
+    await expect(page.locator('[data-test="kpi-grid"] li')).toHaveCount(7);
+    await page.getByRole('button', { name: 'Flyt ROAS (Meta) op' }).click();
+    await page.getByRole('button', { name: 'Fjern Ordrer' }).click();
+    await page.getByRole('button', { name: 'Fastgør Annoncekøb' }).click();
+    await expect(names(page).first()).toHaveText(/Annoncekøb/);
+    await page.getByRole('button', { name: 'Færdig' }).click();
+    await page.reload();
+    await expect(names(page)).toHaveCount(6);
+    await expect(names(page).first()).toHaveText(/Annoncekøb/);
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    await page.getByRole('button', { name: 'Nulstil til standard' }).click();
+    await expect(names(page)).toHaveText(['Omsætning', 'Resultat før skat', 'Dækningsbidrag', 'Fortjenstmargin', 'Annoncekøb', 'Ordrer']);
+  });
+
+  test('et kort forklarer sig ved klik, og ændringen står med retning, beløb og sammenligningsperiode', async ({ page }) => {
+    await page.goto('./#/');
+    const card = page.locator('li[data-metric="profit"]');
+    await expect(card.locator('.kc-delta')).toContainText('mod de 30 dage før');
+    await expect(card.locator('.kc-delta')).toContainText(/[▲▼]/);
+    await expect(card.locator('.kc-more')).toBeHidden();
+    await card.locator('.kc-main').click();
+    await expect(card.locator('.kc-more')).toContainText('Salg uden moms efter varekøb');
+    await expect(card.locator('.kc-more')).toContainText('24. okt.');
+  });
+
+  test('samme periode og sammenligning på Overblik, Økonomi og Annoncer, og samme tal for samme periode', async ({ page }) => {
+    await page.goto('./#/');
+    const bar = page.locator('[data-test="compare-bar"]');
+    await bar.locator('select[name="periode"]').selectOption('sidste-maaned');
+    await expect(bar.locator('.pc-dates')).toContainText('1.–31. okt. 2026');
+    await expect(bar.locator('.pc-dates')).toContainText('1.–30. sep. 2026');
+    const contribution = ore(await page.locator('li[data-metric="contribution"] .kc-value').innerText());
+    // Grafen sammenligner med forrige periode, ikke med sidste år, når forrige er valgt.
+    await expect(page.locator('[data-test="q-trend"] .ac-legend')).toContainText('september 2026');
+    await expect(page.locator('[data-test="q-trend"] .ac-legend')).not.toContainText('sidste år');
+    for (const route of ['okonomi', 'meta']) {
+      await page.goto(`./#/${route}`);
+      await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1.–31. okt. 2026');
+      await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1.–30. sep. 2026');
+    }
+    await page.goto('./#/okonomi');
+    expect(ore(await page.locator('[data-test="cmp-contribution"] .pd-big').innerText())).toBe(contribution);
+    // Samme periode sidste år: grafen skifter til sidste år, og mangler historik, står det.
+    await page.goto('./#/');
+    await bar.locator('select[name="sammenlign"]').selectOption('sidste-aar');
+    await expect(page.locator('[data-test="q-trend"] .ac-legend')).toContainText('oktober 2025');
+    await bar.locator('select[name="periode"]').selectOption('sidste-aar');
+    await expect(bar).toContainText('ingen data');
+    await expect(page.locator('li[data-metric="sales"] .kc-delta')).toContainText('Ingen data for sammenligningsperioden');
+    await bar.locator('select[name="sammenlign"]').selectOption('ingen');
+    await expect(page.locator('li[data-metric="sales"] .kc-delta')).toContainText('Ingen sammenligning valgt');
+  });
+
+  test('vandfaldet er det almindelige svar, trådene er valgfri, og et negativt dækningsbidrag stikker ikke ud af skærmen', async ({ page }) => {
+    await page.goto('./#/');
+    await expect(page.locator('[data-test="q-why"] [data-test="waterfall"] li')).not.toHaveCount(0);
+    await expect(page.locator('[data-test="q-why"] [data-test="threads"]')).not.toHaveAttribute('open', '');
+    await noHorizontalScroll(page);
+    // Ingen kostpriser sat: tallene er foreløbige, og vandfaldet må stadig være læseligt.
+    await page.goto('./#/start');
+    await page.getByRole('button', { name: 'Se overblikket nu med foreløbige tal' }).click();
+    await expect(page.locator('[data-test="q-earn"] [data-test="trust"]')).toHaveAttribute('data-level', 'preliminary');
+    await noHorizontalScroll(page);
+  });
+
+  test('en kostpris kan få en dato, og tidligere ordrer forklares som urørte', async ({ page }) => {
+    await page.goto('./#/omkostninger');
+    const hoodie = page.locator('tr[data-product="hoodie"]');
+    await hoodie.locator('input[name="now-hoodie"]').fill('73,50');
+    await hoodie.locator('input[name="now-hoodie"]').blur();
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Gælder hele året');
+    await page.locator('tr[data-product="hoodie"] input[name="since-hoodie"]').fill('2026-11-10');
+    await page.locator('tr[data-product="hoodie"] input[name="since-hoodie"]').blur();
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Ordrer før 2026-11-10');
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('omskrives ikke');
+  });
+
+  test('Hvad har jeg råd til? viser laveste saldo og advarer, når pengene løber tør undervejs', async ({ page }) => {
+    await page.goto('./#/likviditet?fane=planlaeg');
+    await expect(page.locator('[data-test="afford-low"]')).toContainText('Laveste forventede saldo');
+    const inventory = page.locator('input[name="inventory"]');
+    await inventory.fill('60.000');
+    await inventory.press('Enter');
+    await expect(page.locator('[data-test="afford-low"]')).toHaveAttribute('data-level', 'mangler');
+    await expect(page.locator('[data-test="afford-low"]')).toContainText('løber tør');
+    await expect(page.locator('[data-test="afford-assumptions"]')).toBeAttached();
   });
 });
