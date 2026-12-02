@@ -2,6 +2,11 @@
  * Sammenlign: to perioder side om side, med de præcise datoer. Her ligger alle sammenligninger samlet: måned
  * mod måned, år mod år, Black Friday, kampagner og egne datoer. Kampagnen er én af dem, ikke hele produktet.
  */
+import { trendCard } from '../app/trendCard.ts';
+import { layout } from '../app/view.ts';
+import { planFor } from './cash.ts';
+import { pilot } from './state.ts';
+import { formatRatio } from '../app/format.ts';
 import { formatKr, formatTenths, marginTenths, type PeriodReport } from '@reel/engine';
 import { contribution, figures, leads, periodProfit, productMoves, refundStatus, signedKr, verdict } from '@reel/screens';
 import { figureButton, showBreakdown } from '@reel/screens/dom';
@@ -33,7 +38,7 @@ export function comparePage(context: Context, redraw: () => void): Child {
   const [fa, fb] = [figures(ra), figures(rb)];
   const refunds = refundStatus(a.found!.computed, a.range, context.file.today);
   const found = leads(ra, rb, { a: r.names[0], b: r.names[1] }, refunds.open);
-  const ratio = (v: number | null) => (v === null ? '–' : v.toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/^/, ''));
+  const ratio = formatRatio;
   return h('div', { class: 'pd' }, head,
     h('section', { class: 'pd-q' },
       h('p', { class: 'pd-verdict', 'data-answer': true }, verdict(ra, rb, r.names[1]), ' ', h('span', { class: 'muted' }, `${short(a.range)} mod ${short(b.range)}.`)),
@@ -41,9 +46,9 @@ export function comparePage(context: Context, redraw: () => void): Child {
         figure('Salg uden moms', 'cmp-sales', 'sales', (rep) => rep.totals.net),
         figure('Dækningsbidrag', 'cmp-contribution', 'result', contribution),
         figure('Resultat før skat', 'cmp-profit', 'profit', periodProfit)),
-      trustLine(ra),
-      periodStatus(context, r)),
-    h('section', { class: 'pd-q' }, h('h2', {}, 'Hvor blev forskellen af?'), why(context, r, { fold: true })),
+      h('details', { class: 'pd-more' }, h('summary', {}, 'Datagrundlag og vilkår for sammenligningen'), trustLine(ra), periodStatus(context, r))),
+    trendCard({ r, ctx: { world: context.world(), metaConnected: pilot().meta.status === 'connected', plan: planFor(context) }, ids: layout().ids, redraw, testId: 'eco-trend' }),
+    h('section', { class: 'pd-q' }, h('h2', {}, 'Hvor blev forskellen af?'), why(context, r, { fold: true, compact: true })),
     h('section', { class: 'pd-q' },
       h('h2', {}, 'Varerne bag ændringen'),
       h('p', { class: 'muted' }, 'Fortjenesten pr. vare efter annoncer. Varer med mindre salg kan stadig have givet mere, hvis de var billigere at sælge.'),

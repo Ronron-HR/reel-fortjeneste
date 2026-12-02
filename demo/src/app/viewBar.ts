@@ -5,6 +5,7 @@
  */
 import { addDays } from '@reel/screens';
 import { h } from '../dom.ts';
+import { icon } from '../icons.ts';
 import { short, type Resolved } from '../pilot/shared.ts';
 import type { Context } from '../ui.ts';
 import { COMPARE_NAMES, EVENT_PERIODS, isEvent, isMonth, PERIOD_NAMES, type CompareId, type PeriodId } from './range.ts';
@@ -13,10 +14,15 @@ import { dropPeriodFromAddress, effectiveView, setView, view } from './view.ts';
 const STANDARD: PeriodId[] = ['i-dag', 'i-gaar', '7', '30', 'denne-maaned', 'sidste-maaned', 'i-aar', 'sidste-aar', 'egen'];
 const COMPARES: CompareId[] = ['forrige', 'sidste-aar', 'forrige-maaned', 'egen', 'ingen'];
 
+/** På smalle skærme er periode og sammenligning samlet i ét valg, der åbner et panel. Tests åbner altid panelet. */
+const forceOpen = (() => { try { return localStorage.getItem('reel-fortjeneste:exakt') === '1'; } catch { return false; } })();
+let vbOpen = forceOpen;
+
 export function compareBar(context: Context, r: Resolved, redraw: () => void, options: { noCompare?: boolean } = {}): HTMLElement {
   const v = effectiveView(context.query);
   const today = context.file.today;
   const set = (change: (draft: ReturnType<typeof view>) => void) => {
+    vbOpen = forceOpen;
     dropPeriodFromAddress();
     setView((draft) => { Object.assign(draft, v); change(draft); });
     redraw();
@@ -43,7 +49,13 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void, op
     h('label', {}, label, h('input', { type: 'date', name, value, max: today, onchange: (event: Event) => set((d) => apply(d, (event.target as HTMLInputElement).value)) }));
   const a = r.cmp.a;
   const b = r.cmp.b;
-  return h('section', { class: 'vb pc-bar', 'aria-label': 'Periode og sammenligning', 'data-test': 'compare-bar' },
+  const chipLabel = a ? `${r.names[0] || 'Periode'}${b && !options.noCompare ? ` · mod ${r.names[1] || 'sammenligning'}` : ''}` : 'Vælg periode';
+  const root = h('section', { class: `vb pc-bar${vbOpen ? ' open' : ''}`, 'aria-label': 'Periode og sammenligning', 'data-test': 'compare-bar' });
+  const chip = h('button', {
+    type: 'button', class: 'vb-chip', 'aria-expanded': String(vbOpen), 'aria-label': `Periode og sammenligning: ${chipLabel}`,
+    onclick: () => { vbOpen = !vbOpen; root.classList.toggle('open', vbOpen); chip.setAttribute('aria-expanded', String(vbOpen)); },
+  }, h('span', {}, chipLabel), icon('chevron'));
+  const panel = h('div', { class: 'vb-panel' },
     h('div', { class: 'vb-row' },
       h('label', { for: 'vb-periode' }, 'Periode', period),
       options.noCompare ? null : h('label', { for: 'vb-sammenlign' }, 'Sammenlign med', compare)),
@@ -54,4 +66,6 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void, op
         : h('span', { class: 'pc-none' }, r.cmp.note ?? 'Vælg en periode')),
     r.cmp.note && a ? h('p', { class: 'pc-note' }, r.cmp.note) : null,
     h('p', {}, h('button', { type: 'button', class: 'link', onclick: () => set((d) => { Object.assign(d, { period: '30', from: '', to: '', compare: 'forrige', cfrom: '', cto: '' }); }) }, 'Nulstil periode')));
+  root.append(chip, panel);
+  return root;
 }

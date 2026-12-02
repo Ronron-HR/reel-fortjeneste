@@ -7,7 +7,7 @@ import { FORECAST_SPREAD, forecast, monthly, seasons, years, type Figures, type 
 import { segmented } from '@reel/screens/dom';
 import { h, type Child } from '../dom.ts';
 import { keepInAddress, tag, type Context } from '../ui.ts';
-import { seasonStrip, trendChart } from './charts.ts';
+import { lineChart, miniColumns } from '../app/charts.ts';
 import { delta } from './delta.ts';
 import { short } from './shared.ts';
 
@@ -24,6 +24,10 @@ const METRICS = [
 type Key = (typeof METRICS)[number][0];
 
 const quantity = (key: Key) => key === 'ordrer';
+
+/** Månedsindeks (0-11) for de travleste måneder, også når perioden går over nytår. */
+export const peakMonths = (peak: { from: number; to: number }): Set<number> => new Set(Array.from({ length: 12 }, (_, i) => i)
+  .filter((i) => (peak.from <= peak.to ? i + 1 >= peak.from && i + 1 <= peak.to : i + 1 >= peak.from || i + 1 <= peak.to)));
 
 export function trendsPage(context: Context, redraw: () => void): Child {
   const w = context.world();
@@ -45,14 +49,13 @@ export function trendsPage(context: Context, redraw: () => void): Child {
       b ? h('small', {}, delta(f(a.figures), f(b.figures), true)) : null)));
   const found = forecast(months, w.today);
   const seen = seasons(months, 2025);
-  const peak = Math.max(...seen.flatMap((s) => s.units), 1);
   const season = seen.map((s) => {
     const title = context.world().data.orders.find((o) => o.lines.some((l) => l.productId === s.productId))?.lines.find((l) => l.productId === s.productId)?.title ?? s.productId;
     return h('li', { class: 'pc-season-row', 'data-product': s.productId },
       h('div', {}, h('h3', {}, h('a', { href: `#/produkt/${s.productId}` }, title)),
         h('p', {}, `${s.peak.share} % af 2025-salget faldt i ${LONG[s.peak.from - 1]}–${LONG[s.peak.to - 1]}.`,
-          s.thisYear !== null ? ` I 2026 er de tre måneder solgt ${s.thisYear} stk. mod ${s.thatWindow} i 2025.` : ' De tre måneder i 2026 er ikke slut endnu.')),
-      seasonStrip({ units: s.units, peak: s.peak, max: peak, label: `${title}: stk. solgt pr. måned i 2025` }));
+          s.thisYear !== null ? ` 2026: ${s.thisYear} stk. mod ${s.thatWindow} i 2025.` : ' 2026 er ikke slut endnu.')),
+      miniColumns({ values: s.units, labels: SHORT, marks: peakMonths(s.peak), label: `${title}: stk. solgt pr. måned i 2025`, format: (n) => `${n} stk.` }));
   });
   const row = (m: Month) => h('tr', {},
     h('th', { scope: 'row' }, `${LONG[m.month - 1]} ${m.year}`, m.partial ? tag('Til den ' + Number(m.range.to.slice(8)) + '.', 'tag-planned') : null),
@@ -63,10 +66,13 @@ export function trendsPage(context: Context, redraw: () => void): Child {
       h('p', { class: 'muted' }, 'Måned for måned og år for år. November er til og med den 22.')),
     h('section', { class: 'pd-q', 'data-test': 'trend' },
       picker,
-      trendChart({
-        now: { name: '2026', values: series(2026), partial: months.filter((m) => m.year === 2026 && m.partial).map((m) => m.month - 1) },
-        before: { name: '2025', values: series(2025) }, labels: SHORT, format: fmt, label: `${name} pr. måned, 2026 mod 2025`,
-      })),
+      lineChart({
+        question: `Hvordan udvikler ${name.toLowerCase()} sig måned for måned?`, label: `${name} pr. måned, 2026 mod 2025`,
+        series: [{ name: '2026', values: series(2026), labels: LONG, partial: months.filter((m) => m.year === 2026 && m.partial).map((m) => m.month - 1) },
+          { name: '2025', values: series(2025), labels: LONG, dashed: true }],
+        ticks: SHORT, format: fmt, ...(quantity(key) ? { axis: (n: number) => String(n) } : {}),
+      }),
+      months.some((m) => m.year === 2026 && m.partial) ? h('p', { class: 'muted ac-hint' }, 'Seneste måned i 2026 er ikke slut endnu ("hidtil").') : null),
     h('section', { class: 'pd-q', 'aria-labelledby': 'yr' },
       h('h2', { id: 'yr' }, 'År for år'),
       h('table', { class: 'pc-table pc-years cardable', 'data-test': 'years' },
@@ -81,7 +87,7 @@ export function trendsPage(context: Context, redraw: () => void): Child {
         h('tbody', {}, months.map(row)))),
     h('section', { class: 'pd-q', 'aria-labelledby': 'se', 'data-test': 'season' },
       h('h2', { id: 'se' }, 'Sæson: hvad der er sket'),
-      h('p', { class: 'muted' }, 'Stk. solgt pr. måned i 2025, med de tre travleste måneder mørke. Det er en iagttagelse af fortiden og siger ikke, at det gentager sig.'),
+      h('p', { class: 'muted' }, 'Stk. solgt pr. måned i 2025; de tre travleste måneder er markeret. Siger ikke, at det gentager sig.'),
       h('ul', { class: 'pc-seasons' }, season)),
     h('section', { class: 'pd-q', 'aria-labelledby': 'fo', 'data-test': 'forecast' },
       h('h2', { id: 'fo' }, 'Prognose ', tag('Koncept', 'tag-concept')),

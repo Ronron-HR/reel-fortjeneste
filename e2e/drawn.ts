@@ -6,6 +6,8 @@ import type { Page } from '@playwright/test';
  * en hash-adresse, før sidens egen adresse er skiftet, så der også ventes på, at adressen faktisk er ændret (eller var den samme).
  */
 export function waitForDrawn(page: Page): void {
+  // De ældre browsertests kontrollerer summer i øre; hele kroner testes i pilot.spec afsnit 13.
+  void page.addInitScript(() => { try { localStorage.setItem('reel-fortjeneste:exakt', '1'); } catch { /* ingen lagring */ } });
   for (const name of ['goto', 'reload'] as const) {
     const original = page[name].bind(page) as (...args: unknown[]) => Promise<unknown>;
     (page as unknown as Record<string, unknown>)[name] = async (...args: unknown[]) => {

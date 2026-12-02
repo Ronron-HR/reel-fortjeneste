@@ -4,13 +4,12 @@
  */
 import { formatKr, type PeriodReport, type Range } from '@reel/engine';
 import {
-  campaignFlow, campaignResult, comparison, gapSentence, rangeText, signedKr, trust,
+  campaignResult, comparison, gapSentence, rangeText, signedKr, trust,
   type CampaignResult, type Comparison, type Lead, type ModeId, type BridgeKey,
 } from '@reel/screens';
 import { figureButton, showBreakdown } from '@reel/screens/dom';
 import { CAMPAIGN_PERIODS } from '../../data/pilot.ts';
 import { h, type Child } from '../dom.ts';
-import { bridgeFigure, motionButton } from '../studio/threads.ts';
 import { tag, type Context } from '../ui.ts';
 import { both, currentOrder, STEP_AMOUNT, status, type Side } from '../views/comparisonPage.ts';
 import { waterfall } from '../app/charts.ts';
@@ -89,7 +88,7 @@ const stepLabel = (result: CampaignResult, key: BridgeKey): string =>
  * Hvorfor ændrede tallet sig? Salget og dækningsbidraget, forskellen som tråde, og posterne bag, så de
  * summerer til forskellen. Siger kun, hvad der er sket i tallene, aldrig hvorfor kunderne handlede.
  */
-export function why(context: Context, r: Resolved, options: { fold?: boolean } = {}): HTMLElement {
+export function why(context: Context, r: Resolved, options: { fold?: boolean; compact?: boolean } = {}): HTMLElement {
   const foldable = (table: HTMLElement): HTMLElement => (options.fold ? h('details', { class: 'pd-more' }, h('summary', {}, 'Vis regnestykket'), table) : table);
   if (!r.a || !r.b) return h('p', { class: 'state' }, r.cmp.note ?? 'Der er ingen sammenligning at vise.');
   const [a, b] = [r.a, r.b];
@@ -98,10 +97,9 @@ export function why(context: Context, r: Resolved, options: { fold?: boolean } =
   const href = currentOrder(context);
   const open = (key: BridgeKey) => showBreakdown(both(stepLabel(result, key), key, a, b, STEP_AMOUNT[key], r.names), href);
   const detail = (key: BridgeKey) => `nu ${formatKr(STEP_AMOUNT[key](a.found!.report))}, før ${formatKr(STEP_AMOUNT[key](b.found!.report))}`;
-  const flow = campaignFlow(result);
   const rows = [...(result.sales.change === 0 ? [] : [{ key: 'sales' as const, effect: result.sales.change }]), ...result.costs];
   return h('div', { class: 'pc-why', 'data-test': 'why' },
-    h('p', { class: 'pc-gap' }, h('span', {}, roundAmounts(sentence.happened)), ' ', h('strong', {}, roundAmounts(sentence.open))),
+    options.compact ? null : h('p', { class: 'pc-gap' }, h('span', {}, roundAmounts(sentence.happened)), ' ', h('strong', {}, roundAmounts(sentence.open))),
     waterfall({
       label: `Fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}`,
       start: { label: `Dækningsbidrag ${r.names[1]}`, value: result.contribution.before, note: short(b.range) },
@@ -110,18 +108,6 @@ export function why(context: Context, r: Resolved, options: { fold?: boolean } =
       onOpen: (i) => open(rows[i]!.key),
       format: wholeKr,
     }),
-    flow ? h('details', { class: 'pd-more', 'data-test': 'threads' }, h('summary', {}, 'Vis som tråde (valgfri forklaring)'), h('div', { class: 's-dark' },
-      bridgeFigure({
-        flow,
-        label: `Tråde fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}. Tallene står i tabellen under.`,
-        start: { label: 'Dækningsbidrag før', value: formatKr(result.contribution.before), detail: `${r.names[1]}, ${short(b.range)}` },
-        end: { label: 'Dækningsbidrag nu', value: formatKr(result.contribution.now), detail: `${r.names[0]}, ${short(a.range)}` },
-        text: (key, ore, joins) => ({ label: stepLabel(result, key), value: signedKr(joins ? ore : -ore), detail: detail(key) }),
-        open,
-      }),
-      h('p', { class: 's-unit' }, `Hver hel tråd er ${formatKr(flow.unit)} Tryk på en post for ordrerne bag.`),
-      motionButton())
-) : null,
     foldable(h('table', { class: 's-gap-table' },
       h('caption', {}, `Fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}`),
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Post'), h('th', { scope: 'col' }, 'Virkning'))),
@@ -132,7 +118,7 @@ export function why(context: Context, r: Resolved, options: { fold?: boolean } =
           h('td', { class: row.effect > 0 ? 'gain' : 'loss', 'data-ore': String(row.effect) },
             figureButton(signedKr(row.effect), stepLabel(result, row.key).toLowerCase(), () => open(row.key))))),
         h('tr', { class: 'sum' }, h('th', { scope: 'row' }, `Dækningsbidrag nu`, h('small', {}, r.names[0])), h('td', { 'data-ore': String(result.contribution.now) }, formatKr(result.contribution.now)))))),
-    h('p', { class: 'muted' }, 'Dækningsbidrag er salg uden moms efter varekøb, fragt, gebyrer, pakning og annoncer. Faste udgifter trækkes fra bagefter. En sammenhæng i tallene er ikke en årsag.'));
+    options.compact ? null : h('p', { class: 'muted' }, 'Dækningsbidrag er salg uden moms efter varekøb, fragt, gebyrer, pakning og annoncer. Faste udgifter trækkes fra bagefter. En sammenhæng i tallene er ikke en årsag.'));
 }
 
 /** Refunderinger og perioder, der ikke er færdige, i klar tekst. */

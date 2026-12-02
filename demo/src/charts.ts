@@ -473,7 +473,7 @@ export function stackedBars(rows: { label: string; first: number; again: number 
     type: 'bar',
     data: {
       labels: rows.map((r) => r.label),
-      datasets: [bar('Første køb', '--accent', rows.map((r) => r.first)), bar('Genkøb', '--positive', rows.map((r) => r.again))],
+      datasets: [bar('Første køb', '--accent', rows.map((r) => r.first)), bar('Genkøb', '--accent-mid', rows.map((r) => r.again))],
     },
     options: {
       responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },

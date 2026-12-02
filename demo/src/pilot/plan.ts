@@ -4,11 +4,10 @@
  * Annoncer tælles kun én gang: budgettet afløser de forventede annoncer. Varekøb er penge ud, ikke en udgift i resultatet.
  */
 import { formatKr, parseKr, type Ore } from '@reel/engine';
-import { addDays, adsEffect, adsMargin, afford, contribution, fundsFlow, signedKr, type BridgeKey, type CashFlow } from '@reel/screens';
+import { addDays, adsEffect, adsMargin, afford, contribution, signedKr, type BridgeKey, type CashFlow } from '@reel/screens';
 import { segmented } from '@reel/screens/dom';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
-import { bridgeFigure, motionButton } from '../studio/threads.ts';
 import { waterfall } from '../app/charts.ts';
 import { dayYear, tag, type Context } from '../ui.ts';
 import { planFor } from './cash.ts';
@@ -71,9 +70,6 @@ export function planPage(context: Context, redraw: () => void): Child {
     : now.level === 'stramt' ? `Du har ${wholeKr(now.remaining)} tilbage, men det er ${wholeKr(-now.room)} under den reserve, du ønsker.`
       : `Du har ${wholeKr(now.remaining)} tilbage, ${wholeKr(now.room)} over den reserve, du ønsker.`;
 
-  const flow = fundsFlow(plan.balance + incoming, [
-    { key: 'fixed', ore: payments }, { key: 'fees', ore: vat }, { key: 'cogs', ore: choice.inventory }, { key: 'ads', ore: ads },
-  ]);
   const LABEL: Partial<Record<BridgeKey, string>> = { fixed: 'Kendte betalinger', fees: 'Moms', cogs: 'Nyt varekøb', ads: 'Annoncer' };
   const AMOUNT: Partial<Record<BridgeKey, Ore>> = { fixed: payments, fees: vat, cogs: choice.inventory, ads };
   const row = (key: BridgeKey | 'cash' | 'incoming', label: string, ore: Ore, sign: '+' | '−' | '') => h('tr', { 'data-afford': key },
@@ -112,16 +108,6 @@ export function planPage(context: Context, redraw: () => void): Child {
         end: { label: 'Tilbage', value: now.remaining, note: `Din reserve: ${wholeKr(choice.reserve)}` },
         format: wholeKr,
       }),
-      flow ? h('details', { class: 'pd-more', 'data-test': 'threads' }, h('summary', {}, 'Vis som tråde (valgfri forklaring)'), h('div', { class: 's-dark' },
-        bridgeFigure({
-          flow, label: `Tråde fra pengene, du kan bruge, til det, der er tilbage om fire uger. Tallene står i tabellen under.`,
-          start: { label: 'Penge, du kan bruge', value: wholeKr(plan.balance + incoming), detail: incoming ? 'Kontoen og udbetalinger på vej' : 'Kontoen i dag' },
-          end: { label: 'Tilbage', value: wholeKr(now.remaining), detail: `Din reserve: ${wholeKr(choice.reserve)}` },
-          text: (key, ore) => ({ label: LABEL[key] ?? '', value: `−${wholeKr(ore)}`, detail: key === 'ads' && extraAds !== 0 ? `${signedKr(extraAds)} mod forventet` : '' }),
-          open: (key) => document.querySelector<HTMLElement>(`[data-afford="${key}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
-        }),
-        h('p', { class: 's-unit' }, `Hver hel tråd er ${wholeKr(flow.unit)}`), motionButton()))
-        : null,
       h('table', { class: 'pa-sum', 'data-test': 'afford-sum' },
         h('caption', {}, 'Regnestykket'),
         h('tbody', {},

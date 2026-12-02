@@ -17,6 +17,7 @@
   --on-accent: #ffffff;
   --accent-soft: #eef1ff;
   --positive: #0f7b55;
+  --accent-mid: #86c3ab;
   --positive-soft: #f0faf5;
   --negative: #c2362b;
   --negative-soft: #fcedec;
@@ -861,7 +862,7 @@ table.sources td:last-child { text-align: left; white-space: normal; }
 .key.ratio { width: 14px; height: 3px; background: var(--accent); }
 .key.limit { width: 14px; height: 0; border-top: 2px dashed var(--negative); border-radius: 0; }
 .key.first { background: var(--accent); }
-.key.again { background: var(--positive); }
+.key.again { background: var(--accent-mid); }
 .block .more > summary { min-height: 40px; font-size: 14px; font-weight: 500; }
 
 table.cardable { box-shadow: none; }

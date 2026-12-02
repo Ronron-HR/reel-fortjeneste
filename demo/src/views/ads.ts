@@ -1,4 +1,5 @@
 /** Koncept "Annoncer": fortjeneste efter annoncer pr. kanal og kampagne, og salg pr. annoncekrone over tid. */
+import { formatRatio } from '../app/format.ts';
 import { adEfficiency, formatKr, type PeriodReport, type Range } from '@reel/engine';
 import { FULL_RANGE } from '../../data/periods.ts';
 import { ratioChart } from '../charts.ts';
@@ -8,7 +9,7 @@ import {
   answer, conceptBanner, dataTable, day, empty, invalidPeriod, money, plural, rangeText, result, tag, type Context,
 } from '../ui.ts';
 
-const ratio = (hundredths: number | null) => (hundredths === null ? '–' : formatKr(hundredths));
+const ratio = formatRatio;
 const pair = (label: string, value: Child) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
 
 export function ads(context: Context): Child {

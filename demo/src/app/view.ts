@@ -38,7 +38,7 @@ export function setView(change: (draft: View) => void): View {
 }
 
 /** Nøgletalskort: rækkefølge, fastgjorte og størrelse. */
-export interface Layout { ids: string[]; pinned: string[]; wide: string[]; chart?: string; grain?: 'dag' | 'uge' | 'maaned' }
+export interface Layout { ids: string[]; pinned: string[]; wide: string[]; chart?: string; grain?: 'dag' | 'uge' | 'maaned'; kind?: 'line' | 'bar' }
 export const DEFAULT_LAYOUT: Layout = { ids: ['sales', 'profit', 'contribution', 'margin', 'ads', 'orders'], pinned: [], wide: [] };
 const validLayout = (v: unknown): v is Layout => {
   const x = v as Layout;

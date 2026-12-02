@@ -4,20 +4,19 @@
  * sammenligning vælges globalt øverst, og de præcise datoer står altid synlige. Kortene kan tilføjes, fjernes,
  * flyttes (træk og slip eller knapper), fastgøres, gøres brede og nulstilles; valget gemmes kun lokalt.
  */
-import { leads, profitBridge, refundStatus, signedKr, trust, verdict } from '@reel/screens';
+import { leads, refundStatus, trust, verdict } from '@reel/screens';
 import { showBreakdown } from '@reel/screens/dom';
 import { h, type Child } from '../dom.ts';
 import { icon, type Context } from '../ui.ts';
 import type { IconName } from '../icons.ts';
-import { segmented } from '@reel/screens/dom';
 import { both, currentOrder } from '../views/comparisonPage.ts';
 import { planFor } from '../pilot/cash.ts';
-import { impactLine } from '../pilot/costsPage.ts';
 import { leadList, resolve, short, trustLine, why } from '../pilot/shared.ts';
 import { pilot } from '../pilot/state.ts';
-import { lineChart, sparkline } from './charts.ts';
-import { autoGrain, changeOf, format, roundAmounts, GRAIN_NAMES, grainsFor, measure, METRICS, metric, type Ctx, type FixedGrain, type Metric } from './metrics.ts';
+import { sparkline } from './charts.ts';
+import { changeOf, format, roundAmounts, measure, METRICS, metric, type Ctx, type Metric } from './metrics.ts';
 import { compareBar } from './viewBar.ts';
+import { trendCard } from './trendCard.ts';
 import { confirmSaved } from './saved.ts';
 import { layout, resetLayout, setLayout } from './view.ts';
 
@@ -81,15 +80,21 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`li[data-metric="${id}"] .kc-grip`)?.focus());
   };
 
-  const card = (m: Metric, index: number, total: number): HTMLElement => {
+  /** Kurven til et kort: 7 dages glidende gennemsnit af dagstal, så den ikke er en savtakket dagskurve. */
+  const calm = (series: (number | null)[]): (number | null)[] => (series.length < 21 ? series : series.map((_, i) => {
+    const win = series.slice(Math.max(0, i - 6), i + 1).filter((v): v is number => v !== null);
+    return win.length ? win.reduce((a, v) => a + v, 0) / win.length : null;
+  }));
+
+  const card = (m: Metric, index: number, total: number, compact = false): HTMLElement => {
     const off = m.unavailable?.(ctx) ?? null;
     const pinned = lay.pinned.includes(m.id);
     const wide = lay.wide.includes(m.id);
     const answerId = lay.ids.includes('profit') ? 'profit' : lay.ids.find((id) => metric(id));
-    const li = h('li', { class: `kc${wide ? ' wide' : ''}${off ? ' off' : ''}${pinned ? ' pinned' : ''}`, 'data-metric': m.id, ...(m.id === answerId ? { 'data-answer': true } : {}) });
+    const li = h('li', { class: `kc${compact ? ' compact' : ''}${wide ? ' wide' : ''}${off ? ' off' : ''}${pinned ? ' pinned' : ''}`, 'data-metric': m.id, ...(m.id === answerId ? { 'data-answer': true } : {}) });
     const tool = (name: IconName, label: string, run: () => void, disabled = false) =>
       h('button', { type: 'button', class: 'kc-tool', 'aria-label': label, title: label, disabled, onclick: run }, icon(name));
-    const controls = editing ? h('div', { class: 'kc-edit' },
+    const controls = editing && !compact ? h('div', { class: 'kc-edit' },
       h('button', { type: 'button', class: 'kc-grip', 'aria-label': `Træk ${m.name} for at flytte`, title: 'Træk for at flytte', 'data-test': 'kpi-grip', onpointerdown: (e: Event) => startDrag(m.id, e as PointerEvent), onkeydown: (e: Event) => keyMove(m.id, e as KeyboardEvent) }, icon('grip'), h('span', {}, 'Træk')),
       h('span', { class: 'kc-tools-row' },
         tool('up', `Flyt ${m.name} op`, () => { setLayout((d) => { const i = d.ids.indexOf(m.id); if (i > 0) [d.ids[i - 1], d.ids[i]] = [d.ids[i]!, d.ids[i - 1]!]; }); redraw(); }, index === 0),
@@ -131,7 +136,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       h('strong', { class: `kc-value${now && format(m, now.value).length > 14 ? ' kc-xlong' : now && format(m, now.value).length > 11 ? ' kc-long' : ''}`, 'data-precise': now ? format(m, now.value, true) : '', title: now && m.unit === 'kr' ? `Præcist: ${format(m, now.value, true)}` : undefined }, now ? format(m, now.value) : 'Ingen data'),
       h('span', { class: `kc-delta ${change?.tone ?? 'none'}`, 'data-direction': change?.direction ?? 'none', title: change ? `${change.text} ${compareText}` : compareText },
         pillText, h('span', { class: 'hidden-text' }, change ? ` ${change.text} ${compareText}` : ` ${compareText}`))),
-    now && now.series.length > 1 ? sparkline(now.series, `${m.name}, forløb i perioden${now.smoothed ? ' (7 dages glidende)' : ''}`) : null);
+    now && now.series.length > 1 && !compact ? sparkline(now.smoothed ? now.series : calm(now.series), `${m.name}, forløb i perioden${now.smoothed || now.series.length >= 21 ? ' (7 dages glidende)' : ''}`, change?.tone ?? '') : null);
     li.append(main, more, ...(controls ? [controls] : []));
     li.classList.toggle('open', open);
     return li;
@@ -140,6 +145,8 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
   const ids = lay.ids.filter((id) => metric(id));
   const cards = h('ul', { class: `kc-grid${editing ? ' editing' : ''}`, 'data-test': 'kpi-grid' }, ids.map((id, i) => card(metric(id)!, i, ids.length)));
   const addable = METRICS.filter((m) => !ids.includes(m.id));
+  const compactIds = ['cogs', 'shipping', 'fees', 'refunds', 'aov'].filter((id) => !ids.includes(id) && !metric(id)?.unavailable?.(ctx));
+  const compactRow = editing || !compactIds.length ? null : h('ul', { class: 'kc-grid compact', 'data-test': 'kpi-compact', 'aria-label': 'Flere nøgletal' }, compactIds.map((id) => card(metric(id)!, 0, 0, true)));
   const library = editing ? h('aside', { class: 'ov-library', 'data-test': 'kpi-tools', 'aria-label': 'Nøgletal du kan vise' },
     h('div', { class: 'ov-lib-head' }, h('h2', {}, 'Nøgletal'), h('p', { class: 'muted' }, `${ids.length} på overblikket, ${addable.length} kan tilføjes`)),
     h('input', { type: 'search', name: 'bibliotek', placeholder: 'Søg nøgletal', 'aria-label': 'Søg i nøgletal', oninput: (event: Event) => {
@@ -157,32 +164,9 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     h('p', { class: 'ov-lib-foot muted' }, 'Træk i håndtaget, eller brug pilene. Dit valg gemmes kun i denne browser.'),
     h('p', {}, h('button', { type: 'button', class: 'button', onclick: () => { resetLayout(); redraw(); } }, 'Nulstil til standard'))) : null;
 
-  // Hovedgrafen: ét nøgletal over perioden, med sammenligningen som stiplet linje.
-  const chosen = metric(lay.chart ?? 'profit') ?? metric('profit')!;
-  const pickable = METRICS.filter((m) => ids.includes(m.id) && !m.unavailable?.(ctx));
-  const allowed = a ? grainsFor(a) : [];
-  const grain: FixedGrain = a ? (lay.grain && allowed.includes(lay.grain) ? lay.grain : autoGrain(a)) : 'dag';
-  const nowM = a ? measure(chosen, ctx, a, grain) : null;
-  const beforeM = b ? measure(chosen, ctx, b, grain) : null;
-  const chart = nowM && a && nowM.series.length > 1
-    ? lineChart({
-      question: `Hvordan udvikler ${chosen.name.toLowerCase()} sig i perioden?`,
-      label: `${chosen.name} pr. ${grain === 'dag' ? 'dag' : grain === 'uge' ? 'uge' : 'måned'}`,
-      series: [{ name: r.names[0] || 'Perioden', values: nowM.series, labels: nowM.labels },
-        ...(b && beforeM && beforeM.series.length > 1 ? [{ name: r.names[1] || 'Sammenligning', values: beforeM.series, labels: beforeM.labels, dashed: true }] : [])],
-      format: (n) => format(chosen, n), axis: chosen.unit === 'kr' ? undefined : (n) => format(chosen, n),
-    })
-    : h('p', { class: 'state' }, a && days(a) <= 1 ? 'En enkelt dag har ingen kurve. Vælg en længere periode for at se udviklingen.' : 'Der er ingen data i perioden.');
-  const picker = h('label', { class: 'kc-pick' }, h('span', { class: 'hidden-text' }, 'Vis'), h('select', {
-    name: 'graf', 'aria-label': 'Nøgletal i grafen',
-    onchange: (event: Event) => { setLayout((d) => { d.chart = (event.target as HTMLSelectElement).value; }); redraw(); },
-  }, pickable.map((m) => h('option', { value: m.id, selected: m.id === chosen.id }, m.name))));
-
   // Det, der kræver opmærksomhed: manglende kostpriser først, så det, tallene peger på.
   const ready = r.a?.found && r.b?.found ? r : null;
   const found = ready ? leads(ready.a!.found!.report, ready.b!.found!.report, { a: r.names[0], b: r.names[1] }, refundStatus(ready.a!.found!.computed, ready.a!.range, context.file.today).open, 3) : [];
-  const impact = impactLine(context);
-  const changes = ready ? profitBridge(ready.a!.found!.report, ready.b!.found!.report).sort((x, y) => Math.abs(y.effect) - Math.abs(x.effect)).slice(0, 3) : [];
   const t = r.a?.found ? trust(r.a.found.report) : null;
   const trustChip = t && t.level !== 'complete'
     ? h('a', { class: `ov-chip ${t.level}`, href: '#/omkostninger', 'data-test': 'trust-chip', title: roundAmounts(`${t.headline} ${t.detail}`) }, icon('loss'), h('span', {}, t.level === 'preliminary' ? 'Foreløbige tal' : 'Skønnede tal'), h('small', {}, t.missing ? `${t.missing} mangler` : `${t.estimated} skøn`))
@@ -198,29 +182,21 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     editing ? h('p', { class: 'ov-banner', role: 'status' }, h('strong', {}, 'Du redigerer overblikket.'), ' Flyt, fastgør, gør bredere eller fjern kort. Tilføj fra listen til højre.') : null,
     h('div', { class: 'ov-body' },
       h('div', { class: 'ov-main' },
-        h('section', { class: 'ov-cards', 'aria-labelledby': 'k1', 'data-test': 'q-earn' }, h('h2', { id: 'k1', class: 'hidden-text' }, 'Nøgletal'), cards),
-        h('section', { class: 'card ov-chart', 'aria-labelledby': 'k2', 'data-test': 'q-trend' },
-          h('div', { class: 'ov-chart-head' }, h('h2', { id: 'k2', class: 'hidden-text' }, 'Udvikling'), picker,
-            allowed.length > 1 ? segmented('Interval', allowed.map((g) => [g, GRAIN_NAMES[g]] as const), grain, (next) => { setLayout((d) => { d.grain = next; }); redraw(); }) : null),
-          nowM?.partial.some(Boolean) ? h('p', { class: 'muted ac-hint', 'data-test': 'partial-note' }, 'Første eller sidste punkt dækker kun en del af intervallet.') : null,
-          nowM?.smoothed ? h('p', { class: 'muted ac-hint', 'data-test': 'smoothed-note' }, 'Kurven er et 7 dages glidende tal, fordi enkelte dage har for lidt salg til et rimeligt forhold. Tallet på kortet er for hele perioden.') : null,
-          chart),
+        h('section', { class: 'ov-cards', 'aria-labelledby': 'k1', 'data-test': 'q-earn' }, h('h2', { id: 'k1', class: 'hidden-text' }, 'Nøgletal'), cards, compactRow),
+        trendCard({ r, ctx, ids, redraw }),
         h('div', { class: 'ov-two' },
           h('section', { class: 'card', 'aria-labelledby': 'k3', 'data-test': 'q-why' },
             h('h2', { id: 'k3' }, 'Hvad ændrede sig?'),
             ready ? h('p', { class: 'pd-verdict', 'data-answer': true }, preliminary ? 'Foreløbigt: ' : '', roundAmounts(verdict(ready.a!.found!.report, ready.b!.found!.report, r.names[1])))
               : a && measure(metric('profit')!, ctx, a).value !== null ? h('p', { class: 'pd-verdict', 'data-answer': true }, `Resultat før skat ${short(a)}: ${format(metric('profit')!, measure(metric('profit')!, ctx, a).value)}. Vælg en sammenligning for at se, hvad der ændrede sig.`) : null,
-            changes.length ? h('ul', { class: 'kc-changes' }, changes.map((c) => h('li', {}, h('span', {}, c.label), h('strong', { class: c.effect >= 0 ? 'gain' : 'loss' }, signedKr(c.effect))))) : null,
-            why(context, r, { fold: true })),
+            why(context, r, { fold: true, compact: true })),
           h('section', { class: 'card', 'aria-labelledby': 'k4', 'data-test': 'q-check' },
             h('h2', { id: 'k4' }, 'Hvad bør jeg undersøge?'),
-            impact ? h('p', { class: 'pd-act', 'data-test': 'cost-prompt' }, h('strong', {}, impact.text), ' Udfyld dem for at gøre tallene sikrere. ', h('a', { class: 'more-link', href: '#/omkostninger' }, 'Udfyld kostpriser →')) : null,
             ready ? leadList(found) : h('p', { class: 'state' }, r.cmp.note ?? 'Vælg en sammenligning for at se, hvad tallene peger på.'))),
-        ready ? h('section', { class: 'card', 'aria-label': 'Datagrundlag' }, trustLine(ready.a!.found!.report)) : null,
+        ready ? h('details', { class: 'card ov-basis', 'aria-label': 'Datagrundlag' }, h('summary', {}, 'Datagrundlag: kendt, skønnet og manglende'), trustLine(ready.a!.found!.report)) : null,
         h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/likviditet?fane=planlaeg' }, 'Hvad har jeg råd til? →'), ' ', h('a', { class: 'more-link', href: '#/likviditet' }, 'Likviditet →'),
           tour ? h('button', { type: 'button', class: 'link', onclick: tour }, 'Vis rundtur') : null),
         own.onboarding === 'faerdig' || own.onboarding === 'sprunget-over' ? null : h('p', { class: 'pd-setup' }, 'Opsætningen er ikke færdig. ', h('a', { href: '#/start' }, 'Fortsæt opsætningen'))),
       library));
 }
 
-const days = (r: { from: string; to: string }) => Math.round((Date.parse(r.to) - Date.parse(r.from)) / 86_400_000) + 1;

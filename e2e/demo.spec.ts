@@ -680,7 +680,7 @@ test('Forbindelser viser ærlig status uden logoer', async ({ page }) => {
   for (const name of ['Shipmondo', 'Webshipper', 'Vipps MobilePay', 'Klarna', 'TikTok', 'e-conomic', 'Dinero', 'Billy']) {
     await expect(entry(name).locator('.status')).toHaveText('Planlagt');
   }
-  await expect(page.locator('main img, main svg')).toHaveCount(0);
+  await expect(page.locator('main img, main svg:not(.icon)')).toHaveCount(0);
   await expect(page.locator('.headline')).toHaveText('Bygget til de systemer danske webshops bruger');
   await expect(page.getByText('1 bygget og afventer test, 2 med demodata, 8 planlagt.', { exact: false })).toBeVisible();
   await expect(page.locator('main')).not.toContainText(/\bAktiv\b/);
@@ -1012,7 +1012,7 @@ test('navigation: seks faste sider, eller fire og "Mere"; resten og konceptsider
     await page.keyboard.press('Escape');
     await page.goto('./#/rapporter');
   }
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rapporter');
+  await expect(page.locator('.eco-tabs [aria-current="page"]')).toHaveText('Rapporter');
   for (const width of [320, 700, 1024, 1141, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     for (const hash of ['#/', '#/tab', '#/rapporter', '#/ordre/1056', '#/indstillinger']) {
@@ -1241,7 +1241,7 @@ test('bundmenuen har højst fem punkter, og ingen menutekst brydes ved 320 px', 
   for (const amount of await page.locator('.kpi .value .amount').all()) {
     expect((await amount.boundingBox())!.height, await amount.textContent() ?? '').toBeLessThan(45);
   }
-  const tops = await page.locator('.brand, .store summary, #tools button, #period summary').locator('visible=true')
+  const tops = await page.locator('.brand, .store summary, #tools button').locator('visible=true')
     .evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().top + n.getBoundingClientRect().height / 2));
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(8);
   for (const hash of ['#/', '#/produkter', '#/annoncer', '#/vision']) {

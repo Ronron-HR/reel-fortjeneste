@@ -80,7 +80,6 @@
 .pc-why > * + * { margin-top: 16px; }
 .pc-gap { margin: 0; display: grid; gap: 6px; font-size: clamp(17px, 1.8vw, 22px); line-height: 1.35; }
 .pc-gap strong { font-size: clamp(22px, 2.6vw, 36px); line-height: 1.15; letter-spacing: -.02em; font-weight: 640; }
-.pc-why .s-dark { padding: 20px 0 8px; }
 .pc-why .s-unit { padding: 10px 16px 0; font-size: 14px; color: var(--on-deep-soft); margin: 0; }
 .pc-why .s-motion { margin-left: 16px; }
 
@@ -105,21 +104,7 @@
   .pc-table.cardable tbody th, .pc-costs.cardable tbody th { font-size: 16px; }
 }
 
-/* Diagrammer */
-.pc-chart { margin: 0; }
-.pc-plot svg { display: block; touch-action: pan-y; }
-.pc-legend { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 8px 0 0; font-size: 14px; font-weight: 600; }
-.pc-trend-wrap .s-scrub { padding-inline: 0; }
-.pc-read { min-height: 3em; margin: 4px 0 0; font-size: 14px; color: var(--text-secondary); }
-.pc-bar-line { stroke: var(--chart-bar); stroke-linecap: round; }
-.pc-bar-on { stroke: var(--accent); stroke-linecap: round; }
-.pc-bars svg { cursor: crosshair; touch-action: pan-y; }
-.pc-mark { stroke: var(--negative); stroke-width: 1.5; stroke-dasharray: 3 4; }
-.pc-low { fill: var(--sheet); stroke: var(--negative); stroke-width: 3; }
-.pc-season { width: 100%; height: 56px; }
-.pc-s-peak { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
-.pc-s-rest { stroke: var(--chart-bar); stroke-width: 5; stroke-linecap: round; }
-.pc-s-axis { font-size: 6px; fill: var(--text-secondary); }
+/* Diagrammer: se app/system.css */
 .pc-seasons { list-style: none; margin: 0; padding: 0; }
 .pc-season-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(180px, 1fr); gap: 8px 32px; align-items: center; padding-block: 14px; border-top: 1px solid var(--line); }
 .pc-season-row:first-child { border-top: 0; }

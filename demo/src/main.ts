@@ -17,6 +17,8 @@ import { pilot } from './pilot/state.ts';
 import { worldFor } from './pilot/world.ts';
 import { byCarrier } from './model.ts';
 import { countUp } from './count.ts';
+import { keepRounded } from './app/whole.ts';
+import { composeHeader, WIDE } from './app/pageHead.ts';
 import { nextTask } from './task.ts';
 import { conceptTabs, drawMenus, sectionOf } from './nav.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
@@ -62,6 +64,7 @@ import { trendsPage } from './pilot/trends.ts';
 const TITLE = document.title;
 const view = document.querySelector<HTMLElement>('#view')!;
 const periodSlot = document.querySelector<HTMLElement>('#period')!;
+const toolsSlot = document.querySelector<HTMLElement>('#tools')!;
 const banner = document.querySelector<HTMLElement>('#simulation')!;
 
 let source: Dataset | null = null;
@@ -70,7 +73,7 @@ let landingRequested = false;
 let file: DemoFile | null = null;
 
 /** Produkter, Ordrer og Tab-analyse følger den globale periode, når de ikke er åbnet med en udtrykkelig ?periode=. */
-const GLOBAL_PERIOD_PAGES = ['ordrer', 'produkter', 'tab'];
+const GLOBAL_PERIOD_PAGES = ['ordrer', 'produkter', 'tab', 'annoncer', 'kunder', 'kanaler'];
 let periodNote: string | null = null;
 
 function contextFor(query: URLSearchParams): Context {
@@ -217,11 +220,21 @@ function draw() {
   else content = empty('Siden findes ikke', 'Linket peger på noget, demoen ikke har.', h('a', { href: '#/' }, 'Gå til overblikket'));
 
   const resolved = globalPeriod ? resolve(context) : null;
+  // Søg og tandhjul kan have fået plads i sidehovedet; de flyttes tilbage, før siden tegnes igen.
+  const tools = document.getElementById('tools');
+  const bar = document.querySelector('.bar-top');
+  if (tools && bar && tools.parentElement !== bar) bar.append(tools);
+  if (bar && periodSlot.parentElement !== bar) bar.append(periodSlot);
   view.replaceChildren(h('div', {}, conceptTabs(sectionOf(section), query),
     resolved ? compareBar(context, resolved, render, { noCompare: true }) : null,
     resolved && periodNote ? h('p', { class: 'state', role: 'status', 'data-test': 'period-note' }, periodNote) : null,
     resolved && section === 'ordrer' ? h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/tab' }, 'Ordrer med tab: se hvorfor →')) : null,
     content, resolved && section === 'produkter' ? productBars(context) : null));
+  // Ét sidehoved: titel, periode/sammenligning og faner samles ens på alle sider.
+  composeHeader(view.firstElementChild as HTMLElement, document.getElementById('tools'), periodSlot);
+  // Hele kroner i oversigter; detaljevisninger og indtastning viser øre.
+  view.toggleAttribute('data-exact-scope', ['ordre', 'omkostninger', 'indstillinger', 'start', 'opsaetning', 'noegletal'].includes(section) || detailsTab);
+  keepRounded(view);
   drawBanner();
   countUp(view);
   // Siden er tegnet: bruges af browsertests til at vente på det rigtige tidspunkt.
@@ -232,11 +245,21 @@ function draw() {
 }
 
 /** En fejl på en side må aldrig give en blank skærm. */
+/** Søg, tandhjul og periode flyttes ind i sidehovedet; før hver tegning (og ved fejl) går de tilbage i topbaren, så de aldrig går tabt. */
+function restoreTop() {
+  const bar = document.querySelector('.bar-top');
+  if (!bar) return;
+  if (toolsSlot.parentElement !== bar) bar.append(toolsSlot);
+  if (periodSlot.parentElement !== bar) bar.append(periodSlot);
+}
+
 function render() {
+  restoreTop();
   try {
     draw();
   } catch (error) {
     console.warn(error);
+    restoreTop();
     view.replaceChildren(h('div', { class: 'state error', role: 'alert' },
       h('h1', {}, 'Siden kunne ikke vises'),
       h('p', {}, 'Prøv igen, eller gå til overblikket. Dine tal og valg er ikke ændret.'),
@@ -301,7 +324,7 @@ document.querySelector('#about')?.addEventListener('click', (event) => {
 });
 
 // Topbarens menuer (butik og periode) lukkes med Escape, ved klik udenfor og efter et valg.
-const openMenus = () => [...document.querySelectorAll<HTMLDetailsElement>('.top details[open], .menu-bottom details[open]')];
+const openMenus = () => [...document.querySelectorAll<HTMLDetailsElement>('.top details[open], .menu-bottom details[open], main .page-head details[open], main .ov-head details[open]')];
 document.addEventListener('click', (event) => {
   const target = event.target as Element;
   for (const menu of openMenus()) if (!menu.contains(target) || target.closest('.menu a')) menu.open = false;
@@ -316,6 +339,7 @@ document.addEventListener('keydown', (event) => {
 
 // Vandfaldet skifter retning mellem mobil og bred skærm.
 window.matchMedia('(max-width: 640px)').addEventListener('change', () => render());
+window.matchMedia(WIDE).addEventListener('change', () => render());
 
 let lastPath = '';
 window.addEventListener('hashchange', () => {

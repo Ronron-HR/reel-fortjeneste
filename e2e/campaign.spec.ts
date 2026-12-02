@@ -79,7 +79,8 @@ test('de tre trin: vælg perioden, se hullerne, tryk på forskellen', async ({ p
 
   await open.click();
   await expect(open).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('.s-bridge svg path.t').first()).toBeAttached();
+  // Trådene er fjernet fra appen: forskellen vises som tabel med poster, der kan åbnes.
+  await expect(page.locator('.s-bridge')).toHaveCount(0);
   const amounts = await page.locator('.s-gap-table tbody td').evaluateAll((cells) => cells.map((c) => Number(c.getAttribute('data-ore'))));
   const [before, ...rest] = amounts;
   const now = rest.pop()!;
@@ -99,8 +100,8 @@ test('de tre trin: vælg perioden, se hullerne, tryk på forskellen', async ({ p
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 
-  // En post på trådene åbner det samme regnestykke.
-  await page.locator('.s-bridge button[data-k="ads"]').click();
+  // En post i tabellen åbner regnestykket.
+  await page.locator('.s-gap-table tr[data-key="ads"] button').click();
   await expect(page.getByRole('dialog', { name: 'Højere annonceudgift' })).toBeVisible();
   await page.keyboard.press('Escape');
 
@@ -154,7 +155,7 @@ test('forsiden og kampagnen: trådenes etiketter ligger frit, og intet ruller va
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const width of [320, 390, 640, 760, 1024, 1180, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const [hash, figures] of [['', ['.s-flow', '.s-bridge', '.s-weave']], ['#/kampagne?trin=3&vis=forskel', ['.s-bridge']]] as const) {
+    for (const [hash, figures] of [['', ['.s-flow', '.s-bridge', '.s-weave']], ['#/kampagne?trin=3&vis=forskel', []]] as const) {
       await page.goto(`./${hash}`);
       await page.reload();
       for (const figure of figures) {

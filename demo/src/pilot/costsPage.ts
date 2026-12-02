@@ -2,7 +2,7 @@
  * Omkostninger: kostpriser og andre udgifter samlet ét sted. Rettelser slår straks igennem i alle tal.
  * Ukendt er aldrig 0; sidste års pris arves aldrig uden, at butiksejeren siger det.
  */
-import { formatKr, type Ore } from '@reel/engine';
+import type { Ore } from '@reel/engine';
 import { missingProducts } from '@reel/screens';
 import { h, type Child } from '../dom.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
@@ -34,17 +34,8 @@ export function costsPage(context: Context, redraw: () => void): Child {
   return h('div', { class: 'pd' },
     h('header', { class: 'pd-head' }, h('h1', {}, 'Omkostninger'),
       h('p', { class: 'muted' }, 'Rettelser slår igennem i alle tal og gemmes kun i denne browser.')),
-    h('nav', { class: 'pc-jump', 'aria-label': 'Hvad vil du gøre?', 'data-test': 'cost-jump' },
-      h('p', { class: 'pc-jump-title' }, 'Hvad vil du gøre?'),
-      h('ul', {}, [
-        ['Skrive en manglende kostpris', () => document.getElementById('k1')?.scrollIntoView({ behavior: 'smooth' })],
-        ['Ændre en pris fra en bestemt dato', () => document.getElementById('k1')?.scrollIntoView({ behavior: 'smooth' })],
-        ['Importere priser fra et regneark', () => { const box = document.querySelector<HTMLDetailsElement>('[data-test="import-box"]'); if (box) { box.open = true; box.scrollIntoView({ behavior: 'smooth' }); } }],
-        ['Rette fragt, gebyrer og faste udgifter', () => document.getElementById('k2')?.scrollIntoView({ behavior: 'smooth' })],
-      ].map(([text, go]) => h('li', {}, h('button', { type: 'button', class: 'link', onclick: go as () => void }, text as string))).concat([h('li', {}, h('a', { class: 'more-link', href: '#/likviditet' }, 'Skrive banksaldo og kommende betalinger →'))]))),
     h('section', { class: 'pd-q', 'data-test': 'cost-status' },
       h('p', { class: 'pd-verdict', 'data-answer': true }, impact ? impact.text : 'Alle varer har en kostpris.'),
-      impact ? h('p', {}, `${formatKr(report.totals.heldOut)} salg er holdt ude af fortjenesten de seneste 30 dage, indtil prisen er skrevet. Tallene står som foreløbige.`) : null,
       trustLine(report, '#/omkostninger')),
     h('section', { class: 'pd-q', 'aria-labelledby': 'k1' },
       h('h2', { id: 'k1' }, 'Varernes kostpris'),
@@ -54,6 +45,14 @@ export function costsPage(context: Context, redraw: () => void): Child {
       costBulk(redraw),
       costFilter(),
       costTable(context, redraw, { onlyMissing: false })),
+    h('nav', { class: 'pc-jump', 'aria-label': 'Hvad vil du gøre?', 'data-test': 'cost-jump' },
+      h('p', { class: 'pc-jump-title' }, 'Hvad vil du gøre?'),
+      h('ul', {}, [
+        ['Skrive en manglende kostpris', () => document.getElementById('k1')?.scrollIntoView({ behavior: 'smooth' })],
+        ['Ændre en pris fra en bestemt dato', () => document.getElementById('k1')?.scrollIntoView({ behavior: 'smooth' })],
+        ['Importere priser fra et regneark', () => { const box = document.querySelector<HTMLDetailsElement>('[data-test="import-box"]'); if (box) { box.open = true; box.scrollIntoView({ behavior: 'smooth' }); } }],
+        ['Rette fragt, gebyrer og faste udgifter', () => document.getElementById('k2')?.scrollIntoView({ behavior: 'smooth' })],
+      ].map(([text, go]) => h('li', {}, h('button', { type: 'button', class: 'link', onclick: go as () => void }, text as string))).concat([h('li', {}, h('a', { class: 'more-link', href: '#/likviditet' }, 'Skrive banksaldo og kommende betalinger →'))]))),
     h('section', { class: 'pd-q', id: 'udgifter', 'aria-labelledby': 'k2' },
       h('h2', { id: 'k2' }, 'Andre udgifter'),
       expensesForm(redraw, context)),

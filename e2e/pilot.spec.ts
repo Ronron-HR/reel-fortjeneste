@@ -110,7 +110,7 @@ test.describe('2. ejer med manglende kostpriser', () => {
     await panel(page).getByRole('button', { name: 'Gå til overblikket' }).click();
     await expect(page.locator('[data-test="trust"]')).toHaveAttribute('data-level', 'preliminary');
     await expect(page.locator('.pd-verdict').first()).toContainText('Foreløbigt');
-    const held = krIn(await page.locator('[data-test="trust"] .trust-head').innerText());
+    const held = krIn((await page.locator('[data-test="trust"] .trust-head').textContent()) ?? '');
     expect(held).toBeGreaterThan(300);
 
     // Omkostninger: forkerte beløb afvises, rigtige slår straks igennem.
@@ -238,10 +238,12 @@ test.describe('5. tilbagevendende ejer på mobil', () => {
     await expect(bottom.getByRole('link')).toHaveText(['Overblik', 'Økonomi', 'Likviditet', 'Annoncer']);
     await bottom.getByRole('link', { name: 'Økonomi' }).click();
     await page.locator('.eco-tabs').getByRole('link', { name: 'Udvikling' }).click();
-    await expect(page.getByRole('heading', { name: 'Udvikling', level: 1 })).toBeVisible();
+    await expect(page.locator('.eco-tabs [aria-current="page"]')).toHaveText('Udvikling');
     await page.getByRole('button', { name: 'Salg uden moms' }).click();
-    await page.getByLabel('Vælg måned: Salg uden moms pr. måned, 2026 mod 2025').fill('3');
-    await expect(page.locator('.pc-read')).toContainText('apr.');
+    await page.locator('.ac-svg').focus();
+    await page.keyboard.press('Home');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.ac-read')).toContainText('april');
     // Mere: alt det øvrige kan nås, og menuen passer på skærmen.
     await page.locator('.menu-bottom summary').click();
     const menu = page.locator('.menu-bottom .menu');
@@ -249,7 +251,7 @@ test.describe('5. tilbagevendende ejer på mobil', () => {
     expect(box.y).toBeGreaterThanOrEqual(0);
     await expect(menu.getByRole('link', { name: 'Produkter' })).toBeVisible();
     await bottom.getByRole('link', { name: 'Likviditet' }).click();
-    await expect(page.getByRole('heading', { name: 'Hvad står på kontoen?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Likviditet', level: 1 })).toBeVisible();
     // Sidens sidste indhold ligger over bundmenuen, når der scrolles ned.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const last = (await page.locator('main .pd-q').last().boundingBox())!;
@@ -488,7 +490,8 @@ test.describe('7. appen: ét overblik med nøgletalskort og én periode overalt'
   test('vandfaldet er det almindelige svar, trådene er valgfri, og et negativt dækningsbidrag stikker ikke ud af skærmen', async ({ page }) => {
     await page.goto('./#/');
     await expect(page.locator('[data-test="q-why"] [data-test="waterfall"] li')).not.toHaveCount(0);
-    await expect(page.locator('[data-test="q-why"] [data-test="threads"]')).not.toHaveAttribute('open', '');
+    // Trådene er fjernet fra appen (Ronny 2/12): vandfaldet og tabellen er den eneste visning.
+    await expect(page.locator('[data-test="q-why"] [data-test="threads"]')).toHaveCount(0);
     await noHorizontalScroll(page);
     // Ingen kostpriser sat: tallene er foreløbige, og vandfaldet må stadig være læseligt.
     await page.goto('./#/start');
@@ -617,9 +620,10 @@ test.describe('9. hel forhandlerrejse uden udviklerviden', () => {
     // Økonomi: faner.
     await page.goto('./#/okonomi');
     await page.locator('.eco-tabs').getByRole('link', { name: 'Udvikling' }).click();
-    await expect(page.locator('main h1')).toHaveText('Udvikling');
+    await expect(page.locator('main h1')).toHaveText('Økonomi');
+    await expect(page.locator('.eco-tabs [aria-current="page"]')).toHaveText('Udvikling');
     await page.locator('.eco-tabs').getByRole('link', { name: 'Rapporter' }).click();
-    await expect(page.locator('main h1')).toHaveText('Rapporter');
+    await expect(page.locator('.eco-tabs [aria-current="page"]')).toHaveText('Rapporter');
     // Likviditet: egen saldo og en kommende betaling; så forsvinder "ifølge demoens bevægelser".
     await page.goto('./#/likviditet');
     await page.getByLabel('Din banksaldo i dag').fill('50.000');
@@ -659,7 +663,8 @@ test.describe('10. interval, træk, tastatur, fortryd og facit på Overblik', ()
     const bar = page.locator('[data-test="compare-bar"]');
     await bar.locator('select[name="periode"]').selectOption('i-aar');
     const interval = page.getByRole('group', { name: 'Interval' });
-    await expect(interval.getByRole('button')).toHaveText(['Uge', 'Måned']);
+    await expect(interval.getByRole('button')).toHaveText(['Dag', 'Uge', 'Måned']);
+    await expect(interval.getByRole('button', { name: 'Dag' })).toBeDisabled();
     await interval.getByRole('button', { name: 'Måned' }).click();
     await page.locator('.ac-svg').focus();
     await page.keyboard.press('End');

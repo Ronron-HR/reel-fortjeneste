@@ -3,6 +3,7 @@
  * ikke penge på kontoen. Alt her er opdigtet, starter fra en banksaldo og regner aldrig kontanter ud af salg
  * eller fortjeneste. Frem i tiden er alt en forventning.
  */
+import { tileGrid } from '../app/cards.ts';
 import { formatKr, parseKr, type Order } from '@reel/engine';
 import { cashPlan, type CashFlow } from '@reel/screens';
 import { segmented as segmentedDom } from '@reel/screens/dom';
@@ -10,8 +11,8 @@ import { CASH } from '../../data/pilot.ts';
 import { methodOf } from '../../data/payments.ts';
 import { h, type Child } from '../dom.ts';
 import { wholeKr } from '../app/metrics.ts';
-import { dayYear, tag, type Context } from '../ui.ts';
-import { balanceChart } from './charts.ts';
+import { day, dayYear, tag, type Context } from '../ui.ts';
+import { lineChart } from '../app/charts.ts';
 import { pilot, update } from './state.ts';
 
 
@@ -46,14 +47,19 @@ export function cashPage(context: Context, redraw: () => void): Child {
   const label = h('input', { type: 'text', name: 'tekst', required: true, placeholder: 'Fx ny hjemmeside', 'aria-label': 'Hvad' });
   const amount = h('input', { type: 'text', name: 'beloeb', required: true, inputmode: 'decimal', placeholder: '5.000', 'aria-label': 'Beløb i kroner' });
   const addProblem = h('small', { class: 'pc-problem', role: 'alert', hidden: true });
-  const marks = [...plan.upcoming.filter((f) => f.kind === 'vat' || (f.kind === 'purchase' && f.ore < -1_000_000)).map((f) => ({ date: f.date, label: f.label }))];
   const vat = plan.nextVat;
   return h('div', { class: 'pd' },
     h('header', { class: 'pd-head' }, h('h1', {}, 'Likviditet'),
       h('p', { class: 'muted' }, tag('Koncept', 'tag-concept'), ' Opdigtede tal. Penge på kontoen er ikke det samme som fortjeneste.')),
+    tileGrid('Penge og betalinger', [
+      { name: 'Saldo i dag', value: wholeKr(plan.balance), note: own.own === null ? 'ifølge demoens bevægelser' : 'ifølge dig', test: 'tile-balance' },
+      { name: 'På vej ind', value: wholeKr(pendingSum), note: `${plan.pending.length} udbetalinger, ikke udbetalt endnu`, test: 'tile-pending' },
+      { name: 'Skal ud, næste to uger', value: wholeKr(-sumSoon), note: `${soon.length} betalinger`, tone: 'loss', test: 'tile-out' },
+      { name: 'Laveste forventede saldo', value: wholeKr(plan.lowest.ore), note: `den ${dayYear(plan.lowest.date)}`, test: 'tile-lowest' },
+    ]),
     h('section', { class: 'pd-q', 'data-test': 'cash-now' },
-      h('h2', {}, 'Hvad står på kontoen?'),
-      h('p', { class: 'pd-verdict', 'data-answer': true }, `${wholeKr(plan.balance)} ${own.own === null ? 'ifølge demoens bevægelser' : 'ifølge dig'}`),
+      h('h2', {}, 'Din saldo'),
+      h('p', { class: 'pd-verdict sm', 'data-answer': true }, `${wholeKr(plan.balance)} ${own.own === null ? 'ifølge demoens bevægelser' : 'ifølge dig'}`),
       h('p', { class: 'muted' }, own.own === null
         ? `Regnet fra en startsaldo ${dayYear(CASH.opening.date)} (opdigtet) og hver udbetaling og betaling siden. Salg og fortjeneste er ikke brugt som saldo.`
         : plan.unexplained === 0 ? 'Din saldo stemmer med demoens bevægelser.'
@@ -61,19 +67,11 @@ export function cashPage(context: Context, redraw: () => void): Child {
       h('form', { class: 'pc-inline', onsubmit: (event: Event) => { event.preventDefault(); saveBalance(); } },
         h('label', {}, 'Skriv din banksaldo i dag ', balanceInput, ' kr.'), h('button', { type: 'submit', class: 'button' }, 'Brug min saldo'),
         own.own !== null ? h('button', { type: 'button', class: 'link', onclick: () => { update((p) => { p.cash.own = null; }); redraw(); } }, 'Brug demoens saldo') : null, problem)),
-    h('section', { class: 'pd-q', 'data-test': 'cash-flows' },
-      h('div', { class: 'pc-two' },
-        h('div', {}, h('h2', {}, 'På vej ind'),
-          h('p', { class: 'pd-big' }, wholeKr(pendingSum)),
-          h('p', { class: 'muted' }, `Betalt af kunder, men ikke udbetalt endnu (${plan.pending.length} udbetalinger; kort, MobilePay og Klarna har hver sin ventetid). Ikke noget, du kan bruge i dag.`)),
-        h('div', {}, h('h2', {}, 'Skal ud de næste to uger'),
-          h('p', { class: 'pd-big loss' }, wholeKr(-sumSoon)),
-          h('p', { class: 'muted' }, `${soon.length} betalinger, bl.a. annoncer, fragt og varekøb.`)))),
     h('section', { class: 'pd-q', 'data-test': 'cash-forecast' },
       h('h2', {}, 'De næste 15 uger'),
       h('p', { class: 'pd-verdict' }, `Laveste forventede saldo: ${wholeKr(plan.lowest.ore)} den ${dayYear(plan.lowest.date)}.`),
       h('p', { class: 'muted' }, 'En forventning, ikke en garanti. Den bygger på kendte udbetalinger, de seneste fire ugers gennemsnit, aftalte betalinger og et skøn for moms.'),
-      balanceChart({ history: plan.history, ahead: plan.ahead, lowest: plan.lowest, marks, label: 'Banksaldo hidtil og forventet' }),
+      balanceChart(plan),
       h('div', { class: 'pc-controls' },
         h('p', { class: 'muted' }, 'Hvad nu hvis salget bliver anderledes?'),
         segmentedDom('Salg frem i tiden', [['100', 'Som nu'], ['90', '10 % lavere'], ['80', '20 % lavere'], ['70', '30 % lavere']] as const, String(own.salesPercent) as '100' | '90' | '80' | '70', (v) => { update((p) => { p.cash.salesPercent = Number(v); }); redraw(); }))),
@@ -109,4 +107,22 @@ export function cashPage(context: Context, redraw: () => void): Child {
         h('li', {}, tag('Planlagt', 'tag-planned'), ' Leverandørfakturaer og varekøb, fra bogføringen eller indtastet.'),
         h('li', {}, tag('Planlagt', 'tag-planned'), ' Momsperiode og indberettet moms fra bogføringen.'),
         h('li', {}, tag('Manuelt i piloten', 'tag-demo'), ' Planlagte udgifter som løn, husleje og lån.'))));
+}
+
+/** Saldo dag for dag: hidtil som hel linje, forventningen som stiplet, "I dag" og laveste punkt. */
+function balanceChart(plan: ReturnType<typeof planFor>): HTMLElement {
+  const all = [...plan.history, ...plan.ahead];
+  const today = plan.history.length - 1;
+  const labels = all.map((p) => dayYear(p.date));
+  const lowestAt = Math.max(0, all.findIndex((p) => p.date === plan.lowest.date));
+  return lineChart({
+    question: 'Hvordan udvikler banksaldoen sig?', label: 'Banksaldo hidtil og forventet',
+    series: [
+      { name: 'Din saldo hidtil', values: all.map((p, i) => (i <= today ? p.ore : null)), labels },
+      { name: 'Forventet', forecast: true, values: all.map((p, i) => (i >= today ? p.ore : null)), labels },
+    ],
+    ticks: all.map((p) => day(p.date)), format: wholeKr,
+    marks: [{ index: today, label: 'I dag' }], start: today,
+    pin: { index: lowestAt, series: lowestAt <= today ? 0 : 1, label: `Laveste ${wholeKr(plan.lowest.ore)}` },
+  });
 }

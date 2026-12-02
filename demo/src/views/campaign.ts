@@ -6,14 +6,13 @@
 import { confirmSaved } from '../app/saved.ts';
 import { formatKr, isIsoDate, type PeriodReport, type Range } from '@reel/engine';
 import {
-  campaign, CAMPAIGN_KEYS, CAMPAIGN_NAMES, campaignFlow, campaignResult, contribution, gapSentence, lengthOf, periodProfit,
+  campaign, CAMPAIGN_KEYS, CAMPAIGN_NAMES, campaignResult, contribution, gapSentence, lengthOf, periodProfit,
   profitAnswer, rangeText, refundStatus, signedKr, STATE_TEXT, type BridgeKey, type Campaign, type CampaignKey, type CampaignResult,
 } from '@reel/screens';
 import { figureButton, showBreakdown, stepList } from '@reel/screens/dom';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
 import { saved } from '../state.ts';
-import { bridgeFigure, motionButton } from '../studio/threads.ts';
 import { keepInAddress, localNote, plural, tag, type Context } from '../ui.ts';
 import { both, currentOrder, sideOf, status, STEP_AMOUNT, type Side } from './comparisonPage.ts';
 
@@ -223,7 +222,7 @@ function comparisonHref({ key, pair }: Campaign): string {
   return `#/sammenligning?valg=egen&a-fra=${pair.a.from}&a-til=${pair.a.to}&b-fra=${pair.b.from}&b-til=${pair.b.to}`;
 }
 
-/** Forskellen mellem mersalg og dækningsbidrag: en knap, der åbner trådene og posterne bag. */
+/** Forskellen mellem mersalg og dækningsbidrag: en knap, der åbner posterne bag. */
 function difference(
   context: Context, a: Side, b: Side, result: CampaignResult, startOpen: boolean, remember: (open: boolean) => void,
 ): HTMLElement {
@@ -256,9 +255,8 @@ function stepLabel(result: CampaignResult, key: BridgeKey): string {
   return result.costs.find((s) => s.key === key)!.label;
 }
 
-/** Trådene og listen med de samme poster. Listen er facit: virkningerne summerer til forskellen. */
+/** Listen med posterne. Listen er facit: virkningerne summerer til forskellen. */
 function breakdownBody(result: CampaignResult, a: Side, b: Side, open: (key: BridgeKey) => void): HTMLElement[] {
-  const flow = campaignFlow(result);
   const detail = (key: BridgeKey) =>
     `i år ${formatKr(STEP_AMOUNT[key](a.found!.report))}, sidste år ${formatKr(STEP_AMOUNT[key](b.found!.report))}`;
   const rows = [
@@ -278,18 +276,6 @@ function breakdownBody(result: CampaignResult, a: Side, b: Side, open: (key: Bri
   );
   const unknown = result.costs.some((s) => s.key === 'heldOut');
   return [
-    flow ? h('div', { class: 's-dark' },
-      bridgeFigure({
-        flow,
-        label: `Tråde fra ${formatKr(result.contribution.before)} i dækningsbidrag sidste år til ${formatKr(result.contribution.now)} i år. Tallene står i tabellen under.`,
-        start: { label: 'Dækningsbidrag sidste år', value: formatKr(result.contribution.before), detail: rangeText(b.range) },
-        end: { label: 'Dækningsbidrag i år', value: formatKr(result.contribution.now), detail: rangeText(a.range) },
-        text: (key, ore, joins) => ({ label: stepLabel(result, key), value: signedKr(joins ? ore : -ore), detail: detail(key) }),
-        open,
-      }),
-      h('p', { class: 's-unit' }, `Hver hel tråd er ${formatKr(flow.unit)} Tryk på en post for ordrerne bag.`),
-      motionButton())
-      : h('p', {}, 'Et af de to dækningsbidrag er negativt, så forskellen vises kun som tabel.'),
     list,
     h('p', { class: 's-gap-total' }, `Salgets ændring ${signedKr(result.sales.change)} minus dækningsbidragets ændring ${signedKr(result.contribution.change)} giver en forskel på `,
       h('strong', { 'data-test': 'campaign-gap-total' }, formatKr(result.gap))),

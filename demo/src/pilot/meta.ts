@@ -2,20 +2,20 @@
  * Annoncer (Meta): hvad Meta har brugt, og hvad Meta selv siger, annoncerne gav. Butikkens salg og Metas
  * tilskrevne værdi står hver for sig. Annonceudgiften trækkes kun fra én gang, i dækningsbidraget.
  */
+import { formatRatio } from '../app/format.ts';
 import { formatKr, type Ore } from '@reel/engine';
 import { metaPeriod, signedKr, type MetaCampaign } from '@reel/screens';
 import { META_SYNCED } from '../../data/pilot.ts';
 import { h, type Child } from '../dom.ts';
-import { dayYear, tag, type Context } from '../ui.ts';
-import { threadBars } from './charts.ts';
+import { day, dayYear, tag, type Context } from '../ui.ts';
 import { metaConnect, statusTag } from './metaConnect.ts';
-import { barRows } from '../app/charts.ts';
+import { barRows, lineChart } from '../app/charts.ts';
 import { wholeKr } from '../app/metrics.ts';
 import { compareBar } from '../app/viewBar.ts';
 import { resolve, short } from './shared.ts';
 import { pilot } from './state.ts';
 
-const ratio = (v: number | null) => (v === null ? '–' : (v / 100).toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const ratio = formatRatio;
 
 export function metaPage(context: Context, redraw: () => void): Child {
   const { status } = pilot().meta;
@@ -67,9 +67,13 @@ export function metaPage(context: Context, redraw: () => void): Child {
       h('p', { class: 'pc-rule' }, 'Annonceudgiften er trukket fra én gang, i dækningsbidraget. ROAS og MER trækker intet fra og er kun forholdstal. Metas værdi lægges aldrig oven i butikkens salg.')),
     h('section', { class: 'pd-q' },
       h('h2', {}, 'Forbrug over tid'),
-      pa.daily.length ? threadBars({ values: pa.daily.map((d) => ({ label: dayYear(d.date), ore: d.ore })), label: `Meta-forbrug pr. dag, ${short(a.range)}` })
-        : h('p', { class: 'state' }, 'Intet forbrug i perioden.'),
-      h('p', { class: 'muted' }, `${short(a.range)}. Hver tynd søjle er én dag.`)),
+      pa.daily.length ? lineChart({
+        kind: 'bar', question: 'Hvor meget bruges på Meta hver dag?', label: `Meta-forbrug pr. dag, ${short(a.range)}`, format: wholeKr,
+        series: [{ name: r.names[0] || 'Perioden', values: pa.daily.map((d) => d.ore), labels: pa.daily.map((d) => dayYear(d.date)) },
+          ...(pb.daily.length === pa.daily.length ? [{ name: r.names[1] || 'Sammenligning', dashed: true, values: pb.daily.map((d) => d.ore), labels: pb.daily.map((d) => dayYear(d.date)) }] : [])],
+        ticks: pa.daily.map((d) => day(d.date)),
+      })
+        : h('p', { class: 'state' }, 'Intet forbrug i perioden.')),
     h('section', { class: 'pd-q', 'data-test': 'meta-campaigns' },
       h('h2', {}, 'Kampagner'),
       pa.campaigns.length ? [barRows({ rows: pa.campaigns.map((c) => ({ label: c.name, now: c.spend, before: bySpend.get(c.id)?.spend ?? null })), nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', label: 'Forbrug pr. kampagne', format: wholeKr }), h('table', { class: 'pc-table cardable' },

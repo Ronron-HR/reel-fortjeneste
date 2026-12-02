@@ -118,3 +118,22 @@ describe('intervaller på diagrammer: dag, uge og måned', () => {
     expect(weeks.at(-1)).toEqual({ from: '2026-11-21', to: '2026-11-22' });
   });
 });
+
+import { roundLarge } from '../demo/src/app/whole.ts';
+import { formatRatio } from '../demo/src/app/format.ts';
+
+describe('visning i hele kroner og forholdstal', () => {
+  it('runder beløb fra 100 kr. til hele kroner og lader mindre beløb stå', () => {
+    expect(roundLarge('6.016,41 kr.')).toBe('6.016 kr.');
+    expect(roundLarge('−1.220,00 kr. og +864,50 kr.')).toBe('−1.220 kr. og +865 kr.');
+    expect(roundLarge('12.345.678,90 kr.')).toBe('12.345.679 kr.');
+    expect(roundLarge('Pr. stk. 42,87 kr. og 99,99 kr.')).toBe('Pr. stk. 42,87 kr. og 99,99 kr.');
+    expect(roundLarge('100,49 kr.')).toBe('100 kr.');
+  });
+  it('viser ROAS/MER som faktor uden enhed: 635 hundrededele er 6,35', () => {
+    expect(formatRatio(635)).toBe('6,35');
+    expect(formatRatio(588)).toBe('5,88');
+    expect(formatRatio(null)).toBe('–');
+    expect(formatRatio(1250)).toBe('12,50');
+  });
+});

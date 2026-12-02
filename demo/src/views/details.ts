@@ -1,5 +1,6 @@
 /** Det, der ligger nederst på overblikket: eksport, regnestykket med kilder og sammenligning af perioder. */
-import { formatKr, formatTenths, type PeriodReport, type Range } from '@reel/engine';
+import { formatRatio } from '../app/format.ts';
+import { formatTenths, type PeriodReport, type Range } from '@reel/engine';
 import {
   compareRange, hasData, metrics, ordersCsv, productsCsv, statementCsv, statementRows, type CompareKind,
 } from '../advanced.ts';
@@ -18,7 +19,7 @@ export const sourcedStatement = (report: PeriodReport, open: boolean): HTMLEleme
   folded('more', 'Regnestykket med kilder', open, () => dataTable('sources', ['Post', 'Beløb', 'Kilde'],
     statementRows(report).map(([label, ore, source]) => ({ head: label, cells: [money(ore), sourceTag(source)] }))));
 
-const ratio = (hundredths: number | null) => (hundredths === null ? '–' : formatKr(hundredths).replace(' kr.', ''));
+const ratio = formatRatio;
 
 /** Valgt periode mod forrige, en valgfri eller samme periode sidste år. Valget ligger i adressen. */
 export const comparison = (context: Context, report: PeriodReport): HTMLElement =>
