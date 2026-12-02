@@ -30,3 +30,6 @@ Placeringen står i de private instrukser.
 FORTSÆT (2026-12-01)
 - Starter en ny session, eller skriver Ronny "Fortsæt": læs `HANDOVER.md` (ligger i projektets private overdragelsesmappe, ikke i dette repo), kør `git status` og `git log -5` her, læs kun den relevante viden i hjernen, og fortsæt ved "Næste handlinger". Start aldrig forfra, og gentag ikke afsluttet research uden konkret grund.
 - Enkelhed først: tilføj ikke nye felter, sider eller kort uden at kunne sige, hvilken beslutning de hjælper med. Kompleksitet skal ligge under overfladen (progressiv visning).
+
+FÆRDIG BETYDER FÆRDIG (2026-12-02, Ronny)
+- En forbedring er ikke færdig blot fordi den er udgivet. Kendte handlingsbare frontendproblemer skal løses selvstændigt, før produktet erklæres færdigt. Spørg ikke, om du skal fortsætte; rapportér kun det, der reelt er blokeret. Kør `npm run typecheck` efter sidste redigering, før push.
