@@ -143,7 +143,7 @@ function draw() {
 
   let content: Child;
   if (landing) content = start(context, tour);
-  else if (section === '') content = dashboard(context, render);
+  else if (section === '') content = dashboard(context, render, tour);
   else if (section === 'noegletal') content = overview(context, tour, render);
   else if (section === 'sammenlign') content = comparePage(context, render);
   else if (section === 'udvikling') content = trendsPage(context, render);

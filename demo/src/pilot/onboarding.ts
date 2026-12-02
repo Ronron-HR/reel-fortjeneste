@@ -23,8 +23,8 @@ import { freshPilot, pilot, resetPilot, update } from './state.ts';
 export const STEPS = ['Velkommen', 'Kostpriser', 'Første indsigt'];
 const LAST = STEPS.length;
 
-/** Gemte tilstande fra den gamle opsætning med seks trin lander på det nærmeste nye trin. */
-const mapStep = (step: number): number => (step <= 1 ? 1 : step <= 4 ? 2 : LAST);
+/** Ældre gemte tilstande kan have et højere trinnummer. */
+const mapStep = (step: number): number => Math.min(Math.max(step, 1), LAST);
 
 /** Nulstiller alt, demoen husker, efter et ekstra tryk. */
 export function resetButton(redraw: () => void): HTMLElement {

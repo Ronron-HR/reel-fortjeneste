@@ -228,7 +228,8 @@ test.describe('5. tilbagevendende ejer på mobil', () => {
     await expect(page.getByRole('heading', { name: 'Hvor meget tjener jeg?' })).toBeVisible();
     await expect(page.locator('.pd-verdict').first()).toBeInViewport();
     const bottom = page.locator('.menu-bottom');
-    await expect(bottom.getByRole('link')).toHaveText(['Overblik', 'Sammenlign', 'Udvikling', 'Annoncer']);
+    await expect(bottom.getByRole('link')).toHaveText(['Overblik', 'Sammenlign', 'Råd til?', 'Annoncer']);
+    await page.locator('.menu-bottom summary').click();
     await bottom.getByRole('link', { name: 'Udvikling' }).click();
     await expect(page.getByRole('heading', { name: 'Udvikling', level: 1 })).toBeVisible();
     await page.getByRole('button', { name: 'Salg uden moms' }).click();
@@ -251,7 +252,7 @@ test.describe('5. tilbagevendende ejer på mobil', () => {
 });
 
 test.describe('tal og tilstande, der skal hænge sammen', () => {
-  const ROUTES = ['/', '/sammenlign', '/udvikling', '/meta', '/likviditet', '/omkostninger', '/start', '/noegletal', '/produkter', '/produkt/hoodie',
+  const ROUTES = ['/', '/sammenlign', '/planlaeg', '/udvikling', '/meta', '/likviditet', '/omkostninger', '/start', '/noegletal', '/produkter', '/produkt/hoodie',
     '/rapporter', '/forbindelser', '/indstillinger'];
 
   test('hver ny side kan læses uden vandret scroll og har ét h1', async ({ page }) => {
@@ -327,6 +328,85 @@ test.describe('tal og tilstande, der skal hænge sammen', () => {
       await expect(page.locator('.menu-top')).not.toContainText('Koncept');
       await page.locator('.gear summary').click();
       await expect(page.locator('.gear .menu')).toContainText('Koncepter (demodata)');
+    }
+  });
+});
+
+test.describe('6. enkelhed: råd til, hurtige kostpriser og tablet', () => {
+  test('Hvad har jeg råd til? skelner trygt og mangler, regner annoncer én gang og kan nulstilles', async ({ page }) => {
+    await page.goto('./#/planlaeg');
+    const verdict = page.locator('[data-test="afford-now"] .pd-verdict');
+    await expect(verdict).toHaveAttribute('data-level', 'trygt');
+    const untouched = await page.locator('[data-test="afford-sum"] tr.sum td').innerText();
+    const inventory = page.locator('input[name="inventory"]');
+    await inventory.fill('10.000');
+    await inventory.press('Enter');
+    await expect(page.locator('[data-test="afford-sum"]')).toContainText('Nyt varekøb');
+    expect(ore(await page.locator('[data-test="afford-sum"] tr.sum td').innerText())).toBe(ore(untouched) - 1_000_000);
+    await expect(verdict).toHaveAttribute('data-level', 'trygt');
+    await inventory.fill('30.000');
+    await inventory.blur();
+    await expect(verdict).toHaveAttribute('data-level', 'mangler');
+    await expect(verdict).toContainText('Pengene slår ikke til');
+    await expect(page.locator('[data-test="afford-now"]')).toContainText('trådene kan ikke tegnes');
+    // Annoncer tæller kun én gang: et nyt budget afløser det forventede, og summen ændres med præcis forskellen.
+    await inventory.fill('');
+    await inventory.blur();
+    const ads = page.locator('input[name="ads"]');
+    await ads.fill('13.335,75');
+    await ads.blur();
+    expect(ore(await page.locator('[data-test="afford-sum"] tr.sum td').innerText())).toBe(ore(untouched) - 1_000_000);
+    await expect(page.locator('[data-test="afford-effect"]')).toContainText('dækningsbidrag');
+    await noHorizontalScroll(page);
+    await page.getByRole('button', { name: 'Start forfra med udgangspunktet' }).click();
+    await expect(page.locator('[data-test="afford-sum"] tr.sum td')).toHaveText(untouched);
+  });
+
+  test('kostpriser kan indsættes fra et regneark med forhåndsvisning og fortrydes', async ({ page }) => {
+    await page.goto('./#/omkostninger');
+    const box = page.locator('[data-test="import-box"]');
+    await box.locator('summary').click();
+    await box.getByRole('button', { name: 'Prøv med et eksempel' }).click();
+    const preview = page.locator('[data-test="import-preview"]');
+    await expect(preview.locator('tr[data-status="ok"]')).toHaveCount(3);
+    await expect(preview.locator('tr[data-status="ukendt-vare"]')).toHaveCount(1);
+    await box.getByRole('button', { name: 'Brug 3 priser' }).click();
+    const undo = page.locator('[data-test="cost-undo"]');
+    await expect(undo).toContainText('3 priser er brugt');
+    const hoodie = page.locator('tr[data-product="hoodie"] input[name="now-hoodie"]');
+    await expect(hoodie).toHaveValue('72,50');
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('skrevet af dig');
+    await undo.getByRole('button', { name: 'Fortryd' }).click();
+    await expect(page.locator('[data-test="cost-undo"]')).toContainText('fortrudt');
+    await expect(hoodie).not.toHaveValue('72,50');
+  });
+
+  test('ukendt, 0 og for høje priser afvises i regnearket, og udgifter har tre svar', async ({ page }) => {
+    await page.goto('./#/omkostninger');
+    const box = page.locator('[data-test="import-box"]');
+    await box.locator('summary').click();
+    await box.getByRole('textbox', { name: /Kostpriser indsat/ }).fill('Hoodie;0\nKasket;9999\nFJ-XX-99;10');
+    await expect(page.locator('[data-test="import-preview"] tr[data-status="ok"]')).toHaveCount(0);
+    await expect(box.getByRole('button', { name: 'Brug priserne' })).toBeDisabled();
+    const ads = page.locator('[data-exp="ads"]');
+    await expect(ads).toContainText('Ved ikke endnu');
+    await expect(ads).toContainText('Tæller ikke med i resultatet endnu');
+    await ads.getByRole('button', { name: 'Nej, ingen' }).click();
+    await expect(page.locator('[data-exp="ads"]')).toContainText('Bekræftet: ingen');
+  });
+
+  test('overblikket svarer først: tal, penge på kontoen og rundtur, og tabeller rammer ikke siden på tablet', async ({ page }) => {
+    await page.goto('./#/');
+    await expect(page.locator('[data-test="cash-line"]')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Vis rundtur' })).toBeVisible();
+    await expect(page.locator('[data-test="q-why"] details.pd-more')).toBeVisible();
+    for (const width of [768, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const route of ['/', '/ordrer', '/produkter', '/planlaeg', '/omkostninger', '/start', '/likviditet', '/sammenlign']) {
+        await page.goto(`./#${route}`);
+        await expect(page.locator('main h1').first()).toBeVisible();
+        await noHorizontalScroll(page);
+      }
     }
   });
 });

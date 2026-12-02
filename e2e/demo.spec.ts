@@ -1299,7 +1299,7 @@ test('bundmenuen har højst fem punkter, og ingen menutekst brydes ved 320 px', 
 
 test('søgning følger de valgte nøgletal', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('reel-fortjeneste:noegletal', JSON.stringify(['cm3', 'sales'])));
-  await page.goto('./');
+  await page.goto('./#/noegletal');
   await page.getByRole('button', { name: 'Søg', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Søg' });
   await dialog.getByRole('searchbox', { name: 'Søg' }).fill('tilpas');

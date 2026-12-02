@@ -52,7 +52,7 @@ function figuresTable(main: PeriodReport, mom: Resolved, yoy: Resolved): HTMLEle
         h('td', { 'data-label': `Mod ${yoy.names[1]}` }, cell(yoy, name, value)))))));
 }
 
-export function dashboard(context: Context, redraw: () => void): Child {
+export function dashboard(context: Context, redraw: () => void, tour?: () => void): Child {
   const r = resolve(context);
   const [mom, yoy] = [resolve(context, 'maaned'), resolve(context, 'samme-maaned')];
   const main = mom.a!.found!.report;
@@ -84,7 +84,7 @@ export function dashboard(context: Context, redraw: () => void): Child {
   const plan = planFor(context);
 
   return h('div', { class: 'pd pd-simple' },
-    h('header', { class: 'pd-head' }, h('h1', {}, 'Overblik'), h('p', { class: 'muted' }, `Fjordlin · Demobutik · fiktive tal til og med ${short({ from: context.file.today, to: context.file.today })}`)),
+    h('header', { class: 'pd-head' }, h('h1', {}, 'Overblik'), h('p', { class: 'muted' }, `Fjordlin · Demobutik · fiktive tal til og med ${short({ from: context.file.today, to: context.file.today })}. `, tour ? h('button', { type: 'button', class: 'link', onclick: tour }, 'Vis rundtur') : null)),
     compareBar(context, r, redraw),
     h('section', { class: 'pd-q', 'aria-labelledby': 'q1', 'data-test': 'q-earn' },
       h('h2', { id: 'q1' }, 'Hvor meget tjener jeg?'),
