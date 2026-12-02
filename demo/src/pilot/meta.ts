@@ -9,6 +9,8 @@ import { h, type Child } from '../dom.ts';
 import { dayYear, tag, type Context } from '../ui.ts';
 import { threadBars } from './charts.ts';
 import { metaConnect, statusTag } from './metaConnect.ts';
+import { barRows } from '../app/charts.ts';
+import { wholeKr } from '../app/metrics.ts';
 import { compareBar } from '../app/viewBar.ts';
 import { resolve, short } from './shared.ts';
 import { pilot } from './state.ts';
@@ -43,7 +45,7 @@ export function metaPage(context: Context, redraw: () => void): Child {
       h('td', { 'data-label': 'ROAS (Meta)' }, ratio(c.roas), before ? h('small', {}, `${ratio(before.roas)} i ${r.names[1]}`) : null),
       h('td', { 'data-label': 'Pris pr. køb' }, c.costPerPurchase === null ? '–' : formatKr(c.costPerPurchase)));
   };
-  const total = (ore: Ore) => formatKr(ore);
+  const total = (ore: Ore) => wholeKr(ore);
   return h('div', { class: 'pd' }, head, compareBar(context, r, redraw),
     h('section', { class: 'pd-q', 'data-test': 'meta-split' },
       h('div', { class: 'pc-two' },
@@ -70,9 +72,9 @@ export function metaPage(context: Context, redraw: () => void): Child {
       h('p', { class: 'muted' }, `${short(a.range)}. Hver tynd søjle er én dag.`)),
     h('section', { class: 'pd-q', 'data-test': 'meta-campaigns' },
       h('h2', {}, 'Kampagner'),
-      pa.campaigns.length ? h('table', { class: 'pc-table cardable' },
+      pa.campaigns.length ? [barRows({ rows: pa.campaigns.map((c) => ({ label: c.name, now: c.spend, before: bySpend.get(c.id)?.spend ?? null })), nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', label: 'Forbrug pr. kampagne', format: wholeKr }), h('table', { class: 'pc-table cardable' },
         h('thead', {}, h('tr', {}, ['Kampagne', 'Forbrug', 'Køb hos Meta', 'Værdi hos Meta', 'ROAS (Meta)', 'Pris pr. køb'].map((t) => h('th', { scope: 'col' }, t)))),
-        h('tbody', {}, pa.campaigns.map(row))) : h('p', { class: 'state' }, 'Ingen kampagner i perioden.'),
+        h('tbody', {}, pa.campaigns.map(row)))] : h('p', { class: 'state' }, 'Ingen kampagner i perioden.'),
       h('p', { class: 'muted' }, 'Fordelingen af forbruget på kampagner og koblingen mellem køb og kampagne er opdigtet, ligesom på siden Annoncer og sporing. ',
         h('a', { href: '#/kanaler' }, 'Se fortjeneste pr. kanal og kampagne'))),
     h('section', { class: 'pd-q' },

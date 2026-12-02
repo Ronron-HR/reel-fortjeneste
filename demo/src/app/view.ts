@@ -1,5 +1,6 @@
 /** Det, brugeren selv har valgt i appen: periode, sammenligning og nøgletalskort. Gemmes kun lokalt i denne browser. */
 import { saved } from '../state.ts';
+import { confirmSaved } from './saved.ts';
 import { COMPARE_NAMES, defaultView, PERIOD_NAMES, type View } from './range.ts';
 
 const validView = (v: unknown): v is View => {
@@ -31,6 +32,7 @@ export function setLayout(change: (draft: Layout) => void): Layout {
   // Fastgjorte kort står altid først, i den rækkefølge de er valgt.
   next.ids = [...next.ids.filter((i) => next.pinned.includes(i)), ...next.ids.filter((i) => !next.pinned.includes(i))];
   layoutStore.write(next);
+  confirmSaved('Dit dashboard er gemt i denne browser');
   return next;
 }
 export const resetLayout = (): void => layoutStore.write(structuredClone(DEFAULT_LAYOUT));

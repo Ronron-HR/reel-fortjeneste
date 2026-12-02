@@ -21,6 +21,8 @@ const ore = (text: string): number => {
   const found = AMOUNT.exec(text);
   return found ? Math.round(Number(found[0].replace('−', '-').replace(/[.+]/g, '').replace(',', '.')) * 100) : 0;
 };
+/** Kort viser hele kroner; præcise beløb står i detaljer. Returnerer øre ud fra et helt beløb. */
+const wholeOre = (text: string): number => Number(text.replace(/[^\d−-]/g, '').replace('−', '-')) * 100;
 const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
   () => document.documentElement.scrollWidth - document.documentElement.clientWidth), page.url()).toBeLessThanOrEqual(0);
 const panel = (page: Page) => page.locator('[data-test="ob-step"]');
@@ -142,7 +144,8 @@ test.describe('3. ejer med Shopify og Meta', () => {
     const rows = page.locator('[data-test="meta-campaigns"] tbody tr');
     let total = 0;
     for (const row of await rows.all()) total += ore(await row.locator('td').first().innerText());
-    expect(total).toBe(ore(says));
+    // Kortet viser hele kroner; tabellen er præcis.
+    expect(Math.round(total / 100) * 100).toBe(wholeOre(says));
     await expect(page.locator('[data-test="meta-missing"]')).toContainText('Ikke tilgængeligt');
 
     // Afbryd og forbind igen: manglende tilladelse, derefter fejlet synkronisering.
@@ -266,10 +269,10 @@ test.describe('tal og tilstande, der skal hænge sammen', () => {
 
   test('Overblik og Sammenlign viser samme tal for samme periode', async ({ page }) => {
     await page.goto('./#/');
-    const home = ore(await page.locator('li[data-metric="contribution"] .kc-value').innerText());
+    const home = wholeOre(await page.locator('li[data-metric="contribution"] .kc-value').innerText());
     await page.goto('./#/sammenlign');
     const compared = ore(await page.locator('[data-test="cmp-contribution"] .pd-big').innerText());
-    expect(compared).toBe(home);
+    expect(Math.round(compared / 100) * 100).toBe(home);
     // Overblikket og "Alle nøgletal" regner det samme resultat for den samme periode (1.–22. nov.).
     const profit = ore(await page.locator('[data-test="cmp-profit"] .pd-big').innerText());
     expect(profit).toBeLessThanOrEqual(compared);
@@ -456,7 +459,7 @@ test.describe('7. appen: ét overblik med nøgletalskort og én periode overalt'
     await bar.locator('select[name="periode"]').selectOption('sidste-maaned');
     await expect(bar.locator('.pc-dates')).toContainText('1.–31. okt. 2026');
     await expect(bar.locator('.pc-dates')).toContainText('1.–30. sep. 2026');
-    const contribution = ore(await page.locator('li[data-metric="contribution"] .kc-value').innerText());
+    const contribution = wholeOre(await page.locator('li[data-metric="contribution"] .kc-value').innerText());
     // Grafen sammenligner med forrige periode, ikke med sidste år, når forrige er valgt.
     await expect(page.locator('[data-test="q-trend"] .ac-legend')).toContainText('september 2026');
     await expect(page.locator('[data-test="q-trend"] .ac-legend')).not.toContainText('sidste år');
@@ -466,7 +469,7 @@ test.describe('7. appen: ét overblik med nøgletalskort og én periode overalt'
       await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1.–30. sep. 2026');
     }
     await page.goto('./#/okonomi');
-    expect(ore(await page.locator('[data-test="cmp-contribution"] .pd-big').innerText())).toBe(contribution);
+    expect(Math.round(ore(await page.locator('[data-test="cmp-contribution"] .pd-big').innerText()) / 100) * 100).toBe(contribution);
     // Samme periode sidste år: grafen skifter til sidste år, og mangler historik, står det.
     await page.goto('./#/');
     await bar.locator('select[name="sammenlign"]').selectOption('sidste-aar');
@@ -562,7 +565,7 @@ test.describe('8. én periode overalt og ét overblik', () => {
     await page.locator('input[name="egen-til"]').fill('2026-11-08');
     await page.locator('input[name="egen-til"]').blur();
     await bar.locator('select[name="sammenlign"]').selectOption('ingen');
-    await expect(page.locator('li[data-metric="contribution"] .kc-value')).toHaveText('199,00 kr.');
+    await expect(page.locator('li[data-metric="contribution"] .kc-value')).toHaveText('199 kr.');
     await page.goto('./#/ordrer');
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('2.–8. nov. 2026');
   });
@@ -577,5 +580,68 @@ test.describe('8. én periode overalt og ét overblik', () => {
     await expect(sparkline).toHaveAttribute('aria-label', /glidende/);
     const path = await sparkline.locator('path.ac-line').getAttribute('d');
     expect((path ?? '').match(/M/g)?.length, 'én sammenhængende linje').toBe(1);
+  });
+});
+
+test.describe('9. hel forhandlerrejse uden udviklerviden', () => {
+  test('fra forsiden til første indsigt, tilpasning, periode, likviditet, simulator og omkostninger', async ({ page }) => {
+    // Forside og kort opsætning.
+    await page.goto('./');
+    await page.getByRole('link', { name: 'Kom i gang', exact: true }).first().click();
+    await panel(page).getByRole('button', { name: 'Kom i gang' }).click();
+    await expect(panel(page).getByRole('heading', { name: 'Kostpriser' })).toBeVisible();
+    const sweat = panel(page).locator('input[name="now-sweatshirt"]');
+    await sweat.fill('60,00');
+    await sweat.blur();
+    await expect(page.locator('[data-test="saved"]')).toContainText('Gemt');
+    await panel(page).getByRole('button', { name: 'Udfyld alle fra demoens prisliste' }).click();
+    await expect(page.locator('[data-test="ob-impact"]')).toContainText('Alle varer har en kostpris');
+    await next(page);
+    await expect(panel(page).getByRole('heading', { name: 'Første indsigt' })).toBeVisible();
+    await panel(page).getByRole('button', { name: 'Gå til overblikket' }).click();
+    await expect(page.getByRole('heading', { name: 'Nøgletal' })).toBeVisible();
+    // Kortene viser hele kroner, og en sammenligning står med dato.
+    await expect(page.locator('li[data-metric="sales"] .kc-value')).toHaveText(/^[\d.]+ kr\.$/);
+    // Tilpas: tilføj et kort, gem, og bekræftelsen ses.
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    await page.getByRole('button', { name: 'Tilføj Gns. ordreværdi' }).click();
+    await expect(page.locator('[data-test="saved"]')).toContainText('dashboard');
+    await page.getByRole('button', { name: 'Færdig' }).click();
+    await expect(page.locator('li[data-metric="aov"]')).toBeVisible();
+    // Periode: sidste måned mod forrige måned på alle sider.
+    const bar = page.locator('[data-test="compare-bar"]');
+    await bar.locator('select[name="periode"]').selectOption('sidste-maaned');
+    await expect(page.locator('li[data-metric="sales"] .kc-delta')).toContainText('september 2026');
+    // Økonomi: faner.
+    await page.goto('./#/okonomi');
+    await page.locator('.eco-tabs').getByRole('link', { name: 'Udvikling' }).click();
+    await expect(page.locator('main h1')).toHaveText('Udvikling');
+    await page.locator('.eco-tabs').getByRole('link', { name: 'Rapporter' }).click();
+    await expect(page.locator('main h1')).toHaveText('Rapporter');
+    // Likviditet: egen saldo og en kommende betaling; så forsvinder "ifølge demoens bevægelser".
+    await page.goto('./#/likviditet');
+    await page.getByLabel('Din banksaldo i dag').fill('50.000');
+    await page.getByRole('button', { name: 'Brug min saldo' }).click();
+    await expect(page.locator('[data-test="cash-now"] .pd-verdict')).toContainText('ifølge dig');
+    await page.locator('input[name="tekst"]').fill('Ny hjemmeside');
+    await page.locator('input[name="beloeb"]').fill('5.000');
+    await page.locator('input[name="dato"]').fill('2026-12-10');
+    await page.getByRole('button', { name: 'Tilføj', exact: true }).click();
+    await expect(page.locator('[data-test="cash-upcoming"]')).toContainText('Ny hjemmeside');
+    // Hvad har jeg råd til?
+    await page.locator('.eco-tabs').getByRole('link', { name: 'Hvad har jeg råd til?' }).click();
+    await expect(page.locator('[data-test="afford-now"] .pd-verdict')).toBeVisible();
+    await page.locator('input[name="inventory"]').fill('20.000');
+    await page.locator('input[name="inventory"]').press('Enter');
+    await expect(page.locator('[data-test="afford-sum"]')).toContainText('Nyt varekøb');
+    // Omkostninger: vej til import, og fortryd.
+    await page.goto('./#/omkostninger');
+    await page.locator('[data-test="cost-jump"]').getByRole('button', { name: 'Importere priser fra et regneark' }).click();
+    await expect(page.locator('[data-test="import-box"]')).toHaveAttribute('open', '');
+    await page.getByRole('button', { name: 'Prøv med et eksempel' }).click();
+    await page.getByRole('button', { name: 'Brug 3 priser' }).click();
+    await page.locator('[data-test="cost-undo"]').getByRole('button', { name: 'Fortryd' }).click();
+    await expect(page.locator('[data-test="cost-undo"]')).toContainText('fortrudt');
+    await noHorizontalScroll(page);
   });
 });

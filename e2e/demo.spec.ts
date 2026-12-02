@@ -27,6 +27,8 @@ const menu = (page: Page, name: string) => ({
   async click() {
     // Det ældre overblik er ikke et menupunkt mere; detaljevisningen nås kun med en udtrykkelig periode.
     if (name === 'Alle nøgletal') {
+      // Den side, man står på, skal være tegnet færdig (fx Tab-analyse, der krydser af), før man går videre.
+      await expect(page.locator('main h1').first()).toBeVisible();
       const qs = new URLSearchParams((page.url().split('#')[1] ?? '').split('?')[1] ?? '');
       const keep = new URLSearchParams();
       for (const k of ['periode', 'fra', 'til']) if (qs.get(k)) keep.set(k, qs.get(k)!);

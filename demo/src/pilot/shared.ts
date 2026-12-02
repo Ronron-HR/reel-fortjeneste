@@ -14,6 +14,7 @@ import { bridgeFigure, motionButton } from '../studio/threads.ts';
 import { tag, type Context } from '../ui.ts';
 import { both, currentOrder, STEP_AMOUNT, status, type Side } from '../views/comparisonPage.ts';
 import { waterfall } from '../app/charts.ts';
+import { wholeKr } from '../app/metrics.ts';
 import { isEvent, resolveView } from '../app/range.ts';
 import { view } from '../app/view.ts';
 import type { World } from './world.ts';
@@ -107,6 +108,7 @@ export function why(context: Context, r: Resolved, options: { fold?: boolean } =
       steps: rows.map((row) => ({ label: stepLabel(result, row.key), value: row.effect, note: detail(row.key) })),
       end: { label: `Dækningsbidrag ${r.names[0]}`, value: result.contribution.now, note: short(a.range) },
       onOpen: (i) => open(rows[i]!.key),
+      format: wholeKr,
     }),
     flow ? h('details', { class: 'pd-more', 'data-test': 'threads' }, h('summary', {}, 'Vis som tråde (valgfri forklaring)'), h('div', { class: 's-dark' },
       bridgeFigure({

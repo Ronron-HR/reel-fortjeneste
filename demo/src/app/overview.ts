@@ -37,28 +37,40 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     showBreakdown(both(m.name, m.breakdown, r.a, r.b, (rep) => m.value!({ report: rep, meta: null }) ?? 0, r.names), currentOrder(context));
   };
 
+  /** Træk i håndtaget (mus eller finger). Kun håndtaget fanger berøringen, så sidens almindelige scroll ikke forstyrres. */
+  const startDrag = (id: string, event: PointerEvent) => {
+    event.preventDefault();
+    const grip = event.currentTarget as HTMLElement;
+    const source = grip.closest('li')!;
+    grip.setPointerCapture(event.pointerId);
+    source.classList.add('dragging');
+    const under = (e: PointerEvent) => document.elementsFromPoint(e.clientX, e.clientY).find((n): n is HTMLElement => n instanceof HTMLElement && n.matches('li.kc[data-metric]') && n !== source);
+    const mark = (e: PointerEvent) => { document.querySelectorAll('.kc.drop').forEach((n) => n.classList.remove('drop')); under(e)?.classList.add('drop'); };
+    const stop = () => { grip.removeEventListener('pointermove', mark); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', stop); source.classList.remove('dragging'); document.querySelectorAll('.kc.drop').forEach((n) => n.classList.remove('drop')); };
+    const up = (e: PointerEvent) => {
+      const to = under(e)?.dataset['metric'];
+      stop();
+      if (!to) return;
+      setLayout((d) => { const i = d.ids.indexOf(id); const j = d.ids.indexOf(to); d.ids.splice(i, 1); d.ids.splice(j, 0, id); });
+      redraw();
+    };
+    grip.addEventListener('pointermove', mark);
+    grip.addEventListener('pointerup', up);
+    grip.addEventListener('pointercancel', stop);
+  };
+
   const card = (m: Metric, index: number, total: number): HTMLElement => {
     const off = m.unavailable?.(ctx) ?? null;
     const pinned = lay.pinned.includes(m.id);
     const wide = lay.wide.includes(m.id);
-    const li = h('li', { class: `kc${wide ? ' wide' : ''}${off ? ' off' : ''}${pinned ? ' pinned' : ''}`, 'data-metric': m.id, draggable: editing ? 'true' : undefined });
+    const li = h('li', { class: `kc${wide ? ' wide' : ''}${off ? ' off' : ''}${pinned ? ' pinned' : ''}`, 'data-metric': m.id });
     const controls = editing ? h('div', { class: 'kc-edit' },
+      h('button', { type: 'button', class: 'kc-grip', 'aria-label': `Træk ${m.name} for at flytte`, title: 'Træk for at flytte', 'data-test': 'kpi-grip', onpointerdown: (event: Event) => startDrag(m.id, event as PointerEvent) }, '⠿ Træk'),
       h('button', { type: 'button', class: 'link', disabled: index === 0, 'aria-label': `Flyt ${m.name} op`, onclick: () => { setLayout((d) => { const i = d.ids.indexOf(m.id); [d.ids[i - 1], d.ids[i]] = [d.ids[i]!, d.ids[i - 1]!]; }); redraw(); } }, 'Op'),
       h('button', { type: 'button', class: 'link', disabled: index === total - 1, 'aria-label': `Flyt ${m.name} ned`, onclick: () => { setLayout((d) => { const i = d.ids.indexOf(m.id); [d.ids[i + 1], d.ids[i]] = [d.ids[i]!, d.ids[i + 1]!]; }); redraw(); } }, 'Ned'),
       h('button', { type: 'button', class: 'link', 'aria-pressed': String(pinned), 'aria-label': `${pinned ? 'Frigør' : 'Fastgør'} ${m.name}`, onclick: () => { setLayout((d) => { d.pinned = pinned ? d.pinned.filter((x) => x !== m.id) : [...d.pinned, m.id]; }); redraw(); } }, pinned ? 'Frigør' : 'Fastgør'),
       h('button', { type: 'button', class: 'link', 'aria-pressed': String(wide), 'aria-label': `${wide ? 'Gør smallere' : 'Gør bredere'}: ${m.name}`, onclick: () => { setLayout((d) => { d.wide = wide ? d.wide.filter((x) => x !== m.id) : [...d.wide, m.id]; }); redraw(); } }, wide ? 'Smal' : 'Bred'),
       h('button', { type: 'button', class: 'link', 'aria-label': `Fjern ${m.name}`, onclick: () => { setLayout((d) => { d.ids = d.ids.filter((x) => x !== m.id); d.pinned = d.pinned.filter((x) => x !== m.id); d.wide = d.wide.filter((x) => x !== m.id); }); redraw(); } }, 'Fjern')) : null;
-    if (editing) {
-      li.addEventListener('dragstart', (e) => { (e as DragEvent).dataTransfer?.setData('text/plain', m.id); });
-      li.addEventListener('dragover', (e) => e.preventDefault());
-      li.addEventListener('drop', (e) => {
-        e.preventDefault();
-        const from = (e as DragEvent).dataTransfer?.getData('text/plain');
-        if (!from || from === m.id) return;
-        setLayout((d) => { d.ids = d.ids.filter((x) => x !== from); d.ids.splice(d.ids.indexOf(m.id), 0, from); });
-        redraw();
-      });
-    }
     if (off) return h('li', { class: li.className, 'data-metric': m.id, 'data-state': 'unavailable' }, h('div', { class: 'kc-main' }, h('span', { class: 'kc-name' }, m.name), h('strong', { class: 'kc-value' }, 'Ikke tilgængelig'), h('span', { class: 'kc-note' }, off)), controls);
     const now = a ? measure(m, ctx, a) : null;
     const before = b ? measure(m, ctx, b) : null;
@@ -68,6 +80,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       : change ? `mod ${r.names[1]}` : 'Ingen data for sammenligningsperioden';
     const more = h('div', { class: 'kc-more', hidden: !open },
       h('p', {}, m.explain),
+      now && m.unit === 'kr' ? h('p', { class: 'muted' }, `Præcist: ${format(m, now.value, true)}`) : null,
       a ? h('p', { class: 'muted' }, `Perioden: ${short(a)}${b ? ` mod ${short(b)}` : ''}.`) : null,
       m.breakdown && r.a && r.b ? h('p', {}, h('button', { type: 'button', class: 'link', onclick: sheet(m) }, 'Se regnestykket')) : null);
     const main = h('button', {
@@ -95,7 +108,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       const why = m.unavailable?.(ctx) ?? null;
       return h('li', {}, h('button', { type: 'button', class: 'button', disabled: !!why, onclick: () => { setLayout((d) => { d.ids.push(m.id); }); redraw(); } }, `Tilføj ${m.name}`), why ? h('small', { class: 'muted' }, ` Utilgængelig: ${why}`) : null);
     })) : h('p', { class: 'muted' }, 'Alle nøgletal er på overblikket.'),
-    h('p', { class: 'kc-hint muted' }, 'Træk et kort for at flytte det, eller brug Op og Ned. Dit valg gemmes kun i denne browser.'),
+    h('p', { class: 'kc-hint muted' }, 'Træk i håndtaget "Træk" for at flytte et kort, eller brug Op og Ned. Fastgør lader et kort blive øverst. Dit valg gemmes kun i denne browser.'),
     h('p', {}, h('button', { type: 'button', class: 'button', onclick: () => { resetLayout(); redraw(); } }, 'Nulstil til standard'))) : null;
 
   // Hovedgrafen: ét nøgletal over perioden, med sammenligningen som stiplet linje.
@@ -132,6 +145,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     h('section', { class: 'pd-q', 'aria-labelledby': 'k1', 'data-test': 'q-earn' },
       h('div', { class: 'kc-head' }, h('h2', { id: 'k1' }, 'Nøgletal'),
         h('button', { type: 'button', class: 'button', 'aria-pressed': String(editing), 'data-test': 'kpi-edit', onclick: () => { editing = !editing; redraw(); } }, editing ? 'Færdig' : 'Tilpas')),
+      editing ? null : h('p', { class: 'muted kc-tip' }, 'Tryk på Tilpas for at tilføje, fjerne, flytte og fastgøre kort.'),
       cards, tools,
       ready ? trustLine(ready.a!.found!.report) : null,
       h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/likviditet?fane=planlaeg' }, 'Hvad har jeg råd til? →'), ' ', h('a', { class: 'more-link', href: '#/likviditet' }, 'Likviditet →'))),

@@ -62,9 +62,12 @@ export const METRICS: Metric[] = [
 ];
 export const metric = (id: string): Metric | undefined => METRICS.find((m) => m.id === id);
 
-export function format(m: Metric, n: number | null): string {
+/** Hele kroner til kort og akser: "125.430 kr." Underliggende data afrundes aldrig; kun visningen. */
+export const wholeKr = (ore: number): string => `${Math.round(ore / 100).toLocaleString('da-DK').replace('-', '−')} kr.`;
+
+export function format(m: Metric, n: number | null, precise = false): string {
   if (n === null) return '–';
-  if (m.unit === 'kr') return formatKr(n);
+  if (m.unit === 'kr') return precise ? formatKr(n) : wholeKr(n);
   if (m.unit === 'pct') return formatTenths(n);
   if (m.unit === 'ratio') return (n / 100).toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return n.toLocaleString('da-DK');
@@ -117,7 +120,7 @@ export function changeOf(m: Metric, now: number | null, before: number | null): 
   if (diff === 0) return { text: 'Uændret', direction, tone };
   const sign = diff > 0 ? '+' : '−';
   const abs = Math.abs(diff);
-  const body = m.unit === 'kr' ? formatKr(abs) : m.unit === 'pct' ? `${formatTenths(abs).replace(' %', '')} procentpoint` : m.unit === 'ratio' ? (abs / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 }) : abs.toLocaleString('da-DK');
+  const body = m.unit === 'kr' ? wholeKr(abs) : m.unit === 'pct' ? `${formatTenths(abs).replace(' %', '')} procentpoint` : m.unit === 'ratio' ? (abs / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 }) : abs.toLocaleString('da-DK');
   const pct = m.unit === 'pct' || before === 0 ? '' : ` (${diff > 0 ? '+' : '−'}${(Math.abs(diff / before) * 100).toLocaleString('da-DK', { maximumFractionDigits: 1 })} %)`;
   return { text: `${sign}${body}${pct}`, direction, tone };
 }

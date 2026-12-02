@@ -5,6 +5,7 @@
  */
 import { MODE_IDS, emptyBook, type CostBook, type ExtraExpenses, type MetaStatus, type ModeId, type Payment } from '@reel/screens';
 import { saved } from '../state.ts';
+import { confirmSaved } from '../app/saved.ts';
 
 export type OnboardingState = 'ny' | 'i-gang' | 'faerdig' | 'sprunget-over';
 
@@ -71,6 +72,7 @@ export function update(change: (draft: Pilot) => void): Pilot {
   const next = structuredClone(store.read());
   change(next);
   store.write(next);
+  confirmSaved();
   return next;
 }
 

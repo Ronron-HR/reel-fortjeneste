@@ -51,6 +51,8 @@ import { isEvent, resolveView } from './app/range.ts';
 import { view as globalView } from './app/view.ts';
 import { compareBar } from './app/viewBar.ts';
 import { resolve } from './pilot/shared.ts';
+import { barRows } from './app/charts.ts';
+import { wholeKr } from './app/metrics.ts';
 import { metaPage } from './pilot/meta.ts';
 import { onboarding } from './pilot/onboarding.ts';
 import { planPage } from './pilot/plan.ts';
@@ -107,6 +109,14 @@ function contextFor(query: URLSearchParams): Context {
     }
   }
   return { data, raw: source!, source: base, computed, query, period, report, file: file!, covered, world };
+}
+
+/** Salg uden moms pr. vare i den valgte periode som almindelige søjler, over tabellen. */
+function productBars(context: Context): Child {
+  const found = context.period.range ? context.covered(context.period.range) : null;
+  if (!found) return null;
+  const rows = found.report.products.filter((p) => p.net > 0).sort((a, b) => b.net - a.net).map((p) => ({ label: p.title, now: p.net }));
+  return rows.length ? h('section', { class: 'pd-q', 'data-test': 'product-bars' }, h('h2', {}, 'Salg pr. vare'), barRows({ rows, label: 'Salg uden moms pr. vare', nowName: 'Salg uden moms', format: wholeKr })) : null;
 }
 
 function route() {
@@ -209,7 +219,8 @@ function draw() {
   view.replaceChildren(h('div', {}, conceptTabs(sectionOf(section), query),
     resolved ? compareBar(context, resolved, render, { noCompare: true }) : null,
     resolved && periodNote ? h('p', { class: 'state', role: 'status', 'data-test': 'period-note' }, periodNote) : null,
-    resolved && section === 'ordrer' ? h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/tab' }, 'Ordrer med tab: se hvorfor →')) : null, content));
+    resolved && section === 'ordrer' ? h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/tab' }, 'Ordrer med tab: se hvorfor →')) : null,
+    content, resolved && section === 'produkter' ? productBars(context) : null));
   drawBanner();
   countUp(view);
   // Direkte links til et afsnit, fx #/indstillinger?sektion=maal.
