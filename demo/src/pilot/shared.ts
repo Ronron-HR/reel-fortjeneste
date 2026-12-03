@@ -49,12 +49,12 @@ export function resolve(context: Context, modeOverride?: ModeId): Resolved {
     return { cmp, a: cmp.ready && cmp.a ? sideOf(w, cmp.a) : null, b: cmp.ready && cmp.b ? sideOf(w, cmp.b) : null, w, names: [cmp.aName, cmp.bName] as const };
   }
   const v = effectiveView(context.query);
+  // Kun kampagnen (optakten) har sin egen sammenligning af to markerede kampagner; alt andet regnes i period.ts.
   if (isEvent(v.period)) {
-    const mode: ModeId = v.period === 'black-friday' ? 'black-friday' : v.period === 'black-week' ? 'black-week' : 'kampagner';
-    const cmp = comparison(mode, w.today, w.range, { campaigns: CAMPAIGN_PERIODS, pick: ['optakt-26', 'optakt-25'] });
+    const cmp = comparison('kampagner', w.today, w.range, { campaigns: CAMPAIGN_PERIODS, pick: ['optakt-26', 'optakt-25'] });
     return { cmp, a: cmp.ready && cmp.a ? sideOf(w, cmp.a) : null, b: cmp.ready && cmp.b ? sideOf(w, cmp.b) : null, w, names: [cmp.aName, cmp.bName] as const };
   }
-  const res = resolveView(v, w.today);
+  const res = resolveView(v, w.today, w.range.from);
   const [sa, sb] = [res.a ? sideOf(w, res.a) : null, res.b ? sideOf(w, res.b) : null];
   const covered = !!sa?.found && !!sb?.found;
   const missing = res.a && !sa?.found ? 'Der er ingen data for perioden endnu.' : res.b && !sb?.found ? `Der er ingen data for sammenligningsperioden (data starter ${rangeText({ from: w.range.from, to: w.range.from }).replace(/ til .*/, '')}).` : null;

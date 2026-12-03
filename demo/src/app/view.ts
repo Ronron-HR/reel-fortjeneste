@@ -4,10 +4,15 @@ import { saved } from '../state.ts';
 import { confirmSaved } from './saved.ts';
 import { COMPARE_NAMES, defaultView, PERIOD_NAMES, type View } from './range.ts';
 
-const validView = (v: unknown): v is View => {
-  const x = v as View;
-  return typeof x === 'object' && x !== null && x.period in PERIOD_NAMES && x.compare in COMPARE_NAMES
-    && typeof x.from === 'string' && typeof x.to === 'string' && typeof x.cfrom === 'string' && typeof x.cto === 'string';
+const validView = (value: unknown): value is View => {
+  if (typeof value !== 'object' || value === null) return false;
+  const x: Record<string, unknown> = { ...value };
+  const text = (k: string) => typeof x[k] === 'string';
+  const optional = (k: string, ok: (n: unknown) => boolean) => x[k] === undefined || x[k] === null || ok(x[k]);
+  return typeof x['period'] === 'string' && x['period'] in PERIOD_NAMES && typeof x['compare'] === 'string' && x['compare'] in COMPARE_NAMES
+    && text('from') && text('to') && text('cfrom') && text('cto')
+    // Ældre gemte valg har hverken år eller kvartal.
+    && optional('year', Number.isInteger) && optional('quarter', (n) => n === 1 || n === 2 || n === 3 || n === 4);
 };
 const viewStore = saved<View>('view', defaultView(), validView);
 export const view = (): View => viewStore.read();

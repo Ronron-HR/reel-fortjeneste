@@ -230,7 +230,7 @@ export function waterfall(options: { start: Step; steps: Step[]; end: Step; form
         h('strong', { class: `aw-value ${step.value >= 0 ? 'gain' : 'loss'}` }, sign(step.value)),
       ];
       return h('li', { class: 'aw-row' }, options.onOpen
-        ? h('button', { type: 'button', class: 'aw-open', onclick: () => options.onOpen!(i), 'aria-label': `${step.label}: ${sign(step.value)}. Vis ordrerne bag` }, ...body)
+        ? h('button', { type: 'button', class: 'aw-open', onclick: () => options.onOpen!(i) }, ...body, h('span', { class: 'hidden-text' }, ' Vis ordrerne bag'))
         : h('div', { class: 'aw-open' }, ...body));
     }),
     total(options.end.label, options.end.value, options.end.note));

@@ -5,6 +5,7 @@
  */
 import { expect, test as base, type Page } from '@playwright/test';
 import { waitForDrawn } from './drawn.ts';
+import { setView } from './period.ts';
 
 const test = base.extend<{ problems: string[] }>({
   page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
@@ -178,15 +179,20 @@ test.describe('4. ejer, der sammenligner Black Friday over to år', () => {
   test('Black Friday kan ikke vælges før den begynder, optakten kan, og forskellen summerer til øre', async ({ page }) => {
     await page.goto('./#/okonomi');
     const bar = page.locator('[data-test="compare-bar"]');
-    await bar.locator('select[name="periode"]').selectOption('denne-maaned');
+    await setView(page, { period: 'denne-maaned' });
     await expect(bar).toContainText('1.–22. nov. 2026');
     await expect(bar).toContainText('1.–22. okt. 2026');
-    await bar.locator('select[name="periode"]').selectOption('black-friday');
-    await expect(bar).toContainText('begynder 27. nov. 2026');
-    await bar.locator('select[name="periode"]').selectOption('sidste-aar');
+    // Black Friday 2026 kan ikke vælges endnu: forhåndsvisningen siger hvorfor, og "Anvend" er slået fra.
+    await bar.locator('.vb-trigger').click();
+    await bar.locator('input[name="vb-periode"][value="black-friday"]').check({ force: true });
+    await expect(bar.locator('[data-test="period-sentence"]')).toContainText('begynder 27. nov. 2026');
+    await expect(bar.getByRole('button', { name: 'Anvend' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(bar.locator('.vb-pop')).toBeHidden();
+    await setView(page, { period: 'sidste-aar' });
     await expect(bar).toContainText('1. jan. til 31. dec. 2025');
     await expect(bar).toContainText('ingen data');
-    await bar.locator('select[name="periode"]').selectOption('kampagne');
+    await setView(page, { period: 'kampagne' });
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('16.–22. nov. 2026');
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('17.–23. nov. 2025');
     // Tabellen: salgets ændring minus dækningsbidragets ændring = forskellen; posterne summerer til dækningsbidragets ændring.
@@ -201,22 +207,22 @@ test.describe('4. ejer, der sammenligner Black Friday over to år', () => {
     // Tre tal i overskriften er de samme som i tabellerne.
     await expect(page.locator('[data-test="cmp-contribution"]')).toContainText(/\d/);
     // År til dato og egne perioder.
-    await bar.locator('select[name="periode"]').selectOption('i-aar');
-    await bar.locator('select[name="sammenlign"]').selectOption('sidste-aar');
+    await setView(page, { period: 'i-aar' });
+    await setView(page, { compare: 'sidste-aar' });
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1. jan. til 22. nov. 2026');
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1. jan. til 22. nov. 2025');
-    await bar.locator('select[name="periode"]').selectOption('egen');
-    await page.locator('input[name="egen-fra"]').fill('2026-11-10');
-    await page.locator('input[name="egen-fra"]').blur();
-    await page.locator('input[name="egen-til"]').fill('2026-11-01');
-    await page.locator('input[name="egen-til"]').blur();
-    await expect(page.locator('[data-test="compare-bar"]')).toContainText('før eller samme dag');
+    // Omvendte datoer kan ikke anvendes; forhåndsvisningen siger hvorfor.
+    await bar.locator('.vb-trigger').click();
+    await bar.locator('input[name="vb-periode"][value="egen"]').check({ force: true });
+    await bar.locator('input[name="egen-fra"]').fill('2026-11-10');
+    await bar.locator('input[name="egen-til"]').fill('2026-11-01');
+    await expect(bar.locator('[data-test="period-sentence"]')).toContainText('før eller samme dag');
+    await expect(bar.getByRole('button', { name: 'Anvend' })).toBeDisabled();
   });
 
   test('en kampagne, der stadig kører, tæller lige mange dage', async ({ page }) => {
     await page.goto('./#/okonomi');
-    const bar = page.locator('[data-test="compare-bar"]');
-    await bar.locator('select[name="periode"]').selectOption('kampagne');
+    await setView(page, { period: 'kampagne' });
     await expect(page.locator('[data-test="compare-bar"]')).toContainText('stadig');
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('optakten til Black Friday 2026');
   });
@@ -462,7 +468,7 @@ test.describe('7. appen: ét overblik med nøgletalskort og én periode overalt'
   test('samme periode og sammenligning på Overblik, Økonomi og Annoncer, og samme tal for samme periode', async ({ page }) => {
     await page.goto('./#/');
     const bar = page.locator('[data-test="compare-bar"]');
-    await bar.locator('select[name="periode"]').selectOption('sidste-maaned');
+    await setView(page, { period: 'sidste-maaned' });
     await expect(bar.locator('.pc-dates')).toContainText('1.–31. okt. 2026');
     await expect(bar.locator('.pc-dates')).toContainText('1.–30. sep. 2026');
     const contribution = wholeOre(await page.locator('li[data-metric="contribution"] .kc-value').innerText());
@@ -478,12 +484,12 @@ test.describe('7. appen: ét overblik med nøgletalskort og én periode overalt'
     expect(Math.round(ore(await page.locator('[data-test="cmp-contribution"] .pd-big').innerText()) / 100) * 100).toBe(contribution);
     // Samme periode sidste år: grafen skifter til sidste år, og mangler historik, står det.
     await page.goto('./#/');
-    await bar.locator('select[name="sammenlign"]').selectOption('sidste-aar');
+    await setView(page, { compare: 'sidste-aar' });
     await expect(page.locator('[data-test="q-trend"] .ac-legend')).toContainText('oktober 2025');
-    await bar.locator('select[name="periode"]').selectOption('sidste-aar');
+    await setView(page, { period: 'sidste-aar' });
     await expect(bar).toContainText('ingen data');
     await expect(page.locator('li[data-metric="sales"] .kc-delta')).toContainText('Ingen data for sammenligningsperioden');
-    await bar.locator('select[name="sammenlign"]').selectOption('ingen');
+    await setView(page, { compare: 'ingen' });
     await expect(page.locator('li[data-metric="sales"] .kc-delta')).toContainText('Ingen sammenligning valgt');
   });
 
@@ -540,7 +546,7 @@ test.describe('8. én periode overalt og ét overblik', () => {
   test('samme periode på Overblik, Ordrer, Produkter og Tab-analyse, og samme antal ordrer', async ({ page }) => {
     await page.goto('./#/');
     const bar = page.locator('[data-test="compare-bar"]');
-    await bar.locator('select[name="periode"]').selectOption('7');
+    await setView(page, { period: '7' });
     await expect(bar.locator('.pc-dates')).toContainText('16.–22. nov. 2026');
     const orders = Number((await page.locator('li[data-metric="orders"] .kc-value').innerText()).replace(/\D/g, ''));
     expect(orders).toBeGreaterThan(0);
@@ -556,20 +562,14 @@ test.describe('8. én periode overalt og ét overblik', () => {
     expect(Number(listed![1]!.replace(/\./g, ''))).toBe(orders);
     // En periode, siderne ikke har ordrer til, siges højt i stedet for at vise noget andet tavst.
     await page.goto('./#/');
-    await bar.locator('select[name="periode"]').selectOption('sidste-aar');
+    await setView(page, { period: 'sidste-aar' });
     await page.goto('./#/ordrer');
     await expect(page.locator('[data-test="period-note"]')).toContainText('kan ikke vises her');
   });
 
   test('Overblik viser facittets tal for facitperioden (uafhængig kilde: 199,00 kr. i dækningsbidrag)', async ({ page }) => {
     await page.goto('./#/');
-    const bar = page.locator('[data-test="compare-bar"]');
-    await bar.locator('select[name="periode"]').selectOption('egen');
-    await page.locator('input[name="egen-fra"]').fill('2026-11-02');
-    await page.locator('input[name="egen-fra"]').blur();
-    await page.locator('input[name="egen-til"]').fill('2026-11-08');
-    await page.locator('input[name="egen-til"]').blur();
-    await bar.locator('select[name="sammenlign"]').selectOption('ingen');
+    await setView(page, { period: 'egen', from: '2026-11-02', to: '2026-11-08', compare: 'ingen' });
     await expect(page.locator('li[data-metric="contribution"] .kc-value')).toHaveText('199 kr.');
     await page.goto('./#/ordrer');
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('2.–8. nov. 2026');
@@ -614,8 +614,7 @@ test.describe('9. hel forhandlerrejse uden udviklerviden', () => {
     await page.getByRole('button', { name: 'Færdig' }).click();
     await expect(page.locator('li[data-metric="aov"]')).toBeVisible();
     // Periode: sidste måned mod forrige måned på alle sider.
-    const bar = page.locator('[data-test="compare-bar"]');
-    await bar.locator('select[name="periode"]').selectOption('sidste-maaned');
+    await setView(page, { period: 'sidste-maaned' });
     await expect(page.locator('li[data-metric="sales"] .kc-delta')).toContainText('september 2026');
     // Økonomi: faner.
     await page.goto('./#/okonomi');
@@ -660,8 +659,7 @@ test.describe('10. interval, træk, tastatur, fortryd og facit på Overblik', ()
 
   test('intervallet kan skiftes til uge og måned, og delvise intervaller siges', async ({ page }) => {
     await page.goto('./#/');
-    const bar = page.locator('[data-test="compare-bar"]');
-    await bar.locator('select[name="periode"]').selectOption('i-aar');
+    await setView(page, { period: 'i-aar' });
     const interval = page.getByRole('group', { name: 'Interval' });
     await expect(interval.getByRole('button')).toHaveText(['Dag', 'Uge', 'Måned']);
     await expect(interval.getByRole('button', { name: 'Dag' })).toBeDisabled();

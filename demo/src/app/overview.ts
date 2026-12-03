@@ -123,7 +123,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       m.breakdown && r.a && r.b ? h('p', {}, h('button', { type: 'button', class: 'link', onclick: sheet(m) }, 'Se regnestykket')) : null);
     const pillText = change ? `${arrow(change.direction)} ${change.pill}` : !b ? 'Ingen sammenligning' : 'Ingen data at sammenligne med';
     const main = h('button', {
-      type: 'button', class: 'kc-main', 'aria-expanded': String(open), 'aria-label': `${m.name}: ${now ? format(m, now.value) : 'ingen data'}. Vis forklaring`,
+      type: 'button', class: 'kc-main', 'aria-expanded': String(open),
       onclick: (event: Event) => {
         const next = !opened.has(m.id);
         if (next) opened.add(m.id); else opened.delete(m.id);
@@ -136,7 +136,9 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       h('strong', { class: `kc-value${now && format(m, now.value).length > 14 ? ' kc-xlong' : now && format(m, now.value).length > 11 ? ' kc-long' : ''}`, 'data-precise': now ? format(m, now.value, true) : '', title: now && m.unit === 'kr' ? `Præcist: ${format(m, now.value, true)}` : undefined }, now ? format(m, now.value) : 'Ingen data'),
       h('span', { class: `kc-delta ${change?.tone ?? 'none'}`, 'data-direction': change?.direction ?? 'none', title: change ? `${change.text} ${compareText}` : compareText },
         pillText, h('span', { class: 'hidden-text' }, change ? ` ${change.text} ${compareText}` : ` ${compareText}`))),
-    now && now.series.length > 1 && !compact ? sparkline(now.smoothed ? now.series : calm(now.series), `${m.name}, forløb i perioden${now.smoothed || now.series.length >= 21 ? ' (7 dages glidende)' : ''}`, change?.tone ?? '') : null);
+    now && now.series.length > 1 && !compact ? sparkline(now.smoothed ? now.series : calm(now.series), `${m.name}, forløb i perioden${now.smoothed || now.series.length >= 21 ? ' (7 dages glidende)' : ''}`, change?.tone ?? '') : null,
+    // Knappens navn er dens synlige tekst; "Vis forklaring" lægges til for skærmlæsere.
+    h('span', { class: 'hidden-text' }, ' Vis forklaring'));
     li.append(main, more, ...(controls ? [controls] : []));
     li.classList.toggle('open', open);
     return li;

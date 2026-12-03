@@ -76,6 +76,16 @@ let file: DemoFile | null = null;
 const GLOBAL_PERIOD_PAGES = ['ordrer', 'produkter', 'tab', 'annoncer', 'kunder', 'kanaler'];
 let periodNote: string | null = null;
 
+/** Sider uden global periode: hvorfor, i én linje under titlen. */
+const INDEPENDENT: Record<string, string> = {
+  likviditet: 'Følger ikke periodevalget: viser din saldo og de kommende betalinger fra i dag.',
+  planlaeg: 'Følger ikke periodevalget: regner fra i dag og frem.',
+  omkostninger: 'Følger ikke periodevalget: omkostningerne gælder alle ordrer; en ny kostpris kan få en startdato.',
+  indstillinger: 'Følger ikke periodevalget: indstillingerne gælder hele butikken.',
+  forbindelser: 'Følger ikke periodevalget: viser status for forbindelserne lige nu.',
+  start: 'Følger ikke periodevalget.',
+};
+
 function contextFor(query: URLSearchParams): Context {
   // Først reglerne på det, data mangler; derefter brugerens simuleringer.
   const own = pilot();
@@ -104,7 +114,7 @@ function contextFor(query: URLSearchParams): Context {
   periodNote = null;
   if (!query.get('periode')) {
     const chosen = globalView();
-    const res = isEvent(chosen.period) ? null : resolveView(chosen, file!.today);
+    const res = isEvent(chosen.period) ? null : resolveView(chosen, file!.today, file!.covered.lastYear.from);
     if (res?.a && res.a.from === DATA_RANGE.from && res.a.to === DATA_RANGE.to) period = periodFrom(new URLSearchParams());
     else if (res?.a && covered(res.a)) period = { key: 'egen', range: res.a, from: res.a.from, to: res.a.to };
     else if (res?.problem || !res?.a || chosen.period !== '30') {
@@ -230,6 +240,12 @@ function draw() {
     resolved && periodNote ? h('p', { class: 'state', role: 'status', 'data-test': 'period-note' }, periodNote) : null,
     resolved && section === 'ordrer' ? h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/tab' }, 'Ordrer med tab: se hvorfor →')) : null,
     content, resolved && section === 'produkter' ? productBars(context) : null));
+  // Sider, der ikke følger periodevalget, siger det under titlen (krav P4).
+  const independent = !landing && !id ? INDEPENDENT[section] : undefined;
+  const title = view.querySelector('h1');
+  if (independent && title && !title.nextElementSibling?.matches('[data-test="independent-note"]')) {
+    title.after(h('p', { class: 'muted pc-independent', 'data-test': 'independent-note' }, independent));
+  }
   // Ét sidehoved: titel, periode/sammenligning og faner samles ens på alle sider.
   composeHeader(view.firstElementChild as HTMLElement, document.getElementById('tools'), periodSlot);
   // Hele kroner i oversigter; detaljevisninger og indtastning viser øre.

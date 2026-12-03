@@ -16,15 +16,18 @@ import { type Context } from '../ui.ts';
 import { delta } from './delta.ts';
 import { compareBar } from '../app/viewBar.ts';
 import { leadList, periodStatus, resolve, short, trustLine, why } from './shared.ts';
+import { quarterSection } from './quarterTable.ts';
 
 export function comparePage(context: Context, redraw: () => void): Child {
   const r = resolve(context);
+  const ctx = { world: context.world(), metaConnected: pilot().meta.status === 'connected', plan: planFor(context) };
+  const quarters = quarterSection(ctx, { today: context.file.today, dataFrom: ctx.world.range.from }, redraw);
   const head = [
     h('header', { class: 'pd-head' },
       h('h1', {}, 'Sammenlign')),
     compareBar(context, r, redraw),
   ];
-  if (!r.a?.found || !r.b?.found) return h('div', { class: 'pd' }, head, h('p', { class: 'state', role: 'status' }, r.cmp.note ?? 'Vælg en sammenligning.'));
+  if (!r.a?.found || !r.b?.found) return h('div', { class: 'pd' }, head, h('p', { class: 'state', role: 'status' }, r.cmp.note ?? 'Vælg en sammenligning.'), quarters);
   const [a, b] = [r.a, r.b];
   const [ra, rb] = [a.found!.report, b.found!.report];
   const open = (name: string, key: 'sales' | 'result' | 'profit', value: (rep: PeriodReport) => number) => () =>
@@ -47,7 +50,8 @@ export function comparePage(context: Context, redraw: () => void): Child {
         figure('Dækningsbidrag', 'cmp-contribution', 'result', contribution),
         figure('Resultat før skat', 'cmp-profit', 'profit', periodProfit)),
       h('details', { class: 'pd-more' }, h('summary', {}, 'Datagrundlag og vilkår for sammenligningen'), trustLine(ra), periodStatus(context, r))),
-    trendCard({ r, ctx: { world: context.world(), metaConnected: pilot().meta.status === 'connected', plan: planFor(context) }, ids: layout().ids, redraw, testId: 'eco-trend' }),
+    trendCard({ r, ctx, ids: layout().ids, redraw, testId: 'eco-trend' }),
+    quarters,
     h('section', { class: 'pd-q' }, h('h2', {}, 'Hvor blev forskellen af?'), why(context, r, { fold: true, compact: true })),
     h('section', { class: 'pd-q' },
       h('h2', {}, 'Varerne bag ændringen'),

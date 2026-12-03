@@ -47,12 +47,23 @@ function wrapText(node: Text): void {
   node.replaceWith(...parts);
 }
 
+/** Skærmlæserens navn skal indeholde den synlige tekst: har knappen fået afrundet tal, gør dens aria-label det også. */
+function roundLabels(root: Element): void {
+  for (const el of [root, ...root.querySelectorAll('[aria-label]')]) {
+    const label = el.getAttribute('aria-label');
+    if (!label || !label.includes(' kr.') || el.closest(SKIP) || el.closest('[data-exact-scope]')) continue;
+    const rounded = roundLarge(label);
+    if (rounded !== label) el.setAttribute('aria-label', rounded);
+  }
+}
+
 /** Gennemgå en gren og afrund beløbene i tekstknuderne. */
 export function roundBranch(root: Node): void {
   if (exactMode()) return;
   const host = root instanceof Element ? root : root.parentElement;
   if (host?.closest(SKIP) || host?.closest('[data-exact-scope]')) return;
   if (root.nodeType === Node.TEXT_NODE) { wrapText(root as Text); return; }
+  if (root instanceof Element) roundLabels(root);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => (n.parentElement?.closest(SKIP) || n.parentElement?.closest('[data-exact-scope]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
