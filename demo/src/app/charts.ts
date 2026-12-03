@@ -99,6 +99,9 @@ export function lineChart(options: {
       return h('span', { class: `ac-tip-row k${i}` }, h('i', { class: `ac-dotkey k${i}${x.forecast ? ' fc' : ''}` }), h('em', {}, x.name), h('strong', {}, shown(x, at) ?? 'ingen data'));
     }));
   };
+  // Behold fokus på diagrammet ved størrelsesændringer og valg af datapunkt.
+  const svg = s('svg', { class: 'ac-svg', role: 'img', 'aria-label': `${options.label}. ${options.question}`, tabindex: 0 });
+  box.append(svg, tip);
   const draw = () => {
     const W = Math.max(280, Math.round(box.clientWidth || width || 640));
     width = W;
@@ -132,7 +135,10 @@ export function lineChart(options: {
       })).filter((n): n is SVGElement => !!n)
       : [];
     const pin = options.pin && series[options.pin.series]?.values[options.pin.index] != null ? options.pin : null;
-    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, class: 'ac-svg', role: 'img', 'aria-label': `${options.label}. ${options.question}`, tabindex: 0 },
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('width', String(W));
+    svg.setAttribute('height', String(H));
+    svg.replaceChildren(
       ...ticks.map((t) => s('path', { class: t === 0 ? 'ac-grid zero' : 'ac-grid', d: `M${left} ${Y(t).toFixed(1)}H${W - right}` })),
       ...ticks.map((t, k) => s('text', { class: 'ac-axis', x: left - 8, y: (Y(t) + 4).toFixed(1), 'text-anchor': 'end' }, `${axis(t)}${unit && k === ticks.length - 1 ? ` ${unit}` : ''}`)),
       ...marksAt.map((i) => s('text', { class: 'ac-axis', x: X(i).toFixed(1), y: H - 6, 'text-anchor': anchor(i) }, names[i] ?? '')),
@@ -158,18 +164,16 @@ export function lineChart(options: {
       box.classList.add('touched');
       draw();
     };
-    svg.addEventListener('pointermove', (e) => pick((e as PointerEvent).clientX));
-    svg.addEventListener('pointerdown', (e) => pick((e as PointerEvent).clientX));
-    svg.addEventListener('keydown', (e) => {
+    svg.onpointermove = (e) => pick(e.clientX);
+    svg.onpointerdown = (e) => pick(e.clientX);
+    svg.onkeydown = (e) => {
       const key = (e as KeyboardEvent).key;
       if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
       e.preventDefault();
       at = key === 'Home' ? 0 : key === 'End' ? count - 1 : Math.max(0, Math.min(count - 1, at + (key === 'ArrowRight' ? 1 : -1)));
       box.classList.add('touched');
       draw();
-      box.querySelector<SVGElement>('svg')?.focus();
-    });
-    box.replaceChildren(svg as unknown as HTMLElement, tip);
+    };
     say();
     const xPx = X(at);
     tip.style.left = `${xPx > W * 0.6 ? xPx - 12 : xPx + 12}px`;
