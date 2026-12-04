@@ -29,3 +29,17 @@ function append(parent: Element, children: Child[]): void {
     else parent.append(child instanceof Node ? child : String(child));
   }
 }
+
+/** Det inputfelt, en hændelse kom fra. Typevagt i stedet for en typepåstand: fejler højlydt, hvis hændelsen ikke kom fra et inputfelt. */
+export function inputOf(event: Event): HTMLInputElement {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement)) throw new Error('Hændelsen kom ikke fra et inputfelt');
+  return target;
+}
+
+/** Det valgfelt, en hændelse kom fra (se inputOf). */
+export function selectOf(event: Event): HTMLSelectElement {
+  const target = event.target;
+  if (!(target instanceof HTMLSelectElement)) throw new Error('Hændelsen kom ikke fra et valgfelt');
+  return target;
+}

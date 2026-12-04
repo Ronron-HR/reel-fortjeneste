@@ -7,7 +7,7 @@ import { formatKr, parseKr, type Ore } from '@reel/engine';
 import { addDays, adsEffect, adsMargin, afford, contribution, signedKr, type BridgeKey, type CashFlow } from '@reel/screens';
 import { segmented } from '@reel/screens/dom';
 import { DATA_RANGE } from '../../data/periods.ts';
-import { h, type Child } from '../dom.ts';
+import { type Child, h, inputOf } from '../dom.ts';
 import { waterfall } from '../app/charts.ts';
 import { dayYear, tag, type Context } from '../ui.ts';
 import { planFor } from './cash.ts';
@@ -95,7 +95,7 @@ export function planPage(context: Context, redraw: () => void): Child {
       h('div', { class: 'pa-fields', 'data-test': 'afford-fields' },
         h('p', { class: 'pa-field pa-cash' }, h('span', { class: 'pa-label' }, 'Penge på kontoen i dag'), h('strong', {}, wholeKr(plan.balance)), h('small', { class: 'muted' }, 'Fra demoens bevægelser. ', h('a', { href: '#/likviditet' }, 'Skriv din egen saldo'))),
         field('Hvad vil du købe af varer?', 'Et varekøb du overvejer, i alt. Tomt = intet.', kr(choice.inventory || null), (o) => save((p) => { p.inventory = o ?? 0; }), 'inventory'),
-        h('label', { class: 'pa-field' }, h('span', { class: 'pa-label' }, 'Hvornår betaler du varekøbet?'), h('input', { type: 'date', name: 'inventory-date', value: payDate, min: from, max: to, onchange: (event: Event) => save((p) => { p.inventoryDate = (event.target as HTMLInputElement).value || null; }) }), h('small', { class: 'muted' }, 'Bruges til laveste saldo.')),
+        h('label', { class: 'pa-field' }, h('span', { class: 'pa-label' }, 'Hvornår betaler du varekøbet?'), h('input', { type: 'date', name: 'inventory-date', value: payDate, min: from, max: to, onchange: (event: Event) => save((p) => { p.inventoryDate = inputOf(event).value || null; }) }), h('small', { class: 'muted' }, 'Bruges til laveste saldo.')),
         field('Annoncer de næste fire uger', `Tomt = som forventet (${wholeKr(baseAds)}).`, kr(choice.ads), (o) => save((p) => { p.ads = o; }), 'ads'),
         field('Hvad skal mindst stå på kontoen?', 'Din reserve. Tomt = ingen.', kr(choice.reserve || null), (o) => save((p) => { p.reserve = o ?? 0; }), 'reserve')),
       h('div', { class: 'pa-mode' },

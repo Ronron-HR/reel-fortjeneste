@@ -8,7 +8,7 @@ import {
 } from '@reel/engine';
 import { methodOf } from '../../data/payments.ts';
 import { select, type SelectOption } from '../app/select.ts';
-import { h } from '../dom.ts';
+import { h, inputOf } from '../dom.ts';
 import { source } from '../source.ts';
 import { dayYear, plural, tag, type Context } from '../ui.ts';
 import { confirmDialog, resetDoc, save } from './flow.ts';
@@ -154,14 +154,14 @@ function editor(context: Context, redraw: () => void): HTMLElement | null {
     h('label', { class: 'cx-field' }, h('span', { class: 'cx-label' }, label),
       h('span', { class: 'pc-field' }, h('input', {
         type: 'text', inputmode: 'decimal', autocomplete: 'off', name, value, 'aria-describedby': opts.hint ? `${name}-hint` : undefined,
-        oninput: (event: Event) => { d[opts.key] = (event.target as HTMLInputElement).value; d.update?.(); },
+        oninput: (event: Event) => { d[opts.key] = inputOf(event).value; d.update?.(); },
       }), h('span', { class: 'pc-unit' }, unit)),
       opts.hint ? h('small', { id: `${name}-hint` }, opts.hint) : null);
   const choose = (label: string, value: string, options: SelectOption[], set: (v: string) => void, test: string) =>
     h('div', { class: 'cx-field' }, h('span', { class: 'cx-label', 'aria-hidden': 'true' }, label), select({ label, value, options, onChange: (v) => { set(v); redraw(); }, test }));
   const date = (name: string, label: string, value: string, key: 'validFrom' | 'validTo', hint: string) =>
     h('label', { class: 'cx-field' }, h('span', { class: 'cx-label' }, label),
-      h('input', { type: 'date', name, value, 'aria-describedby': `${name}-hint`, oninput: (event: Event) => { d[key] = (event.target as HTMLInputElement).value; d.update?.(); } }),
+      h('input', { type: 'date', name, value, 'aria-describedby': `${name}-hint`, oninput: (event: Event) => { d[key] = inputOf(event).value; d.update?.(); } }),
       h('small', { id: `${name}-hint` }, hint));
   const form = h('form', {
     class: 'cx-editor card', 'aria-labelledby': 'fee-editor-title', novalidate: true, 'data-test': 'fee-editor',
@@ -190,7 +190,7 @@ function editor(context: Context, redraw: () => void): HTMLElement | null {
     choose('Valuta', d.currency, CURRENCIES.map((c) => ({ value: c, label: c })), (v) => { d.currency = v; }, 'fee-currency'),
     date('from', 'Gælder fra', d.validFrom, 'validFrom', d.mode === 'fix' ? 'Startdatoen for reglen.' : `Normalt i dag (${dayYear(today)}). Tidligere ordrer regnes som før.`),
     date('to', 'Gælder til (valgfrit)', d.validTo, 'validTo', 'Tom = til en ny regel tager over.')),
-  h('label', { class: 'cx-check' }, h('input', { type: 'checkbox', name: 'confirmed', checked: d.confirmed, onchange: (event: Event) => { d.confirmed = (event.target as HTMLInputElement).checked; d.update?.(); } }),
+  h('label', { class: 'cx-check' }, h('input', { type: 'checkbox', name: 'confirmed', checked: d.confirmed, onchange: (event: Event) => { d.confirmed = inputOf(event).checked; d.update?.(); } }),
     h('span', {}, 'Grundlaget er bekræftet (jeg har set aftalen eller en faktura). Uden hak mærkes gebyrerne som skøn.')),
   text('sample', 'Eksempel: kundens betaling inkl. moms', d.sample, 'kr.', { key: 'sample', hint: 'Bruges kun til forhåndsvisningen.' }),
   previewBox(d, context),

@@ -7,7 +7,7 @@ import { COST_YEAR_START, figures, missingProducts, type CostEntry, type Missing
 import { segmented } from '@reel/screens/dom';
 import { CATALOG, PILOT_MISSING } from '../../data/pilot.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
-import { h, type Child } from '../dom.ts';
+import { type Child, h, inputOf, selectOf } from '../dom.ts';
 import { source } from '../source.ts';
 import { percentText } from '../costs/fees.ts';
 import { tag, type Context } from '../ui.ts';
@@ -67,7 +67,7 @@ export function costTable(context: Context, redraw: () => void, options: CostTab
     const choice = h('select', {
       'aria-label': `Gjaldt samme pris sidste år? ${c.title}`,
       onchange: (event: Event) => {
-        const v = (event.target as HTMLSelectElement).value;
+        const v = selectOf(event).value;
         save(c.productId, (e) => { if (v === 'same') e.before = 'same'; else if (v === 'own') e.before = e.before && e.before !== 'same' ? e.before : c.listCostBefore; else delete e.before; });
       },
     },
@@ -88,7 +88,7 @@ export function costTable(context: Context, redraw: () => void, options: CostTab
           return null;
         }),
         entry.now !== undefined ? h('span', { class: 'pc-since' },
-          h('label', {}, 'Gælder fra ', h('input', { type: 'date', name: `since-${c.productId}`, value: entry.since ?? COST_YEAR_START, min: COST_YEAR_START, max: context.file.today, onchange: (event: Event) => { const value = (event.target as HTMLInputElement).value; if (value) save(c.productId, (e) => { e.since = value; }); } })),
+          h('label', {}, 'Gælder fra ', h('input', { type: 'date', name: `since-${c.productId}`, value: entry.since ?? COST_YEAR_START, min: COST_YEAR_START, max: context.file.today, onchange: (event: Event) => { const value = inputOf(event).value; if (value) save(c.productId, (e) => { e.since = value; }); } })),
           h('small', {}, (entry.since ?? COST_YEAR_START) > COST_YEAR_START
             ? ` Skrevet af dig. Ordrer før ${entry.since}: ${typeof entry.before === 'number' ? formatKr(entry.before) : own.missing.includes(c.productId) ? 'ukendt pris, holdes ude af fortjenesten' : 'datafilens egen pris'}. De omskrives ikke.`
             : ' Skrevet af dig. Gælder hele året; vælg en senere dato, hvis prisen først gælder derfra.'))

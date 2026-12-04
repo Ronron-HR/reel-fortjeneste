@@ -3,7 +3,7 @@ import {
   adEfficiency, COST_KEYS, perAdKrone, isEstimate, isIsoDate, type Dataset, type Known, type Ore, type PeriodOrder, type PeriodReport,
   type ProductRow, type Range,
 } from '@reel/engine';
-import { channelOf, type Channel } from '../data/channels.ts';
+import { channelOf } from '../data/channels.ts';
 import { methodOf } from '../data/payments.ts';
 import { DATA_RANGE, FULL_RANGE } from '../data/periods.ts';
 import { kpis, previousRange } from './model.ts';
@@ -50,7 +50,7 @@ export function channelRoas(report: PeriodReport, data: Pick<Dataset, 'adSpend'>
     if (ad.date >= report.from && ad.date <= report.to) spend.set(ad.channel, (spend.get(ad.channel) ?? 0) + ad.ore);
   }
   return [...spend].sort(([a], [b]) => a.localeCompare(b)).map(([channel, ore]) => {
-    const sales = report.orders.filter((o) => o.hasSale && channelOf(o.result.order) === (channel as Channel))
+    const sales = report.orders.filter((o) => o.hasSale && channelOf(o.result.order) === channel)
       .reduce((a, o) => a + o.result.events[0]!.totals.net, 0);
     return { channel, spend: ore, sales, roas: perAdKrone(sales, ore) };
   });

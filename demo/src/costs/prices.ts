@@ -8,7 +8,7 @@ import { applyEdits, changesOf, isDate, parseDatedSheet, removeChange, type Cost
 import { CATALOG } from '../../data/pilot.ts';
 import { TIMELINE } from '../../data/timeline.ts';
 import { refocus } from '../app/select.ts';
-import { h } from '../dom.ts';
+import { h, inputOf } from '../dom.ts';
 import { source } from '../source.ts';
 import { dayYear, plural, tag, type Context } from '../ui.ts';
 import type { CostPrices } from '../settings.ts';
@@ -124,7 +124,7 @@ export function priceSection(context: Context, redraw: () => void): HTMLElement 
         h('td', { class: 'cx-pick', 'data-label': 'Vælg' }, h('label', { class: 'cx-hit' }, h('input', {
           type: 'checkbox', id: `pick-${p.productId}`, name: 'vaelg', checked: selected.has(p.productId), 'aria-label': `Vælg ${p.title}`,
           onchange: (event: Event) => {
-            const box = event.target as HTMLInputElement;
+            const box = inputOf(event);
             if (box.checked) selected.add(p.productId); else selected.delete(p.productId);
             redraw();
             refocus(`#pick-${p.productId}`, box);
@@ -154,8 +154,8 @@ export function priceSection(context: Context, redraw: () => void): HTMLElement 
   };
   const filters = h('div', { class: 'cx-filters' },
     h('label', { class: 'cx-field' }, h('span', { class: 'cx-label' }, 'Søg vare eller varenummer'),
-      h('input', { type: 'search', name: 'soeg-vare', value: query, autocomplete: 'off', 'data-test': 'price-search', oninput: (event: Event) => { query = (event.target as HTMLInputElement).value; page = 0; drawTable(); } })),
-    h('label', { class: 'cx-check' }, h('input', { type: 'checkbox', name: 'kun-mangler', checked: onlyMissing, onchange: (event: Event) => { showMissing((event.target as HTMLInputElement).checked); drawTable(); } }),
+      h('input', { type: 'search', name: 'soeg-vare', value: query, autocomplete: 'off', 'data-test': 'price-search', oninput: (event: Event) => { query = inputOf(event).value; page = 0; drawTable(); } })),
+    h('label', { class: 'cx-check' }, h('input', { type: 'checkbox', name: 'kun-mangler', checked: onlyMissing, onchange: (event: Event) => { showMissing(inputOf(event).checked); drawTable(); } }),
       h('span', {}, `Vis kun varer uden kostpris (${missingCount})`)));
   drawTable();
 
@@ -195,9 +195,9 @@ export function priceSection(context: Context, redraw: () => void): HTMLElement 
     h('p', { class: 'muted' }, `${product.sku} · ${product.variants}. Prisen gælder alle varianter (eksempeldata har ikke kostpris pr. variant).`),
     h('div', { class: 'cx-grid' },
       h('label', { class: 'cx-field' }, h('span', { class: 'cx-label' }, 'Ny kostpris pr. stk. ekskl. moms'),
-        h('span', { class: 'pc-field' }, h('input', { type: 'text', inputmode: 'decimal', name: 'pris', autocomplete: 'off', value: d.price, oninput: (e: Event) => { d.price = (e.target as HTMLInputElement).value; update(); } }), h('span', { class: 'pc-unit' }, 'kr.'))),
+        h('span', { class: 'pc-field' }, h('input', { type: 'text', inputmode: 'decimal', name: 'pris', autocomplete: 'off', value: d.price, oninput: (e: Event) => { d.price = inputOf(e).value; update(); } }), h('span', { class: 'pc-unit' }, 'kr.'))),
       h('label', { class: 'cx-field' }, h('span', { class: 'cx-label' }, 'Gælder fra'),
-        h('input', { type: 'date', name: 'fra', value: d.from, min: TIMELINE.from, max: today, oninput: (e: Event) => { d.from = (e.target as HTMLInputElement).value; update(); } }),
+        h('input', { type: 'date', name: 'fra', value: d.from, min: TIMELINE.from, max: today, oninput: (e: Event) => { d.from = inputOf(e).value; update(); } }),
         h('small', {}, 'Ordrer før datoen beholder deres pris.'))),
     problem, out,
     h('div', { class: 'cx-actions' },
@@ -250,9 +250,9 @@ export function priceSection(context: Context, redraw: () => void): HTMLElement 
     h('h3', {}, `Masseredigering: ${plural(chosen.length, 'vare valgt', 'varer valgt')}`),
     h('div', { class: 'cx-grid' },
       h('label', { class: 'cx-field' }, h('span', { class: 'cx-label' }, 'Samme kostpris pr. stk. ekskl. moms'),
-        h('span', { class: 'pc-field' }, h('input', { type: 'text', inputmode: 'decimal', name: 'gruppepris', autocomplete: 'off', value: d.price, oninput: (e: Event) => { d.price = (e.target as HTMLInputElement).value; } }), h('span', { class: 'pc-unit' }, 'kr.'))),
+        h('span', { class: 'pc-field' }, h('input', { type: 'text', inputmode: 'decimal', name: 'gruppepris', autocomplete: 'off', value: d.price, oninput: (e: Event) => { d.price = inputOf(e).value; } }), h('span', { class: 'pc-unit' }, 'kr.'))),
       h('label', { class: 'cx-field' }, h('span', { class: 'cx-label' }, 'Gælder fra'),
-        h('input', { type: 'date', name: 'gruppe-fra', value: d.from, min: TIMELINE.from, max: today, oninput: (e: Event) => { d.from = (e.target as HTMLInputElement).value; } }))),
+        h('input', { type: 'date', name: 'gruppe-fra', value: d.from, min: TIMELINE.from, max: today, oninput: (e: Event) => { d.from = inputOf(e).value; } }))),
     problem,
     h('div', { class: 'cx-actions' },
       h('button', { type: 'submit', class: 'button primary', 'data-test': 'bulk-save' }, 'Sæt prisen på de valgte'),
@@ -295,7 +295,7 @@ export function priceSection(context: Context, redraw: () => void): HTMLElement 
     if (result.ok) { paste = { text: '', from: '' }; redraw(); }
   });
   const file = h('input', { type: 'file', accept: '.csv,.tsv,.txt,text/csv,text/plain', 'aria-label': 'Vælg en CSV-fil', onchange: (event: Event) => {
-    const chosen = (event.target as HTMLInputElement).files?.[0];
+    const chosen = inputOf(event).files?.[0];
     if (chosen) void chosen.text().then((text) => { area.value = text; drawPreview(); });
   } });
   drawPreview();

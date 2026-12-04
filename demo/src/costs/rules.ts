@@ -8,7 +8,7 @@ import {
 } from '@reel/engine';
 import { factsOf } from '../../data/rules.ts';
 import { TIMELINE } from '../../data/timeline.ts';
-import { h } from '../dom.ts';
+import { h, inputOf } from '../dom.ts';
 import { source } from '../source.ts';
 import { dayYear, plural, type Context } from '../ui.ts';
 import { confirmDialog, save } from './flow.ts';
@@ -131,7 +131,7 @@ export function ruleSection(group: RuleGroup, context: Context, redraw: () => vo
     const input = (f: RuleField) => h('label', { class: 'cx-field' }, h('span', { class: 'cx-label' }, f.label),
       h('span', { class: 'pc-field' }, h('input', {
         type: 'text', inputmode: 'decimal', autocomplete: 'off', name: f.key, value: d.values[f.key] ?? '', placeholder: 'ingen',
-        oninput: (event: Event) => { d.values[f.key] = (event.target as HTMLInputElement).value; d.update?.(); },
+        oninput: (event: Event) => { d.values[f.key] = inputOf(event).value; d.update?.(); },
       }), h('span', { class: 'pc-unit' }, f.unit)));
     const form = h('form', {
       class: 'cx-editor card', 'aria-label': `Ret ${info.title.toLowerCase()}`, novalidate: true, 'data-test': 'rule-editor',
@@ -146,7 +146,7 @@ export function ruleSection(group: RuleGroup, context: Context, redraw: () => vo
     h('p', { class: 'muted' }, 'Tomt felt = ingen regel (ukendt, aldrig 0 kr.). Satserne gælder fra datoen; ordrer før den regnes som hidtil.'),
     h('div', { class: 'cx-grid' }, fields.map(input),
       h('label', { class: 'cx-field' }, h('span', { class: 'cx-label' }, 'Gælder fra'),
-        h('input', { type: 'date', name: 'fra', value: d.from, min: TIMELINE.from, oninput: (event: Event) => { d.from = (event.target as HTMLInputElement).value; d.update?.(); } }))),
+        h('input', { type: 'date', name: 'fra', value: d.from, min: TIMELINE.from, oninput: (event: Event) => { d.from = inputOf(event).value; d.update?.(); } }))),
     out,
     h('div', { class: 'cx-actions' },
       h('button', { type: 'submit', class: 'button primary', 'data-test': 'rule-save' }, 'Gem satser'),

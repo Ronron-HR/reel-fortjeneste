@@ -430,3 +430,75 @@ test('Økonomi: samme kvartal, to år viser samme dage som hovedværdi for et ig
   // Q1 er afsluttet: ingen sekundær linje.
   await expect(page.locator('[data-test="quarter-compare"] tr[data-quarter="Q1"] [data-test="full-quarter"]')).toHaveCount(0);
 });
+
+test.describe('Omkostninger: fortryd', () => {
+  test('en ny gebyrsats kan fortrydes, og ordrens gebyr vender tilbage', async ({ page }) => {
+    const orderText = async (n: number) => { await page.goto(`./#/ordre/${n}`); return page.locator('main').innerText(); };
+    const before = await orderText(1075);
+    await page.goto('./#/omkostninger?sektion=gebyrer');
+    await page.getByRole('button', { name: /^Ny sats for MobilePay/ }).click();
+    await page.locator('input[name="percent"]').fill('2,5');
+    await page.locator('input[name="from"]').fill('2026-11-01');
+    await page.locator('[data-test="fee-save"]').click();
+    const undo = page.locator('[data-test="saved"]').getByRole('button', { name: 'Fortryd' });
+    await expect(undo).toBeVisible();
+    await undo.click();
+    await expect(page.locator('[data-test="write-status"]')).toContainText('fortrudt');
+    expect(await orderText(1075)).toBe(before);
+  });
+});
+
+test.describe('granskning 4/12: Overblik', () => {
+  test('MER står i en egen række ekskl. moms, og kanalernes ROAS er mærket som platformens tal', async ({ page }) => {
+    await page.goto('./#/');
+    const card = page.locator('[data-test="attribution"]');
+    await expect(card.locator('thead')).toContainText('inkl. moms');
+    await expect(card.locator('thead')).toContainText('ROAS (platform)');
+    await expect(card.locator('tfoot tr.attr-total td[data-label="ROAS (platform)"]')).toHaveText('–');
+    const mer = card.locator('[data-test="attr-mer"]');
+    await expect(mer).toContainText('Blended ROAS (MER), ekskl. moms');
+    await expect(mer).toContainText('uden moms');
+    await expect(card.locator('[data-test="attr-mer"] .attr-mer-val')).toHaveText(/^\d+,\d\d/);
+  });
+
+  test('"Ikke tilskrevet" nævner ikke e-mail, når e-mail har egen række; datagrundlaget står ved periodeknappen', async ({ page }) => {
+    await page.goto('./#/');
+    await expect(page.locator('tr[data-key="rest"]')).not.toContainText('e-mail');
+    await expect(page.locator('[data-test="data-until"]')).toContainText('Data til og med 22. nov. 2026');
+  });
+
+  test('statussprog er ens og siger hvad der tælles; grafens boble vises kun ved hover eller piletaster', async ({ page, isMobile }) => {
+    await page.goto('./#/');
+    const status = await page.locator('.kc-status').allInnerTexts();
+    for (const t of status) expect(t).toMatch(/^(Foreløbigt: (\d+ omkostning(er)? mangler|salg holdt ude)|Indeholder skøn: \d+ omkostning(er)? skønnet|Ukendt: .+)$/);
+    const tip = page.locator('.ac-chart .ac-tip').first();
+    await expect(tip).toBeHidden();
+    if (!isMobile) {
+      const box = (await page.locator('.ac-chart svg').first().boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(tip).toBeVisible();
+      await page.mouse.move(5, 5);
+      await expect(tip).toBeHidden();
+    }
+  });
+
+  test('Resultatet i "Hvad ændrede sig?" bruger samme begreb som vandfaldet: dækningsbidrag', async ({ page }) => {
+    await page.goto('./#/');
+    await expect(page.locator('[data-test="q-why"] .pd-verdict')).toContainText(/Dækningsbidraget (steg|faldt)|Dækningsbidraget er det samme/);
+  });
+
+  test('Tilpas på mobil: "Færdig" er altid synlig over bundmenuen, og værktøjerne står i én række', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'kun mobil');
+    await page.goto('./#/');
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+    const done = page.getByRole('button', { name: 'Færdig' });
+    await expect(done).toBeInViewport();
+    const [d, nav] = await Promise.all([done.boundingBox(), page.locator('nav').last().boundingBox()]);
+    expect(d!.y + d!.height).toBeLessThanOrEqual(nav ? nav.y + 1 : 9999);
+    const tools = page.locator('.kc-edit').first();
+    expect((await tools.boundingBox())!.height).toBeLessThan(70);
+    await done.click();
+    await expect(page.getByRole('button', { name: 'Tilpas' })).toBeVisible();
+  });
+});

@@ -6,7 +6,7 @@
 import { formatKr, type Ore } from '@reel/engine';
 import { threadUnit, type Flow, type ThreadKey } from '@reel/screens';
 import { ticks } from '@reel/screens/dom';
-import { h, s, type Child } from '../dom.ts';
+import { type Child, h, inputOf, s } from '../dom.ts';
 
 export type ThreadColour = ThreadKey | 'profit';
 
@@ -102,7 +102,7 @@ function stage(kind: string, label: string, draw: (width: number) => Drawing): H
   const svg = s('svg', { role: 'img', 'aria-label': label });
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   const tags = h('div', { class: 's-tags' });
-  const art = h('div', { class: 's-art' }, svg as unknown as Node, canvas, tags);
+  const art = h('div', { class: 's-art' }, svg, canvas, tags);
   const figure = h('figure', { class: `s-stage ${kind}` }, art);
   const scene: Scene = { canvas, parts: [], visible: false };
   let width = 0;
@@ -434,9 +434,9 @@ export function yearChart(options: {
   };
   const slider = h('input', {
     type: 'range', min: '0', max: String(count - 1), step: '1', value: String(chosen), class: 's-range',
-    oninput: (event: Event) => { chosen = Number((event.target as HTMLInputElement).value); say(); },
+    oninput: (event: Event) => { chosen = Number(inputOf(event).value); say(); },
   });
-  const holder = h('div', { class: 's-plot' }, svg as unknown as Node);
+  const holder = h('div', { class: 's-plot' }, svg);
   let width = 0;
   const draw = (W: number) => {
     const narrow = W < 760;

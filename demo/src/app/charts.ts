@@ -3,7 +3,7 @@
  * Ingen animation, læsbare akser med enheder, og en tekstlinje med tallene for det punkt, man peger på eller
  * flytter til med piletasterne. Trådene hører til forsiden; her er de højst en valgfri detalje.
  */
-import { formatKr, type Ore } from '@reel/engine';
+import { formatKr } from '@reel/engine';
 import { h, s } from '../dom.ts';
 import type { PointTip } from './chartTip.ts';
 
@@ -25,7 +25,7 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
 export const axisKr = (ore: number): string => Math.round(ore / 100).toLocaleString('da-DK');
 
 /** Lille kurve til et nøgletal: fyldt flade og linje, ingen akser. Mindst to punkter. */
-export function sparkline(values: Point[], label: string, tone: 'gain' | 'loss' | '' = ''): HTMLElement {
+export function sparkline(values: Point[], label: string, tone: 'gain' | 'loss' | '' = ''): SVGElement | HTMLElement {
   const real = values.filter((v): v is number => v !== null);
   if (real.length < 2) return h('span', { class: 'ac-spark none' }, 'Ingen kurve for så kort en periode');
   const [min, max] = [Math.min(...real), Math.max(...real)];
@@ -51,7 +51,7 @@ export function sparkline(values: Point[], label: string, tone: 'gain' | 'loss' 
   const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, class: `ac-spark ${tone}`.trim(), role: 'img', 'aria-label': label, preserveAspectRatio: 'none' },
     s('path', { d: area, class: 'ac-spark-area' }),
     s('path', { d, class: 'ac-line', fill: 'none', 'vector-effect': 'non-scaling-stroke' }));
-  return svg as unknown as HTMLElement;
+  return svg;
 }
 
 export interface LineSeries {
@@ -77,7 +77,7 @@ export function lineChart(options: {
 }): HTMLElement {
   const { series } = options;
   const bars = options.kind === 'bar';
-  const format = options.format ?? ((n: number) => formatKr(n as Ore));
+  const format = options.format ?? ((n: number) => formatKr(n));
   const axis = options.axis ?? axisKr;
   const unit = options.axis ? options.unit : (options.unit ?? 'kr.');
   const count = Math.max(...series.map((x) => x.values.length));
@@ -163,7 +163,7 @@ export function lineChart(options: {
       ...(bars ? [] : [s('path', { class: 'ac-cursor', d: `M${X(at).toFixed(1)} ${top}V${H - bottom}` })]),
       ...(bars ? [] : series.map((x, i) => (x.values[at] === null || x.values[at] === undefined ? null : s('circle', { class: `ac-dot k${i}${x.forecast ? ' fc' : ''}`, cx: X(at).toFixed(1), cy: Y(x.values[at]!).toFixed(1), r: 4 }))).filter((n): n is SVGElement => !!n)));
     const pick = (clientX: number) => {
-      const rect = (svg as unknown as Element).getBoundingClientRect();
+      const rect = svg.getBoundingClientRect();
       const px = (clientX - rect.left) * (W / rect.width) - left;
       const i = bars ? Math.floor(px / slot) : Math.round(px / slot);
       at = Math.max(0, Math.min(count - 1, i));
@@ -184,7 +184,7 @@ export function lineChart(options: {
       draw();
       box.querySelector<SVGElement>('svg')?.focus();
     });
-    box.replaceChildren(svg as unknown as HTMLElement, tip);
+    box.replaceChildren(svg, tip);
     say();
     const xPx = X(at);
     tip.style.left = `${xPx > W * 0.6 ? xPx - 12 : xPx + 12}px`;
@@ -221,7 +221,7 @@ export interface Step { label: string; value: number; note?: string }
  * tabellen under; ingen tråde og ingen animation.
  */
 export function waterfall(options: { start: Step; steps: Step[]; end: Step; format?: (n: number) => string; onOpen?: (index: number) => void; label: string }): HTMLElement {
-  const format = options.format ?? ((n: number) => formatKr(n as Ore));
+  const format = options.format ?? ((n: number) => formatKr(n));
   const sign = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${format(Math.abs(n))}`;
   const totals: number[] = [options.start.value];
   for (const step of options.steps) totals.push(totals.at(-1)! + step.value);
@@ -255,7 +255,7 @@ export interface Part { label: string; value: number; note?: string }
 
 /** Én stablet søjle med fordelingen, og en liste under med beløb og andel. */
 export function stackedBar(options: { parts: Part[]; label: string; format?: (n: number) => string }): HTMLElement {
-  const format = options.format ?? ((n: number) => formatKr(n as Ore));
+  const format = options.format ?? ((n: number) => formatKr(n));
   const parts = options.parts.filter((p) => p.value > 0);
   const total = parts.reduce((a, p) => a + p.value, 0) || 1;
   return h('div', { class: 'ab', 'data-test': 'stacked-bar' },
@@ -267,7 +267,7 @@ export interface BarRow { label: string; now: number | null; before?: number | n
 
 /** Vandrette søjler til at sammenligne varer eller kampagner: i år solid, sammenligningen lys. */
 export function barRows(options: { rows: BarRow[]; label: string; format?: (n: number) => string; nowName: string; beforeName?: string }): HTMLElement {
-  const format = options.format ?? ((n: number) => formatKr(n as Ore));
+  const format = options.format ?? ((n: number) => formatKr(n));
   const max = Math.max(1, ...options.rows.flatMap((r) => [r.now ?? 0, r.before ?? 0]));
   const width = (n: number | null | undefined) => `${(((n ?? 0) > 0 ? (n ?? 0) : 0) / max * 100).toFixed(2)}%`;
   return h('div', { class: 'ar', role: 'group', 'aria-label': options.label, 'data-test': 'bar-rows' },

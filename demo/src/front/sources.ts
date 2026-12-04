@@ -51,7 +51,7 @@ export function sources(model: Model): void {
   const faint = list.map(() => s('path', { class: 'faint', fill: 'none', 'vector-effect': 'non-scaling-stroke' }));
   const curve = s('svg', { 'aria-hidden': 'true' }, faint, path);
   const marker = h('span', { class: 'flow-marker', 'aria-hidden': 'true' });
-  const middle = h('div', { class: 'flow-curve' }, curve as unknown as Node, marker);
+  const middle = h('div', { class: 'flow-curve' }, curve, marker);
   const detail = h('div', { class: 'flow-detail', 'aria-live': 'polite' });
   const stop = h('button', { type: 'button', class: 'text-link stop-cycle', onclick: () => { chosen = true; restart(); } }, 'Stop automatisk skift');
 

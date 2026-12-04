@@ -174,7 +174,7 @@ export function products(model: Model): void {
   };
   const chart = h('div', { class: 'rank', onmouseleave: () => focus(null) },
     column('sales', 'Salg uden moms'),
-    h('div', { class: 'rank-lines' }, s('svg', { viewBox: `0 0 100 ${height}`, preserveAspectRatio: 'none', height, 'aria-hidden': 'true' }, lines) as unknown as Node),
+    h('div', { class: 'rank-lines' }, s('svg', { viewBox: `0 0 100 ${height}`, preserveAspectRatio: 'none', height, 'aria-hidden': 'true' }, lines)),
     column('profit', 'Fortjeneste efter annoncer'));
   $('#produkter-body').replaceChildren(chart, note,
     h('p', { class: 'note' }, `${rangeText(report)}. Efter returer, vare, fragt, gebyr, pakning og fordelte annoncer; før faste udgifter og annoncer på dage uden salg. `,

@@ -6,7 +6,7 @@
 import { formatKr, parseKr } from '@reel/engine';
 import { parseCostSheet, type ImportRow } from '@reel/screens';
 import { CATALOG } from '../../data/pilot.ts';
-import { h } from '../dom.ts';
+import { h, inputOf } from '../dom.ts';
 import { tag } from '../ui.ts';
 import { canUndo, pushUndo, setNote, takeNote, undo } from './costHistory.ts';
 import { update } from './state.ts';
@@ -48,9 +48,9 @@ export function costUndoBar(redraw: () => void): HTMLElement | null {
 export function costTools(redraw: () => void): HTMLElement {
   const area = h('textarea', { rows: '5', name: 'indsaet', 'aria-label': 'Kostpriser indsat fra regneark eller CSV', placeholder: 'Varenummer;Kostpris\nFJ-HD-01;72,50', spellcheck: 'false' }) as HTMLTextAreaElement;
   const preview = h('div', { class: 'pc-preview', 'aria-live': 'polite', 'data-test': 'import-preview' });
-  const since = h('input', { type: 'date', name: 'gaelder-fra', value: '2026-01-01', 'aria-label': 'Gælder fra' }) as HTMLInputElement;
-  const same = h('input', { type: 'checkbox', name: 'samme-sidste-aar' }) as HTMLInputElement;
-  const apply = h('button', { type: 'button', class: 'button primary', disabled: true, 'data-test': 'import-apply' }, 'Brug priserne') as HTMLButtonElement;
+  const since = h('input', { type: 'date', name: 'gaelder-fra', value: '2026-01-01', 'aria-label': 'Gælder fra' });
+  const same = h('input', { type: 'checkbox', name: 'samme-sidste-aar' });
+  const apply = h('button', { type: 'button', class: 'button primary', disabled: true, 'data-test': 'import-apply' }, 'Brug priserne');
   let accepted: ImportRow[] = [];
 
   const draw = () => {
@@ -90,7 +90,7 @@ export function costTools(redraw: () => void): HTMLElement {
   const file = h('input', {
     type: 'file', accept: '.csv,.tsv,.txt,text/csv,text/plain', 'aria-label': 'Vælg en CSV-fil',
     onchange: (event: Event) => {
-      const chosen = (event.target as HTMLInputElement).files?.[0];
+      const chosen = inputOf(event).files?.[0];
       if (chosen) void chosen.text().then((text) => { area.value = text; draw(); });
     },
   });

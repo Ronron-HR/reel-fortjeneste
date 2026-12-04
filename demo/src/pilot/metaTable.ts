@@ -10,7 +10,7 @@ import {
 } from '@reel/screens';
 import { formatRatio } from '../app/format.ts';
 import { select } from '../app/select.ts';
-import { h } from '../dom.ts';
+import { h, inputOf } from '../dom.ts';
 import { saved } from '../state.ts';
 import { tag } from '../ui.ts';
 
@@ -87,7 +87,7 @@ export function campaignTable(input: MetaTableInput): HTMLElement {
 
   const filters = h('div', { class: 'cx-filters', role: 'group', 'aria-label': 'Filtre for kampagner' },
     h('label', { class: 'cx-field' }, h('span', { class: 'cx-label' }, 'Søg kampagne'),
-      h('input', { type: 'search', name: 'soeg-kampagne', autocomplete: 'off', 'data-test': 'meta-search', value: mine.filter.query, oninput: (e: Event) => { mine = { ...mine, filter: { ...mine.filter, query: (e.target as HTMLInputElement).value } }; draw(); } })),
+      h('input', { type: 'search', name: 'soeg-kampagne', autocomplete: 'off', 'data-test': 'meta-search', value: mine.filter.query, oninput: (e: Event) => { mine = { ...mine, filter: { ...mine.filter, query: inputOf(e).value } }; draw(); } })),
     h('div', { class: 'cx-field' }, h('span', { class: 'cx-label' }, 'Kampagne'),
       select({ label: 'Kampagne', value: mine.filter.campaign, test: 'meta-campaign-filter', options: [{ value: 'all', label: 'Alle kampagner' }, ...all.map((r) => ({ value: r.campaign.id, label: r.campaign.name }))],
         onChange: (value) => { mine = { ...mine, filter: { ...mine.filter, campaign: value } }; draw(); } })),
@@ -101,7 +101,7 @@ export function campaignTable(input: MetaTableInput): HTMLElement {
       h('legend', {}, 'Kolonner i tabellen'),
       ...COLUMNS.map((c) => h('label', { class: 'cx-check' },
         h('input', { type: 'checkbox', name: `kolonne-${c.id}`, checked: columns().some((x) => x.id === c.id), onchange: (e: Event) => {
-          const on = (e.target as HTMLInputElement).checked;
+          const on = inputOf(e).checked;
           const now = cleanColumns(chosen.read());
           chosen.write(cleanColumns(on ? [...now, c.id] : now.filter((x) => x !== c.id)));
           if (!columns().some((x) => x.id === mine.column)) mine = { ...mine, column: columns()[0]?.id ?? 'spend' };

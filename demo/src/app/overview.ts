@@ -6,7 +6,7 @@
  */
 import { contributionVerdict, leads, refundStatus, trust } from '@reel/screens';
 import { showBreakdown } from '@reel/screens/dom';
-import { h, type Child } from '../dom.ts';
+import { type Child, h, inputOf } from '../dom.ts';
 import { icon, type Context } from '../ui.ts';
 import type { IconName } from '../icons.ts';
 import { both, currentOrder } from '../views/comparisonPage.ts';
@@ -182,7 +182,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
   const library = editing ? h('aside', { class: 'ov-library', 'data-test': 'kpi-tools', 'aria-label': 'Nøgletal du kan vise' },
     h('div', { class: 'ov-lib-head' }, h('h2', {}, 'Nøgletal'), h('p', { class: 'muted' }, `${ids.length} på overblikket, ${addable.length} kan tilføjes`)),
     h('input', { type: 'search', name: 'bibliotek', placeholder: 'Søg nøgletal', 'aria-label': 'Søg i nøgletal', oninput: (event: Event) => {
-      const q = (event.target as HTMLInputElement).value.trim().toLowerCase();
+      const q = inputOf(event).value.trim().toLowerCase();
       document.querySelectorAll<HTMLElement>('.ov-library .lib-item').forEach((n) => { n.hidden = !!q && !(n.dataset['name'] ?? '').includes(q); });
     } }),
     h('ul', { class: 'lib-list' }, METRICS.map((m) => {
