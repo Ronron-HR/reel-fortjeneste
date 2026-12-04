@@ -20,7 +20,7 @@ export interface DataSource {
   /** Koblingen mellem ordre og kampagne/kanal. Platformens egen tilskrivning kommer herfra, aldrig fra Shopify-tallene. */
   attribution(orders: readonly Order[]): Attribution;
   /** Kanalerne i attributionstabellen, i den rækkefølge de vises. */
-  channels(state: { metaConnected: boolean }): ChannelDescriptor[];
+  channels(state: { metaConnected: boolean; emailConnected?: boolean }): ChannelDescriptor[];
   /** Butikkerne kontoen har, og den valgte. */
   shops(): readonly ShopInfo[];
   activeShop(): ShopInfo;
@@ -34,10 +34,10 @@ export const syntheticSource: DataSource = {
   synthetic: true,
   label: 'Eksempeldata',
   attribution: buildAttribution,
-  channels: ({ metaConnected }) => [
+  channels: ({ metaConnected, emailConnected = true }) => [
     { key: 'Meta', label: 'Meta', kind: 'paid', connected: metaConnected, note: metaConnected ? undefined : 'Meta er ikke forbundet. Forbind for at se forbrug, tilskrevet omsætning og ROAS.' },
     { key: 'Google', label: 'Google Ads', kind: 'paid', connected: true, note: 'Eksempeldata: Google er ikke en rigtig forbindelse endnu.' },
-    { key: 'Klaviyo', label: 'E-mail (Klaviyo)', kind: 'owned', connected: false, note: 'Klaviyo er ikke forbundet. E-mail har intet annonceforbrug; ROAS er ikke relevant.' },
+    { key: 'Klaviyo', label: 'E-mail (Klaviyo)', kind: 'owned', connected: emailConnected, note: emailConnected ? 'Eksempeldata: e-mail har intet annonceforbrug, så ROAS er ikke relevant. Omsætningen vises alligevel.' : 'Klaviyo er ikke forbundet. E-mail har intet annonceforbrug; ROAS er ikke relevant.' },
   ],
   shops: () => SHOPS,
   activeShop,

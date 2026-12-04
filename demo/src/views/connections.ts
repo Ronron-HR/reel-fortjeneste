@@ -4,6 +4,7 @@ import { metaConnect } from '../pilot/metaConnect.ts';
 import { META_SYNCED } from '../../data/pilot.ts';
 import { answer, dayYear, tag } from '../ui.ts';
 import { pilot } from '../pilot/state.ts';
+import { emailConnected, setEmailConnected } from '../emailState.ts';
 
 /** Shopify får først "Aktiv", når installationen er prøvet i en rigtig butik. */
 export type Status = 'Bygget · afventer test' | 'Demodata' | 'Planlagt';
@@ -68,6 +69,8 @@ export function connections(redraw: () => void = () => undefined): Child {
       h('p', { class: 'muted' }, 'Intet her er forbundet til noget rigtigt. Shopify er forbundet gennem installationen i den rigtige app; Meta vælges her med opdigtede konti.'),
       h('p', { class: 'pc-status' }, h('span', {}, 'Shopify'), tag('Forbundet i demoen', 'tag-active')),
       metaConnect(redraw),
+      h('p', { class: 'pc-status', 'data-test': 'email-connect' }, h('span', {}, 'E-mail (Klaviyo)'), emailConnected() ? tag('Forbundet i demoen (eksempeldata)', 'tag-active') : tag('Ikke forbundet', 'tag-planned'), ' ',
+        h('button', { type: 'button', class: 'button', 'data-test': 'email-toggle', onclick: () => { setEmailConnected(!emailConnected()); redraw(); } }, emailConnected() ? 'Afbryd e-mail i demoen' : 'Forbind e-mail i demoen')),
       pilot().meta.status === 'connected' ? h('p', { class: 'muted' }, `Sidst opdateret ${dayYear(META_SYNCED.date)} kl. ${META_SYNCED.time} (opdigtet).`) : null),
     h('div', { class: 'connections' }, CONNECTIONS.map(({ group, sources }) =>
       h('section', {},

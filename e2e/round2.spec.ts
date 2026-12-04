@@ -187,7 +187,8 @@ test.describe('omsætning og ROAS pr. kanal', () => {
     const rows = card.locator('tbody > tr.attr-row:not(.attr-child)');
     await expect(rows.locator('th .attr-name > span').filter({ hasNotText: 'Ikke forbundet' })).toContainText(['Meta', 'Google Ads', 'E-mail (Klaviyo)', 'Ikke tilskrevet']);
     await expect(rows.nth(0)).toContainText('Meta');
-    await expect(card.locator('tr[data-key="Klaviyo"]')).toContainText('Ikke forbundet');
+    await expect(card.locator('tr[data-key="Klaviyo"]')).toContainText('Eksempeldata');
+    await expect(card.locator('tr[data-key="Klaviyo"]')).toContainText('Ikke relevant');
     // Organisk, direkte og ukendt har omsætning men ROAS er ikke relevant (aldrig 0).
     await expect(card.locator('tr[data-key="rest"]')).toContainText('Ikke relevant');
     await expect(card.locator('tr[data-key="rest"]')).not.toContainText('0,00');

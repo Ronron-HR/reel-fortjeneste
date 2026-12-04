@@ -8,6 +8,7 @@ import { attributionTable, sortRows, type AttributionRow, type SortKey } from '@
 import { h, type Child } from '../dom.ts';
 import { tag } from '../ui.ts';
 import type { Resolved } from '../pilot/shared.ts';
+import { emailConnected } from '../emailState.ts';
 import { source } from '../source.ts';
 import { definition } from './dictionary.ts';
 import { wholeKr } from './metrics.ts';
@@ -48,14 +49,16 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
     section.append(head, h('p', { class: 'state' }, r.cmp.note ?? 'Der er ingen data for perioden.'));
     return section;
   }
-  const channels = src.channels({ metaConnected });
+  const channels = src.channels({ metaConnected, emailConnected: emailConnected() });
   const table = attributionTable(now.report, now.data.adSpend, r.w.attribution, channels);
   const prior = before ? attributionTable(before.report, before.data.adSpend, r.w.attribution, channels) : null;
-  const priorRow = (row: AttributionRow, parent?: AttributionRow): AttributionRow | null => {
-    if (!prior) return null;
-    const list = parent ? prior.rows.find((p) => p.key === parent.key)?.children : [...prior.rows, prior.total];
-    return list?.find((p) => p.key === row.key) ?? null;
-  };
+  // Nøglerne er entydige på tværs af niveauer (kanal, kampagne, annoncesæt, annonce), så sammenligningen slås op direkte.
+  const before_ = new Map<string, AttributionRow>();
+  const collect = (row: AttributionRow) => { before_.set(row.key, row); row.children.forEach(collect); };
+  if (prior) { [...prior.rows, prior.total].forEach(collect); }
+  const priorRow = (row: AttributionRow): AttributionRow | null => before_.get(row.key) ?? null;
+  /** Hvem hører til hvem, så en lukket kanal også skjuler dens annoncesæt og annoncer. */
+  const parentOf = new Map<string, string>();
 
   const order = (rows: AttributionRow[]) => (sortKey ? sortRows(rows, sortKey, direction) : rows);
   const delta = (now: number | null, was: number | null, good: boolean) => {
@@ -70,30 +73,35 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
     return cell(null, null, row.roasNote === 'intet-forbrug' ? 'Intet forbrug i perioden, så ROAS er ukendt.' : 'Kanalen er ikke forbundet.');
   };
 
+  const below: Record<AttributionRow['level'], string> = { channel: 'kampagner', campaign: 'annoncesæt', adset: 'annoncer', ad: '' };
+  const visible = (key: string, parent: AttributionRow): boolean => { let up: string | undefined = parent.key; while (up !== undefined) { if (!opened.has(up)) return false; up = parentOf.get(up); } return key !== ''; };
   const line = (row: AttributionRow, parent?: AttributionRow): HTMLElement[] => {
-    const was = priorRow(row, parent);
+    const was = priorRow(row);
+    if (parent) parentOf.set(row.key, parent.key);
     const kids = order(row.children);
     const isOpen = opened.has(row.key);
     const toggle = kids.length > 0
       ? h('button', {
         type: 'button', class: 'attr-toggle', 'aria-expanded': String(isOpen), 'aria-controls': kids.map((k) => `attr-row-${k.key}`).join(' '), 'data-test': 'attr-toggle',
-        'aria-label': `${isOpen ? 'Skjul' : 'Vis'} kampagner for ${row.label}`,
+        'aria-label': `${isOpen ? 'Skjul' : 'Vis'} ${below[row.level]} for ${row.label}`, 'data-level': row.level,
         onclick: (event: Event) => {
           const next = !opened.has(row.key);
           if (next) opened.add(row.key); else opened.delete(row.key);
           const button = event.currentTarget as HTMLElement;
           button.setAttribute('aria-expanded', String(next));
-          button.setAttribute('aria-label', `${next ? 'Skjul' : 'Vis'} kampagner for ${row.label}`);
-          section.querySelectorAll<HTMLElement>(`[data-parent="${row.key}"]`).forEach((n) => { n.hidden = !next; });
+          button.setAttribute('aria-label', `${next ? 'Skjul' : 'Vis'} ${below[row.level]} for ${row.label}`);
+          // En række vises kun, når alle forfædre er åbne.
+          const shown = (key: string): boolean => { const up = parentOf.get(key); return up === undefined || (opened.has(up) && shown(up)); };
+          section.querySelectorAll<HTMLElement>('[data-parent]').forEach((n) => { n.hidden = !shown(n.dataset['key'] ?? ''); });
         },
       }, h('span', { class: 'attr-chevron', 'aria-hidden': 'true' }))
       : null;
     const status = row.status === 'not-connected' ? tag('Ikke forbundet', 'tag-planned') : null;
-    const label = h('th', { scope: 'row', class: parent ? 'attr-child-label' : '' },
+    const label = h('th', { scope: 'row', class: parent ? `attr-child-label attr-${row.level}` : '' },
       h('span', { class: 'attr-name' }, toggle, h('span', {}, row.label), status),
       row.note && row.status !== 'total' && (row.status !== 'data' || row.kind === 'owned' || row.key === 'Google') ? h('small', { class: 'attr-note' }, row.note, row.key === 'Meta' && row.status === 'not-connected' ? [' ', h('a', { href: '#/meta' }, 'Forbind Meta')] : null) : null);
     const total = row.status === 'total';
-    const main = h('tr', { id: `attr-row-${row.key}`, class: `attr-row${total ? ' attr-total' : ''}${parent ? ' attr-child' : ''}`, 'data-key': row.key, ...(parent ? { 'data-parent': parent.key, hidden: !opened.has(parent.key) } : {}) },
+    const main = h('tr', { id: `attr-row-${row.key}`, class: `attr-row${total ? ' attr-total' : ''}${parent ? ' attr-child' : ''}`, 'data-key': row.key, 'data-level': row.level, ...(parent ? { 'data-parent': parent.key, hidden: !visible(row.key, parent) } : {}) },
       label,
       cell(row.spend === null ? null : wholeKr(row.spend), delta(row.spend, was?.spend ?? null, false)),
       total ? cell(null, null, 'Platformenes tilskrevne omsætning summeres aldrig; den er ikke Shopify-omsætning og kan overlappe.') : cell(row.claimed === null ? null : wholeKr(row.claimed), delta(row.claimed, was?.claimed ?? null, true)),
@@ -128,8 +136,8 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
         h('tbody', {}, ...order(table.rows).flatMap((row) => line(row))),
         h('tfoot', {}, ...line(table.total)))),
     h('p', { class: 'muted attr-foot' },
-      `${table.total.note} Kampagner foldes ud under hver betalt kanal; annoncesæt og enkelte annoncer kræver rigtige data fra annonceplatformen. `,
-      src.synthetic ? 'Eksempeldata: tilskrivningen er opdigtet og afledt af ordrerne; rigtige platformstal kan afvige og overlappe. ' : '',
+      `${table.total.note} Fold kanalen ud til kampagner, annoncesæt og annoncer; hvert niveau summerer til niveauet over. E-mail har intet annonceforbrug, så ROAS er ikke relevant. `,
+      src.synthetic ? 'Eksempeldata: kampagner, annoncesæt, annoncer og e-mailomsætning er opdigtede og afledt af ordrerne; rigtige platformstal kan afvige og overlappe. ' : '',
       h('a', { href: '#/meta' }, 'Se Meta-annoncer →')));
   return section;
 }

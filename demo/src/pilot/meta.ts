@@ -4,7 +4,9 @@
  */
 import { formatRatio } from '../app/format.ts';
 import { type Ore } from '@reel/engine';
-import { metaPeriod } from '@reel/screens';
+import { attributionTable, metaPeriod } from '@reel/screens';
+import { source } from '../source.ts';
+import { adSetBlock } from './metaAds.ts';
 import { META_SYNCED } from '../../data/pilot.ts';
 import { h, type Child } from '../dom.ts';
 import { day, dayYear, tag, type Context } from '../ui.ts';
@@ -36,6 +38,7 @@ export function metaPage(context: Context, redraw: () => void): Child {
   const better = (n: number, m: number) => (n === m ? '' : n > m ? 'gain' : 'loss');
   const pair = (title: string, now: string, before: string, cls = '') => h('div', { class: 'pd-figure' }, h('dt', {}, title), h('dd', { class: `pd-big ${cls}` }, now), h('dd', {}, `${r.names[1]}: ${before}`));
   const bySpend = new Map(pb.campaigns.map((c) => [c.id, c]));
+  const tree = attributionTable(a.found!.report, w.data.adSpend, w.attribution, source().channels({ metaConnected: true })).rows.find((x) => x.key === 'Meta')?.children ?? [];
   const total = (ore: Ore) => wholeKr(ore);
   return h('div', { class: 'pd' }, head, compareBar(context, r, redraw),
     h('section', { class: 'pd-q', 'data-test': 'meta-split' },
@@ -71,6 +74,7 @@ export function metaPage(context: Context, redraw: () => void): Child {
         campaignTable({ campaigns: pa.campaigns, before: pb.campaigns, nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', totalSpend: pa.spend })] : h('p', { class: 'state' }, 'Ingen kampagner i perioden.'),
       h('p', { class: 'muted' }, 'Fordelingen af forbruget på kampagner og koblingen mellem køb og kampagne er opdigtet, ligesom på siden Annoncer og sporing. ',
         h('a', { href: '#/kanaler' }, 'Se fortjeneste pr. kanal og kampagne'))),
+    adSetBlock(tree),
     h('section', { class: 'pd-q' },
       h('details', { class: 'pd-more' },
         h('summary', {}, 'Sådan tæller Meta'),
@@ -80,7 +84,7 @@ export function metaPage(context: Context, redraw: () => void): Child {
       h('h2', {}, 'Det demoen ikke kan vise'),
       h('ul', { class: 'pc-plain' },
         h('li', {}, tag('Ikke tilgængeligt', 'tag-planned'), ' Visninger, klik, CTR og frekvens. Kræver Metas API.'),
-        h('li', {}, tag('Ikke tilgængeligt', 'tag-planned'), ' Annoncesæt og annoncer (kreativer) pr. kampagne. Kræver Metas API.'),
+        h('li', {}, tag('Ikke tilgængeligt', 'tag-planned'), ' Kreativer (billede/video) pr. annonce. Kræver Metas API.'),
         h('li', {}, tag('Foreløbigt', 'tag-sim'), ` Dagens tal for ${dayYear(META_SYNCED.date)} er ikke endelige, før Meta har gjort dagen op.`),
         h('li', {}, tag('Skøn', 'tag-demo'), ' Koblingen mellem køb og kampagne er opdigtet.'))));
 }

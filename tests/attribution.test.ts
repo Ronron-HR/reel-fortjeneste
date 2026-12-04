@@ -16,8 +16,8 @@ const data: Dataset = withRules(mergeImport(mergeImport(mergeImport(emptyDataset
 const computed = computeDataset(data);
 const report = (range: Range) => buildReport(computed, range, data);
 const attribution = source().attribution(data.orders);
-const channels = (metaConnected: boolean) => source().channels({ metaConnected });
-const table = (range: Range, metaConnected = true) => attributionTable(report(range), data.adSpend, attribution, channels(metaConnected));
+const channels = (metaConnected: boolean, emailConnected = true) => source().channels({ metaConnected, emailConnected });
+const table = (range: Range, metaConnected = true, emailConnected = true) => attributionTable(report(range), data.adSpend, attribution, channels(metaConnected, emailConnected));
 
 const RANGES: Range[] = [
   { from: '2026-10-24', to: '2026-11-22' }, { from: '2025-04-01', to: '2025-06-30' }, { from: '2025-01-01', to: '2025-12-31' }, { from: '2026-11-22', to: '2026-11-22' },
@@ -67,9 +67,63 @@ describe('attributionstabellen', () => {
   it('kampagnerne under en kanal summerer til kanalens forbrug og ordrer', () => {
     const t = table(RANGES[2]!);
     for (const row of t.rows.filter((r) => r.children.length > 0)) {
-      expect(row.children.reduce((a, c) => a + (c.spend ?? 0), 0), row.key).toBe(row.spend);
+      expect(row.children.reduce((a, c) => a + (c.spend ?? 0), 0), row.key).toBe(row.spend ?? 0);
       expect(row.children.reduce((a, c) => a + (c.orders ?? 0), 0), row.key).toBe(row.orders);
     }
+  });
+
+  it('annonce -> annoncesæt -> kampagne -> kanal summerer i øre og ordrer, i alle perioder', () => {
+    for (const range of RANGES) {
+      const t = table(range);
+      for (const channel of t.rows.filter((r) => r.kind === 'paid')) {
+        for (const campaign of channel.children) {
+          expect(campaign.children.length, campaign.key).toBeGreaterThan(0);
+          const sets = campaign.children;
+          for (const field of ['spend', 'shopify', 'orders', 'claimed'] as const) {
+            expect(sets.reduce((a, x) => a + (x[field] ?? 0), 0), `${campaign.key}.${field} ${range.from}`).toBe(campaign[field] ?? 0);
+          }
+          for (const set of sets) {
+            expect(set.level).toBe('adset');
+            for (const field of ['spend', 'shopify', 'orders', 'claimed'] as const) {
+              expect(set.children.reduce((a, x) => a + (x[field] ?? 0), 0), `${set.key}.${field} ${range.from}`).toBe(set[field] ?? 0);
+            }
+            for (const ad of set.children) expect(ad.level).toBe('ad');
+          }
+        }
+        for (const field of ['spend', 'shopify', 'orders', 'claimed'] as const) {
+          expect(channel.children.reduce((a, x) => a + (x[field] ?? 0), 0), `${channel.key}.${field} ${range.from}`).toBe(channel[field] ?? 0);
+        }
+      }
+    }
+  });
+
+  it('e-mail har omsætning og ordrer (eksempeldata) men aldrig ROAS, CPA eller forbrug; ikke forbundet giver ingen tal', () => {
+    const range = RANGES[2]!;
+    const email = table(range).rows.find((r) => r.key === 'Klaviyo')!;
+    expect(email.status).toBe('data');
+    expect(email.kind).toBe('owned');
+    expect(email.shopify).toBeGreaterThan(0);
+    expect(email.orders).toBeGreaterThan(0);
+    expect(email.claimed).toBeGreaterThan(0);
+    expect(email.spend).toBeNull();
+    expect(email.roas).toBeNull();
+    expect(email.roasNote).toBe('ikke-relevant');
+    expect(email.cpa).toBeNull();
+    expect(email.children.length).toBeGreaterThan(0);
+    for (const c of email.children) { expect(c.roas, c.key).toBeNull(); expect(c.spend, c.key).toBeNull(); }
+    expect(email.children.reduce((a, c) => a + (c.shopify ?? 0), 0)).toBe(email.shopify);
+    // Selv med registreret annonceforbrug i datasættet får e-mail ikke ROAS: ROAS kræver forbrug på kanalen.
+    const withSpend = attributionTable(report(range), [...data.adSpend, { channel: 'Klaviyo', date: '2026-11-01', ore: 100_00, source: 'Demodata' }], attribution, channels(true));
+    expect(withSpend.rows.find((r) => r.key === 'Klaviyo')!.roas).toBeNull();
+    const off = table(range, true, false).rows.find((r) => r.key === 'Klaviyo')!;
+    expect(off.status).toBe('not-connected');
+    expect(off.shopify).toBeNull();
+  });
+
+  it('rækkerne summerer stadig til Shopify, når e-mail har egne ordrer: e-mail tages ud af "Ikke tilskrevet"', () => {
+    const t = table(RANGES[2]!);
+    const off = table(RANGES[2]!, true, false);
+    expect(off.rows.find((r) => r.key === 'rest')!.shopify).toBe((t.rows.find((r) => r.key === 'rest')!.shopify ?? 0) + (t.rows.find((r) => r.key === 'Klaviyo')!.shopify ?? 0));
   });
 
   it('ROAS er ikke relevant uden annoncekanal og ukendt (aldrig 0) uden forbrug', () => {
@@ -89,7 +143,7 @@ describe('attributionstabellen', () => {
   });
 
   it('en ikke-forbundet kanal har ingen tal og en grund, aldrig 0', () => {
-    const t = table(RANGES[0]!, false);
+    const t = table(RANGES[0]!, false, false);
     for (const key of ['Meta', 'Klaviyo']) {
       const row = t.rows.find((r) => r.key === key)!;
       expect(row.status).toBe('not-connected');
@@ -107,7 +161,7 @@ describe('attributionstabellen', () => {
   });
 
   it('sortering: tal efter størrelse, ukendt nederst uanset retning, ikke-forbundne og "ikke tilskrevet" sidst', () => {
-    const rows = table(RANGES[0]!).rows;
+    const rows = table(RANGES[0]!, true, false).rows;
     for (const dir of ['asc', 'desc'] as const) {
       const sorted = sortRows(rows, 'roas', dir);
       expect(sorted.at(-1)!.status).toBe('not-connected');

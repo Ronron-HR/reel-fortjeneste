@@ -8,7 +8,7 @@
  * ROAS er tilskrevet ÷ forbrug og findes kun for betalte kanaler med forbrug; ellers er den "ikke relevant", aldrig 0.
  * Funktionerne er rene og får kanalerne fra en datakilde (demo/src/source.ts), så rigtige API-data kan skiftes ind.
  */
-import { saleRevenue, type AdSpend, type Ore, type PeriodOrder, type PeriodReport } from '@reel/engine';
+import { allocate, saleRevenue, type AdSpend, type Ore, type PeriodOrder, type PeriodReport } from '@reel/engine';
 import { campaignRows, ratioOf, type Attribution } from './channels.ts';
 
 export type ChannelKind = 'paid' | 'owned';
@@ -25,10 +25,13 @@ export interface ChannelDescriptor {
 }
 
 export type RowStatus = 'data' | 'not-connected' | 'rest' | 'total';
+/** Niveauet i træet: kanal, kampagne, annoncesæt eller annonce. */
+export type RowLevel = 'channel' | 'campaign' | 'adset' | 'ad';
 
 export interface AttributionRow {
   key: string;
   label: string;
+  level: RowLevel;
   status: RowStatus;
   kind: ChannelKind | null;
   spend: Ore | null;
@@ -52,12 +55,12 @@ export interface AttributionTable {
 
 const sum = <T>(rows: readonly T[], value: (row: T) => number) => rows.reduce((a, r) => a + value(r), 0);
 
-function figures(key: string, label: string, kind: ChannelKind | null, status: RowStatus, orders: readonly PeriodOrder[], spend: Ore, note: string | null): AttributionRow {
+function figures(key: string, label: string, kind: ChannelKind | null, status: RowStatus, orders: readonly PeriodOrder[], spend: Ore, note: string | null, level: RowLevel = 'channel'): AttributionRow {
   const sold = orders.filter((o) => o.hasSale);
   const claimed = sum(sold, (o) => saleRevenue(o.result.order).paidGross);
   const paid = kind === 'paid';
   return {
-    key, label, status, kind, spend: paid ? spend : null, claimed: paid ? claimed : null, shopify: sum(orders, (o) => o.totals.net), orders: sold.length,
+    key, label, level, status, kind, spend: paid ? spend : null, claimed: kind === null ? null : claimed, shopify: sum(orders, (o) => o.totals.net), orders: sold.length,
     roas: paid ? ratioOf(claimed, spend) : null,
     roasNote: paid ? (spend > 0 ? null : 'intet-forbrug') : 'ikke-relevant',
     cpa: paid && spend > 0 && sold.length > 0 ? Math.round(spend / sold.length) : null,
@@ -66,9 +69,25 @@ function figures(key: string, label: string, kind: ChannelKind | null, status: R
 }
 
 const unknown = (d: ChannelDescriptor): AttributionRow => ({
-  key: d.key, label: d.label, status: 'not-connected', kind: d.kind, spend: null, claimed: null, shopify: null, orders: null, roas: null,
+  key: d.key, label: d.label, level: 'channel', status: 'not-connected', kind: d.kind, spend: null, claimed: null, shopify: null, orders: null, roas: null,
   roasNote: 'ikke-forbundet', cpa: null, note: d.note ?? 'Ikke forbundet.', children: [],
 });
+
+/** Annoncesæt og annoncer under en kampagne. Forbruget fordeles efter vægt, så hvert niveau summerer til niveauet over. */
+function adSetRows(campaignId: string, campaignSpend: Ore, orders: readonly PeriodOrder[], attribution: Attribution): AttributionRow[] {
+  const sets = attribution.adSets.filter((x) => x.campaignId === campaignId);
+  if (sets.length === 0) return [];
+  const spends = allocate(campaignSpend, sets.map((x) => x.weight));
+  return sets.map((set, i): AttributionRow => {
+    const ads = attribution.ads.filter((a) => a.adSetId === set.id);
+    const adIds = new Set(ads.map((a) => a.id));
+    const own = orders.filter((o) => adIds.has(attribution.orderAds[o.result.order.id] ?? ''));
+    const row = figures(set.id, set.name, 'paid', 'data', own, spends[i]!, null, 'adset');
+    const adSpends = allocate(spends[i]!, ads.map((a) => a.weight));
+    row.children = ads.map((ad, j) => figures(ad.id, ad.name, 'paid', 'data', orders.filter((o) => attribution.orderAds[o.result.order.id] === ad.id), adSpends[j]!, null, 'ad'));
+    return row;
+  });
+}
 
 export function attributionTable(
   report: PeriodReport, adSpend: readonly AdSpend[], attribution: Attribution, channels: readonly ChannelDescriptor[],
@@ -78,7 +97,7 @@ export function attributionTable(
   const channelOf = (o: PeriodOrder) => channelOfCampaign.get(campaignOf(o) ?? '') ?? null;
   const inRange = adSpend.filter((a) => a.date >= report.from && a.date <= report.to);
   const campaigns = campaignRows(report, adSpend, attribution);
-  const known = new Set(channels.map((c) => c.key));
+  const known = new Set(channels.filter((c) => c.connected).map((c) => c.key));
 
   const rows = channels.map((d): AttributionRow => {
     if (!d.connected) return unknown(d);
@@ -87,17 +106,27 @@ export function attributionTable(
     const row = figures(d.key, d.label, d.kind, 'data', own, spend, d.note ?? null);
     row.children = campaigns.filter((c) => channelOfCampaign.get(c.key) === d.key).map((c) => {
       const orders = report.orders.filter((o) => campaignOf(o) === c.key);
-      return figures(c.key, c.label.split(' · ').slice(1).join(' · ') || c.label, 'paid', 'data', orders, c.spend, null);
+      const campaign = figures(c.key, c.label.split(' · ').slice(1).join(' · ') || c.label, d.kind, 'data', orders, c.spend, null, 'campaign');
+      if (d.kind === 'paid') campaign.children = adSetRows(c.key, c.spend, report.orders, attribution);
+      return campaign;
     });
+    // E-mail og andre egne kanaler uden forbrug har kampagner med omsætning, selv om kampagnerækker uden forbrug ellers ikke vises.
+    if (d.kind === 'owned') {
+      const ids = attribution.campaigns.filter((c) => c.channel === d.key).map((c) => c.id);
+      row.children = ids.map((id) => {
+        const info = attribution.campaigns.find((c) => c.id === id)!;
+        return figures(id, info.name, 'owned', 'data', report.orders.filter((o) => campaignOf(o) === id), 0, null, 'campaign');
+      }).filter((c) => (c.orders ?? 0) > 0 || (c.shopify ?? 0) !== 0);
+    }
     return row;
   });
-  // Ordrer uden kanal, og ordrer til en kanal datakilden ikke kender, står samlet: organisk, direkte, e-mail og ukendt kan ikke skilles ad uden kildedata.
+  // Ordrer uden kanal, og ordrer til en kanal, der ikke er forbundet, står samlet: organisk, direkte, e-mail og ukendt kan ikke skilles ad uden kildedata.
   const rest = report.orders.filter((o) => { const c = channelOf(o); return c === null || !known.has(c); });
   rows.push(figures('rest', 'Ikke tilskrevet', null, 'rest', rest, 0,
     'Organisk, direkte, e-mail og ukendt. Kan først skilles ad med kildedata fra butikken og e-mailsystemet.'));
 
   const total: AttributionRow = {
-    key: 'i-alt', label: 'Shopify i alt (ROAS = MER)', status: 'total', kind: null, spend: report.adsTotal, claimed: null, shopify: report.totals.net,
+    key: 'i-alt', label: 'Shopify i alt (ROAS = MER)', level: 'channel', status: 'total', kind: null, spend: report.adsTotal, claimed: null, shopify: report.totals.net,
     orders: report.orders.filter((o) => o.hasSale).length, roas: ratioOf(report.totals.net, report.adsTotal),
     roasNote: report.adsTotal > 0 ? null : 'intet-forbrug', cpa: null,
     note: 'ROAS i denne række er MER: Shopify-omsætning uden moms ÷ alle annoncer. Platformenes tilskrevne tal summeres ikke.', children: [],

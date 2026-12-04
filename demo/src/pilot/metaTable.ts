@@ -117,6 +117,6 @@ export function campaignTable(input: MetaTableInput): HTMLElement {
       'Meta tæller et køb med, hvis kunden har set eller klikket på en annonce inden for attributionsvinduet, også når Google eller andre kanaler tæller det samme køb. ',
       'Derfor kan kampagnernes tilskrevne omsætning ikke lægges sammen, og den må ikke lægges oven i butikkens salg. Butikkens facit er ordrerne.'),
     h('p', { class: 'muted', 'data-test': 'meta-source' }, tag('Eksempeldata', 'tag-demo'), ' Kilde: opdigtede Meta-tal og en opdigtet kobling mellem køb og kampagne. ',
-      tag('Kræver rigtig API', 'tag-planned'), ' Annoncesæt, annoncer, visninger, klik og CTR findes først, når Metas API er forbundet; de vises derfor ikke her.'),
+      tag('Kræver rigtig API', 'tag-planned'), ' Annoncesæt og annoncer er også opdigtede og står under tabellen. Visninger, klik og CTR findes først, når Metas API er forbundet; de vises ikke.'),
     filters, sorterHost, picker, host);
 }

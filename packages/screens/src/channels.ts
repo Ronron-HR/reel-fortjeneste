@@ -12,12 +12,35 @@ export interface CampaignInfo {
   name: string;
   /** Kampagnens andel af kanalens annoncebeløb. */
   weight: number;
+  /** Egne kanaler (e-mail) har omsætning men intet annonceforbrug og indgår ikke i fortjeneste pr. annoncekanal. */
+  kind?: 'owned';
+}
+
+/** Annoncesæt (Google: annoncegruppe) under en kampagne. Kampagnens forbrug fordeles på sættene efter vægt. */
+export interface AdSetInfo {
+  id: string;
+  campaignId: string;
+  name: string;
+  weight: number;
+}
+
+/** En enkelt annonce under et annoncesæt. Sættets forbrug fordeles på annoncerne efter vægt. */
+export interface AdInfo {
+  id: string;
+  adSetId: string;
+  name: string;
+  weight: number;
 }
 
 export interface Attribution {
   campaigns: CampaignInfo[];
   /** Ordre-id til kampagne-id; null = ingen annoncekanal. */
   orders: Record<string, string | null>;
+  /** Annoncesæt og annoncer under betalte kampagner. Tomme, når kilden ikke har dem. Hver ordre i en betalt kampagne hører til præcis én annonce. */
+  adSets: AdSetInfo[];
+  ads: AdInfo[];
+  /** Ordre-id til annonce-id; null = ordren hører ikke til en annonce (fx e-mail eller ingen kanal). */
+  orderAds: Record<string, string | null>;
 }
 
 export interface ChannelRow {
@@ -51,9 +74,10 @@ function row(key: string, label: string, orders: PeriodOrder[], ads: AdSpend[], 
 
 export function channelRows(report: PeriodReport, adSpend: readonly AdSpend[], attribution: Attribution) {
   const ads = adSpend.filter((a) => a.date >= report.from && a.date <= report.to);
-  const channelOf = new Map(attribution.campaigns.map((c) => [c.id, c.channel]));
+  const paid = attribution.campaigns.filter((c) => c.kind !== 'owned');
+  const channelOf = new Map(paid.map((c) => [c.id, c.channel]));
   const of = (order: PeriodOrder) => channelOf.get(attribution.orders[order.result.order.id] ?? '') ?? null;
-  const names = [...new Set([...attribution.campaigns.map((c) => c.channel), ...ads.map((a) => a.channel)])];
+  const names = [...new Set([...paid.map((c) => c.channel), ...ads.map((a) => a.channel)])];
   const rows = names.map((name) => {
     const own = ads.filter((a) => a.channel === name);
     return row(name, name, report.orders.filter((o) => of(o) === name), own, sum(own, (a) => a.ore));
@@ -66,7 +90,7 @@ export function channelRows(report: PeriodReport, adSpend: readonly AdSpend[], a
 /** Kanalens udgift fordeles på dens kampagner efter vægt (største rest i øre). Bedste fortjeneste står øverst. */
 export function campaignRows(report: PeriodReport, adSpend: readonly AdSpend[], attribution: Attribution): ChannelRow[] {
   return channelRows(report, adSpend, attribution).rows.flatMap((channel) => {
-    const own = attribution.campaigns.filter((c) => c.channel === channel.key);
+    const own = attribution.campaigns.filter((c) => c.channel === channel.key && c.kind !== 'owned');
     if (own.length === 0) return [];
     const shares = allocate(channel.spend, own.map((c) => c.weight));
     return own.map((campaign, i) => row(campaign.id, `${campaign.channel} · ${campaign.name}`,

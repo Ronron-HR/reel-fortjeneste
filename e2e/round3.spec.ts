@@ -112,7 +112,7 @@ test.describe('Annoncer: kampagnetabel', () => {
     await expect(host.locator('[data-test="meta-explain"]')).toContainText('platformsattribution');
     await expect(host.locator('[data-test="meta-explain"]')).toContainText('ikke butikkens salg');
     await expect(host.locator('[data-test="meta-source"]')).toContainText('Eksempeldata');
-    await expect(host.locator('[data-test="meta-source"]')).toContainText('Annoncesæt, annoncer');
+    await expect(host.locator('[data-test="meta-source"]')).toContainText('Annoncesæt og annoncer');
     // Ingen sum af tilskrevet omsætning: kampagnerne kan overlappe.
     await expect(host.locator('[data-test="meta-table"] tfoot')).toHaveCount(0);
     // Sortering begge veje med aria-sort.
@@ -353,5 +353,68 @@ test.describe('brugerrejser (målt: klik, tid, fejl)', () => {
     await expect(page.locator('[data-test="fee-rules"]')).toContainText('Kort');
     await expect(page.locator('[data-test="fee-rules"]')).not.toContainText('MobilePay');
     report('anden butik', await clicksSoFar(page), started);
+  });
+});
+
+test.describe('kanaltabellen: e-mail og annoncesæt/annoncer', () => {
+  const kr = (text: string) => Number(/([0-9.]+)(?:,[0-9][0-9])? kr/.exec(text)![1]!.replace(/[.]/g, ""));
+
+  test('e-mail viser omsætning (eksempeldata) men ikke ROAS; ikke forbundet er en selvstændig tilstand', async ({ page }) => {
+    await page.goto('./#/');
+    const row = page.locator('[data-test="attribution"] tr[data-key="Klaviyo"]');
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('Eksempeldata');
+    await expect(row.locator('td').nth(2)).toContainText('kr.');
+    await expect(row.locator('td').nth(4)).toContainText('Ikke relevant');
+    await expect(row.locator('td').nth(0)).toHaveText('–');
+    await expect(row.locator('td').nth(5)).toHaveText('–');
+    // Uden forbindelse: ingen tal, en grund.
+    await page.goto('./#/forbindelser');
+    await page.locator('[data-test="email-toggle"]').click();
+    await expect(page.locator('[data-test="email-connect"]')).toContainText('Ikke forbundet');
+    await page.goto('./#/');
+    const off = page.locator('[data-test="attribution"] tr[data-key="Klaviyo"]');
+    await expect(off).toContainText('Ikke forbundet');
+    await expect(off.locator('td').nth(2)).toHaveText('–');
+  });
+
+  test('Meta folder ud til kampagner, annoncesæt og annoncer; en lukket forælder skjuler børnene', async ({ page }) => {
+    await page.goto('./#/');
+    const table = page.locator('[data-test="attribution"]');
+    const toggle = (level: string) => table.locator(`button[data-test="attr-toggle"][data-level="${level}"]`);
+    await expect(table.locator('tr[data-level="campaign"]:visible')).toHaveCount(0);
+    await table.getByRole('button', { name: 'Vis kampagner for Meta' }).click();
+    await expect(table.locator('tr[data-level="campaign"]:visible').first()).toBeVisible();
+    await toggle('campaign').first().click();
+    const sets = table.locator('tr[data-level="adset"]:visible');
+    expect(await sets.count()).toBeGreaterThan(0);
+    await toggle('adset').first().click();
+    expect(await table.locator('tr[data-level="ad"]:visible').count()).toBeGreaterThan(0);
+    // Summen af annoncerne under første annoncesæt er sættets forbrug.
+    const adSet = table.locator('tr[data-level="adset"]').first();
+    const parentKey = await adSet.getAttribute('data-key');
+    const spendOf = async (r: ReturnType<typeof table.locator>) => kr(await r.locator('td').nth(0).innerText());
+    const ads = table.locator(`tr[data-level="ad"][data-parent="${parentKey}"]`);
+    let sum = 0;
+    for (const ad of await ads.all()) sum += await spendOf(ad);
+    expect(Math.abs(sum - await spendOf(adSet))).toBeLessThanOrEqual(await ads.count());
+    // Luk Meta: alle niveauer under den forsvinder.
+    await table.getByRole('button', { name: 'Skjul kampagner for Meta' }).click();
+    await expect(table.locator('tr[data-parent]:visible')).toHaveCount(0);
+  });
+
+  test('Annoncer-siden folder kampagner ud til annoncesæt og annoncer, og beløbene går op', async ({ page }) => {
+    await page.goto('./#/meta');
+    const block = page.locator('[data-test="meta-adsets"]');
+    await expect(block).toContainText('Eksempeldata');
+    await block.locator('[data-test="adset-campaign"] summary').first().click();
+    await block.locator('[data-test="adset"] summary').first().click();
+    const set = block.locator('[data-test="adset"]').first();
+    expect(await set.locator('tbody tr').count()).toBeGreaterThan(0);
+    const ads = await set.locator('tbody tr td[data-label="Forbrug"]').allInnerTexts();
+    const total = ads.reduce((a, t) => a + Number(t.replace(/[^\d,]/g, '').replace(',', '.')), 0);
+    const header = await set.locator('summary .cx-fig span').first().innerText();
+    expect(Math.abs(total - Number(header.replace(/[^\d,]/g, '').replace(',', '.')))).toBeLessThan(1.01);
+    await noHorizontalScroll(page);
   });
 });

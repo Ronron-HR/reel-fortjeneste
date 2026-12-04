@@ -107,3 +107,18 @@ table.cx-table tbody th, table.cx-table td { border: 0; vertical-align: middle; 
 .cx-field .pc-field { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
 .cx-field .pc-field input { flex: 1 1 auto; min-width: 0; }
 .cx-field .pc-unit { flex: none; }
+
+/* Annoncesæt og annoncer under kampagner i kanaltabellen: hvert niveau rykker ind. */
+body:not(.on-start) .attr-child-label.attr-adset .attr-name { padding-left: 44px; }
+body:not(.on-start) .attr-child-label.attr-ad .attr-name { padding-left: 66px; }
+body:not(.on-start) .attr-child-label.attr-ad { font-size: 13px; }
+@media (max-width: 640px) {
+  body:not(.on-start) .attr-table tr.attr-child[data-level="adset"] { margin-left: 32px; }
+  body:not(.on-start) .attr-table tr.attr-child[data-level="ad"] { margin-left: 48px; }
+  body:not(.on-start) .attr-child-label.attr-adset .attr-name, body:not(.on-start) .attr-child-label.attr-ad .attr-name { padding-left: 0; }
+}
+.cx-adtree > details, .cx-adsets > details { margin-top: 8px; }
+.cx-adsets { padding-left: 16px; display: grid; gap: 4px; }
+.cx-fig { display: inline-flex; flex-wrap: wrap; gap: 2px 14px; font-variant-numeric: tabular-nums; }
+.cx-fig small { color: var(--text-secondary); }
+.pc-status[data-test="email-connect"] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
