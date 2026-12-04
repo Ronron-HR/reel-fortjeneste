@@ -5,7 +5,7 @@
  */
 import { expect, test as base, type Page } from '@playwright/test';
 import { waitForDrawn } from './drawn.ts';
-import { setView } from './period.ts';
+import { chooseMetric, reveal, setView } from './period.ts';
 
 const test = base.extend<{ problems: string[] }>({
   page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
@@ -184,7 +184,7 @@ test.describe('4. ejer, der sammenligner Black Friday over to år', () => {
     await expect(bar).toContainText('1.–22. okt. 2026');
     // Black Friday 2026 kan ikke vælges endnu: forhåndsvisningen siger hvorfor, og "Anvend" er slået fra.
     await bar.locator('.vb-trigger').click();
-    await bar.locator('input[name="vb-periode"][value="black-friday"]').check({ force: true });
+    await (await reveal(bar.locator('.vb-pop'), 'input[name="vb-periode"][value="black-friday"]')).check({ force: true });
     await expect(bar.locator('[data-test="period-sentence"]')).toContainText('begynder 27. nov. 2026');
     await expect(bar.getByRole('button', { name: 'Anvend' })).toBeDisabled();
     await page.keyboard.press('Escape');
@@ -213,7 +213,7 @@ test.describe('4. ejer, der sammenligner Black Friday over to år', () => {
     await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1. jan. til 22. nov. 2025');
     // Omvendte datoer kan ikke anvendes; forhåndsvisningen siger hvorfor.
     await bar.locator('.vb-trigger').click();
-    await bar.locator('input[name="vb-periode"][value="egen"]').check({ force: true });
+    await (await reveal(bar.locator('.vb-pop'), 'input[name="vb-periode"][value="egen"]')).check({ force: true });
     await bar.locator('input[name="egen-fra"]').fill('2026-11-10');
     await bar.locator('input[name="egen-til"]').fill('2026-11-01');
     await expect(bar.locator('[data-test="period-sentence"]')).toContainText('før eller samme dag');
@@ -245,7 +245,7 @@ test.describe('5. tilbagevendende ejer på mobil', () => {
     await bottom.getByRole('link', { name: 'Økonomi' }).click();
     await page.locator('.eco-tabs').getByRole('link', { name: 'Udvikling' }).click();
     await expect(page.locator('.eco-tabs [aria-current="page"]')).toHaveText('Udvikling');
-    await page.getByRole('button', { name: 'Salg uden moms' }).click();
+    await page.getByRole('button', { name: 'Omsætning' }).click();
     await page.locator('.ac-svg').focus();
     await page.keyboard.press('Home');
     for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
@@ -454,15 +454,20 @@ test.describe('7. appen: ét overblik med nøgletalskort og én periode overalt'
     await expect(names(page)).toHaveText(['Omsætning', 'Resultat før skat', 'Dækningsbidrag', 'Fortjenstmargin', 'Annoncekøb', 'Ordrer']);
   });
 
-  test('et kort forklarer sig ved klik, og ændringen står med retning, beløb og sammenligningsperiode', async ({ page }) => {
+  test('et kort forklarer sig ved ⓘ med alle felter, og ændringen står med retning, beløb og sammenligningsperiode', async ({ page }) => {
     await page.goto('./#/');
     const card = page.locator('li[data-metric="profit"]');
     await expect(card.locator('.kc-delta')).toContainText('mod de 30 dage før');
     await expect(card.locator('.kc-delta')).toContainText(/[▲▼]/);
     await expect(card.locator('.kc-more')).toBeHidden();
-    await card.locator('.kc-main').click();
-    await expect(card.locator('.kc-more')).toContainText('Salg uden moms efter varekøb');
+    const info = card.locator('.kc-info');
+    await expect(info).toHaveAttribute('aria-expanded', 'false');
+    await info.click();
+    await expect(info).toHaveAttribute('aria-expanded', 'true');
+    for (const label of ['Betydning', 'Beregning', 'Omkostninger', 'Datakilde', 'Periode', 'Hvad mangler', 'Opdateret']) await expect(card.locator('.kc-more dt', { hasText: label })).toBeVisible();
+    await expect(card.locator('.kc-more')).toContainText('Omsætning − varekøb');
     await expect(card.locator('.kc-more')).toContainText('24. okt.');
+    await expect(card.locator('.kc-short')).toContainText('ikke penge på kontoen');
   });
 
   test('samme periode og sammenligning på Overblik, Økonomi og Annoncer, og samme tal for samme periode', async ({ page }) => {
@@ -578,8 +583,7 @@ test.describe('8. én periode overalt og ét overblik', () => {
   test('forholdstal tegnes som glidende tal uden huller, og det siges', async ({ page }) => {
     await page.goto('./#/');
     await page.getByRole('button', { name: 'Tilpas' }).click();
-    const picker = page.locator('select[name="graf"]');
-    await picker.selectOption('margin');
+    await chooseMetric(page, 'margin');
     await expect(page.locator('[data-test="smoothed-note"]')).toContainText('7 dages glidende');
     const sparkline = page.locator('li[data-metric="margin"] svg.ac-spark');
     await expect(sparkline).toHaveAttribute('aria-label', /glidende/);
@@ -661,8 +665,9 @@ test.describe('10. interval, træk, tastatur, fortryd og facit på Overblik', ()
     await page.goto('./#/');
     await setView(page, { period: 'i-aar' });
     const interval = page.getByRole('group', { name: 'Interval' });
-    await expect(interval.getByRole('button')).toHaveText(['Dag', 'Uge', 'Måned']);
+    await expect(interval.getByRole('button')).toHaveText(['Dag', 'Uge', 'Måned', 'Kvartal']);
     await expect(interval.getByRole('button', { name: 'Dag' })).toBeDisabled();
+    await expect(interval.getByRole('button', { name: 'Dag' })).toHaveAttribute('title', /for mange punkter/);
     await interval.getByRole('button', { name: 'Måned' }).click();
     await page.locator('.ac-svg').focus();
     await page.keyboard.press('End');

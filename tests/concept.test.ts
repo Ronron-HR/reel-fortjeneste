@@ -113,7 +113,7 @@ describe('spørg dine tal: broer og regnestykker summerer præcist til slutbelø
     expect(replyTo('fald', f).rows).toContainEqual(['Virkning: faste udgifter', '0,00 kr.']);
   });
 
-  it('"Hvor går pengene hen?": salg − poster = reel fortjeneste', () => {
+  it('"Hvor går pengene hen?": salg − poster = resultat før skat', () => {
     each((f) => {
       const values = replyTo('penge', f).rows.map(([, value]) => ore(value));
       expect(sum(values.slice(0, -1))).toBe(values.at(-1));

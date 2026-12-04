@@ -153,7 +153,7 @@ function warningSection(context: Context, changed: () => void): HTMLElement {
   const current = warningRules.read();
   const ads = adEfficiency(context.report(DATA_RANGE));
   const rows: Record<WarningKey, { label: string; field?: { label: string; unit: string; value: string }; note?: string }> = {
-    margin: { label: 'Profitmarginen er under', field: { label: 'Grænse for profitmargin i procent', unit: '%', value: formatTenths(current.margin.limit).replace(' %', '') } },
+    margin: { label: 'Fortjenstmarginen er under', field: { label: 'Grænse for fortjenstmargin i procent', unit: '%', value: formatTenths(current.margin.limit).replace(' %', '') } },
     loss: { label: 'En ordre har tabt over', field: { label: 'Grænse for tab pr. ordre i kroner', unit: 'kr.', value: plainNumber(current.loss.limit) } },
     ads: { label: 'Annoncerne giver mindre end grænsen', note: ads.breakEven === null ? 'Grænsen beregnes af perioden.' : `Grænsen beregnes: ${formatKr(ads.breakEven)} i salg pr. annoncekrone i de seneste 30 dage.` },
     cost: { label: 'Kostpris mangler på mindst', field: { label: 'Antal varelinjer uden kostpris', unit: 'varelinjer', value: String(current.cost.limit) } },

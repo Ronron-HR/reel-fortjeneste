@@ -3,6 +3,7 @@ import { formatKr, formatTenths, type Ore, type PeriodReport } from '@reel/engin
 import { metrics } from '../advanced.ts';
 import { kpis } from '../model.ts';
 import { DEFAULT_KPIS, type KpiCard } from '../state.ts';
+import { definition } from '../app/dictionary.ts';
 
 export const GROUPS = ['Fortjeneste', 'Salg', 'Annoncer', 'Ordrer'] as const;
 
@@ -16,16 +17,16 @@ interface Definition {
 }
 
 export const KPI_NAMES: Record<KpiCard, Definition> = {
-  profit: { label: 'Reel fortjeneste', group: 'Fortjeneste', about: 'Det, du har tilbage efter moms og alle udgifter.' },
-  margin: { label: 'Profitmargin', group: 'Fortjeneste', about: 'Hvor mange øre du har tilbage af hver krone uden moms.' },
-  expenses: { label: 'Udgifter i alt', group: 'Fortjeneste', about: 'Varer, fragt, gebyrer, pakning, annoncer og faste udgifter.' },
+  profit: { label: definition('profit').name, group: 'Fortjeneste', about: definition('profit').short },
+  margin: { label: definition('margin').name, group: 'Fortjeneste', about: definition('margin').short },
+  expenses: { label: definition('costs').name, group: 'Fortjeneste', about: definition('costs').short },
   cm1: { label: 'Efter varekøb', term: 'CM1', group: 'Fortjeneste', about: 'Tilbage, når varerne er betalt.' },
   cm2: { label: 'Efter fragt, gebyrer og pakning', term: 'CM2', group: 'Fortjeneste', about: 'Tilbage efter varer, fragt, gebyrer og pakning.' },
   cm3: { label: 'Efter annoncer', term: 'CM3', group: 'Fortjeneste', about: 'Tilbage efter annoncer, før faste udgifter.' },
-  sales: { label: 'Salg uden moms', group: 'Salg', about: 'Salget efter rabat og refusion, uden moms.' },
-  mer: { label: 'Salg pr. annoncekrone', term: 'MER', group: 'Annoncer', about: 'Salg uden moms for hver krone i annoncer.' },
+  sales: { label: definition('sales').name, group: 'Salg', about: definition('sales').short },
+  mer: { label: 'Salg pr. annoncekrone', term: 'MER', group: 'Annoncer', about: definition('mer').short },
   breakeven: { label: 'Grænse for annoncer', term: 'break-even', group: 'Annoncer', about: 'Så meget skal hver annoncekrone mindst sælge for.' },
-  aov: { label: 'Gennemsnitlig ordre', group: 'Ordrer', about: 'Hvad en ordre i gennemsnit sælger for uden moms.' },
+  aov: { label: definition('aov').name, group: 'Ordrer', about: definition('aov').short },
   perorder: { label: 'Fortjeneste pr. ordre', group: 'Ordrer', about: 'Hvad en ordre i gennemsnit giver efter annoncer.' },
 };
 

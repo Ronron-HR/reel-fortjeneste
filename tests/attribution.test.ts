@@ -1,0 +1,129 @@
+/**
+ * Attributionstabellen (omsætning og ROAS pr. kanal): rækkerne summerer til Shopify, platformens tilskrivning summeres aldrig,
+ * ROAS er "ikke relevant" uden forbrug og aldrig 0, ikke-forbundne kanaler har ingen tal, og datakilden er den eneste vej ind.
+ */
+import { buildReport, computeDataset, emptyDataset, mergeImport, type Dataset, type Range } from '@reel/engine';
+import { attributionTable, metaPeriod, sortRows, type AttributionRow } from '@reel/screens';
+import { describe, expect, it } from 'vitest';
+import { buildDemoFile } from '../demo/data/file.ts';
+import { DEMO_RULES, withRules } from '../demo/data/rules.ts';
+import { buildEarlierHistory, TIMELINE } from '../demo/data/timeline.ts';
+import { deltaPct } from '../demo/src/app/attributionCard.ts';
+import { source, syntheticSource } from '../demo/src/source.ts';
+
+const file = buildDemoFile();
+const data: Dataset = withRules(mergeImport(mergeImport(mergeImport(emptyDataset(), buildEarlierHistory()), file.lastYear), mergeImport(emptyDataset(), file)), DEMO_RULES, TIMELINE);
+const computed = computeDataset(data);
+const report = (range: Range) => buildReport(computed, range, data);
+const attribution = source().attribution(data.orders);
+const channels = (metaConnected: boolean) => source().channels({ metaConnected });
+const table = (range: Range, metaConnected = true) => attributionTable(report(range), data.adSpend, attribution, channels(metaConnected));
+
+const RANGES: Range[] = [
+  { from: '2026-10-24', to: '2026-11-22' }, { from: '2025-04-01', to: '2025-06-30' }, { from: '2025-01-01', to: '2025-12-31' }, { from: '2026-11-22', to: '2026-11-22' },
+];
+
+describe('datakilden', () => {
+  it('er eksempeldata, og kanalerne står i rækkefølgen Meta, Google, e-mail', () => {
+    expect(source()).toBe(syntheticSource);
+    expect(source().synthetic).toBe(true);
+    expect(source().label).toBe('Eksempeldata');
+    expect(channels(true).map((c) => c.key)).toEqual(['Meta', 'Google', 'Klaviyo']);
+    expect(channels(false)[0]!.connected).toBe(false);
+  });
+});
+
+describe('attributionstabellen', () => {
+  it('rækkernes Shopify-omsætning og ordrer summerer til Shopify i alt, i alle perioder', () => {
+    for (const range of RANGES) {
+      const t = table(range);
+      const r = report(range);
+      expect(t.total.shopify, `${range.from}`).toBe(r.totals.net);
+      expect(t.rows.reduce((a, row) => a + (row.shopify ?? 0), 0)).toBe(r.totals.net);
+      expect(t.rows.reduce((a, row) => a + (row.orders ?? 0), 0)).toBe(t.total.orders);
+      expect(t.total.spend).toBe(r.adsTotal);
+    }
+  });
+
+  it('platformens tilskrevne omsætning summeres aldrig: totalrækken har ingen', () => {
+    const t = table(RANGES[0]!);
+    expect(t.total.claimed).toBeNull();
+    expect(t.total.note).toMatch(/summeres ikke/);
+    expect(t.rows.find((r) => r.key === 'Meta')!.claimed).toBeGreaterThan(0);
+  });
+
+  it('Meta-rækken er den samme som Meta-siden: forbrug, tilskrevet værdi og ROAS', () => {
+    for (const range of RANGES.slice(0, 3)) {
+      const r = report(range);
+      const meta = metaPeriod(r, data.adSpend, data.orders, attribution);
+      const row = table(range).rows.find((x) => x.key === 'Meta')!;
+      expect(row.spend).toBe(meta.spend);
+      expect(row.claimed).toBe(meta.value);
+      expect(row.roas).toBe(meta.roas);
+      expect(row.children.reduce((a, c) => a + (c.spend ?? 0), 0)).toBe(meta.spend);
+    }
+  });
+
+  it('kampagnerne under en kanal summerer til kanalens forbrug og ordrer', () => {
+    const t = table(RANGES[2]!);
+    for (const row of t.rows.filter((r) => r.children.length > 0)) {
+      expect(row.children.reduce((a, c) => a + (c.spend ?? 0), 0), row.key).toBe(row.spend);
+      expect(row.children.reduce((a, c) => a + (c.orders ?? 0), 0), row.key).toBe(row.orders);
+    }
+  });
+
+  it('ROAS er ikke relevant uden annoncekanal og ukendt (aldrig 0) uden forbrug', () => {
+    const t = table(RANGES[0]!);
+    const rest = t.rows.find((r) => r.key === 'rest')!;
+    expect(rest.roas).toBeNull();
+    expect(rest.roasNote).toBe('ikke-relevant');
+    expect(rest.spend).toBeNull();
+    expect(rest.shopify).toBeGreaterThan(0);
+    // En periode helt uden annonceforbrug: ROAS er null med en grund, ikke 0.
+    const none = attributionTable(report(RANGES[0]!), [], attribution, channels(true));
+    for (const row of none.rows.filter((r) => r.kind === 'paid')) {
+      expect(row.roas, row.key).toBeNull();
+      expect(row.roasNote, row.key).toBe('intet-forbrug');
+      expect(row.cpa, row.key).toBeNull();
+    }
+  });
+
+  it('en ikke-forbundet kanal har ingen tal og en grund, aldrig 0', () => {
+    const t = table(RANGES[0]!, false);
+    for (const key of ['Meta', 'Klaviyo']) {
+      const row = t.rows.find((r) => r.key === key)!;
+      expect(row.status).toBe('not-connected');
+      for (const f of ['spend', 'claimed', 'shopify', 'orders', 'roas', 'cpa'] as const) expect(row[f], `${key}.${f}`).toBeNull();
+      expect(row.note).toBeTruthy();
+    }
+    // Ordrerne forsvinder ikke fra Shopify, fordi en kanal ikke er forbundet: Shopify i alt er uændret.
+    expect(t.total.shopify).toBe(report(RANGES[0]!).totals.net);
+  });
+
+  it('CPA er forbrug pr. ordre og kun for betalte kanaler', () => {
+    const meta = table(RANGES[0]!).rows.find((r) => r.key === 'Meta')!;
+    expect(meta.cpa).toBe(Math.round(meta.spend! / meta.orders!));
+    expect(table(RANGES[0]!).rows.find((r) => r.key === 'rest')!.cpa).toBeNull();
+  });
+
+  it('sortering: tal efter størrelse, ukendt nederst uanset retning, ikke-forbundne og "ikke tilskrevet" sidst', () => {
+    const rows = table(RANGES[0]!).rows;
+    for (const dir of ['asc', 'desc'] as const) {
+      const sorted = sortRows(rows, 'roas', dir);
+      expect(sorted.at(-1)!.status).toBe('not-connected');
+      const known = sorted.filter((r) => r.status === 'data').map((r) => r.roas as number);
+      expect([...known].sort((a, b) => (dir === 'asc' ? a - b : b - a))).toEqual(known);
+    }
+    const byLabel = sortRows(rows, 'label', 'asc').filter((r: AttributionRow) => r.status === 'data').map((r) => r.label);
+    expect(byLabel).toEqual([...byLabel].sort((a, b) => a.localeCompare(b, 'da-DK')));
+  });
+
+  it('ændring mod sammenligning: procent, og ukendt eller 0 før er ingen ændring', () => {
+    expect(deltaPct(120, 100)).toBe(20);
+    expect(deltaPct(80, 100)).toBe(-20);
+    expect(deltaPct(100, 100)).toBe(0);
+    expect(deltaPct(100, 0)).toBeNull();
+    expect(deltaPct(null, 100)).toBeNull();
+    expect(deltaPct(100, null)).toBeNull();
+  });
+});

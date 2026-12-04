@@ -62,7 +62,7 @@ export function sources(model: Model): void {
   $('#kilder-body').replaceChildren(grid,
     h('dl', { class: 'flow-total' },
       held > 0 && h('div', { class: 'held' }, h('dt', {}, 'Salg uden kendt kostpris, ikke regnet med'), h('dd', {}, formatKr(-held))),
-      h('div', { class: 'result' }, h('dt', {}, `Reel fortjeneste, ${rangeText(report)}`), h('dd', {}, formatKr(report.afterFixed)))),
+      h('div', { class: 'result' }, h('dt', {}, `Resultat før skat, ${rangeText(report)}`), h('dd', {}, formatKr(report.afterFixed)))),
     detail, stop);
 
   /** Kurven går fra den valgte kildes midte til linjens midte. */

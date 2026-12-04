@@ -83,7 +83,7 @@ const AMOUNT_LIST = {
   ads: { label: 'Annoncer', order: total('ads'), unallocated: 1 },
   result: { label: 'Efter annoncer', order: total('after'), unallocated: -1 },
   after: { label: 'Fortjeneste på ordrerne', order: total('after') },
-  profit: { label: 'Reel fortjeneste', order: total('after'), unallocated: -1, fixed: -1 },
+  profit: { label: 'Resultat før skat', order: total('after'), unallocated: -1, fixed: -1 },
   expenses: { label: 'Udgifter i alt', order: (o) => o.totals.variable + o.totals.ads, unallocated: 1, fixed: 1 },
   fixed: { label: 'Faste udgifter', order: () => 0, fixed: 1 },
 } satisfies Record<string, Amount>;

@@ -12,6 +12,7 @@ import type { Parts } from '@reel/screens';
 import { partsBlock } from '@reel/screens/dom';
 import { h, type Child } from './dom.ts';
 import { icon } from './icons.ts';
+import { definition } from './app/dictionary.ts';
 import { kpis } from './model.ts';
 
 export interface Row {
@@ -51,16 +52,16 @@ export function explainKpi(key: KpiKey, report: PeriodReport): Explanation {
   ];
   if (key === 'profit') {
     return {
-      title: 'Reel fortjeneste', meaning: 'Det, du har tilbage af salget, når moms og alle udgifter er trukket fra.',
+      title: definition('profit').name, meaning: definition('profit').meaning,
       rows: used([plus('Salg uden moms', k.sales), ...expenseRows,
-        minus('Salg, der ikke er regnet med, fordi en omkostning mangler', k.excluded), sum('Reel fortjeneste', k.profit)]),
+        minus('Salg, der ikke er regnet med, fordi en omkostning mangler', k.excluded), sum('Resultat før skat', k.profit)]),
       link: { href: '#/ordrer', text: 'Se ordrerne bag tallet' },
     };
   }
   if (key === 'margin') {
     return {
-      title: 'Profitmargin', meaning: 'Hvor mange øre du har tilbage af hver krone, du sælger for uden moms.',
-      rows: [plus('Reel fortjeneste', k.profit), plus('Salg uden moms', k.sales),
+      title: definition('margin').name, meaning: definition('margin').meaning,
+      rows: [plus('Resultat før skat', k.profit), plus('Salg uden moms', k.sales),
         text('Fortjeneste delt med salg', formatTenths(k.margin), true),
         text('Ændringen på overblikket står i procentpoint (pp)', 'forskellen mellem to procenttal')],
       link: { href: '#/produkter', text: 'Se hvilke produkter der tjener mest' },
@@ -68,14 +69,14 @@ export function explainKpi(key: KpiKey, report: PeriodReport): Explanation {
   }
   if (key === 'sales') {
     return {
-      title: 'Salg uden moms', meaning: 'Det, kunderne betalte, uden moms og uden det, du har betalt tilbage.',
+      title: definition('sales').name, meaning: definition('sales').meaning,
       rows: used([plus('Kunderne betalte', t.paidGross), minus('Betalt tilbage til kunder', t.refundGross),
         minus('Moms (25 %)', t.vat), sum('Salg uden moms', t.net)]),
       link: { href: '#/ordrer', text: 'Se ordrerne' },
     };
   }
   return {
-    title: 'Udgifter i alt', meaning: 'Alt, det har kostet at sælge: varer, fragt, gebyrer, pakning, annoncer og faste udgifter.',
+    title: definition('costs').name, meaning: definition('costs').meaning,
     rows: used([...expenseRows.map((r) => ({ ...r, ore: 0 - r.ore!, value: formatKr(0 - r.ore!) })), sum('Udgifter i alt', k.expenses)]),
     link: { href: '#/noegletal?regnestykke=1', text: 'Se hele regnestykket' },
   };
@@ -193,7 +194,7 @@ export function explainForecast(found: Forecast, goal: Ore): Explanation {
     title: `Mål og prognose for ${found.month}`,
     meaning: 'Hvor langt du er mod månedens mål, og hvor måneden ender, hvis resten går som hidtil.',
     rows: [
-      text(`Reel fortjeneste 1. til ${found.days}. ${found.month}`, formatKr(found.profit)),
+      text(`Resultat før skat 1. til ${found.days}. ${found.month}`, formatKr(found.profit)),
       text('Dage gået', `${found.days} af ${found.monthDays}`),
       text(`Fortjeneste / ${found.days} × ${found.monthDays} (skøn)`, formatKr(found.forecast), true),
       ...(goal > 0 ? [text('Dit mål', formatKr(goal)), text('Mangler nu', formatKr(Math.max(0, goal - found.profit)))] : []),
@@ -214,7 +215,7 @@ export function explainMetric(key: Metric, report: PeriodReport): Explanation {
   const counted = t.net - t.heldOut;
   const make = (title: string, meaning: string, rows: Row[]): Explanation => ({ title, meaning, rows, link });
   switch (key) {
-    case 'mer': return make('MER (marketing efficiency ratio)', 'Hvor mange kroner du sælger for uden moms, for hver krone du bruger på annoncer i alt.',
+    case 'mer': return make('MER (marketing efficiency ratio)', definition('mer').meaning,
       [text('Salg uden moms', formatKr(t.net)), text('Annoncer', formatKr(report.adsTotal)), text('Salg delt med annoncer', ratio(m.ads.mer), true)]);
     case 'breakeven': return make('Break-even MER', 'Den laveste MER, hvor annoncerne lige tjener sig hjem før faste udgifter.',
       [text('Salg uden moms', formatKr(t.net)), text('CM2 (tilbage før annoncer)', formatKr(m.cm2)), text('Salg delt med CM2', ratio(m.ads.breakEven), true)]);
@@ -224,7 +225,7 @@ export function explainMetric(key: Metric, report: PeriodReport): Explanation {
       used([plus('CM1', m.cm1), minus('Fragt', t.shipping), minus('Gebyrer', t.paymentFee), minus('Emballage og pluk/pak', t.packaging + t.pickPack), sum('CM2', m.cm2)]));
     case 'cm3': return make('CM3 (dækningsbidrag 3)', 'Det, der er tilbage efter annoncer. Herfra skal de faste udgifter betales.',
       used([plus('CM2', m.cm2), minus('Annoncer', report.adsTotal), sum('CM3', m.cm3)]));
-    case 'aov': return make('Gennemsnitlig ordreværdi', 'Hvad en ordre i gennemsnit er værd ved salget, før eventuelle refusioner.',
+    case 'aov': return make(definition('aov').name, definition('aov').meaning,
       [text('Ordrer', String(m.orders)), text('Gennemsnit uden moms', value(m.orderValue), true), text('Gennemsnit med moms', value(m.orderValueGross))]);
     default: return make('Fortjeneste pr. ordre', 'Periodens resultat efter annoncer, delt ligeligt på ordrerne. Faste udgifter er ikke med.',
       [text('CM3', formatKr(m.cm3)), text('Ordrer', String(m.orders)), text('Pr. ordre, rundet ned', value(m.profitPerOrder), true)]);

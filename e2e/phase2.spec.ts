@@ -48,7 +48,7 @@ test('hvert tal kan efterregnes: vandfald og kanaler', async ({ page }) => {
 
 test('et nøgletal åbner regnestykket ned til ordrerne', async ({ page }) => {
   await page.goto('./#/noegletal?periode=30');
-  await page.getByRole('button', { name: 'Forklar Reel fortjeneste' }).click();
+  await page.getByRole('button', { name: 'Forklar Resultat før skat' }).click();
   const parts = dialog(page).locator('.sum-parts');
   await parts.locator('summary').click();
   await expect(parts.locator('.sum-total')).toContainText('5.696,41 kr.');
@@ -64,8 +64,8 @@ test('sammenligning: samme periode sidste år, til øre, med refusionsstatus', a
   await expect(page.locator('[data-test="change-total"]')).toHaveText('−989,00 kr.');
   await expect(page.locator('[data-test="compare-status"]')).toContainText('Ikke på lige vilkår endnu');
   await expect(page.locator('[data-refunds="done"]')).toContainText('Refunderingerne for B er færdige.');
-  await page.getByRole('button', { name: /^Forklar reel fortjeneste:/ }).click();
-  await expect(dialog(page)).toContainText('Periode B: Reel fortjeneste, post for post');
+  await page.getByRole('button', { name: /^Forklar resultat før skat:/ }).click();
+  await expect(dialog(page)).toContainText('Periode B: Resultat før skat, post for post');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Byt om' }).click();
   await expect(page.locator('[data-test="change-total"]')).toHaveText('+989,00 kr.');

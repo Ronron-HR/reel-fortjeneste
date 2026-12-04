@@ -20,7 +20,7 @@ const previous = (model: Model) => model.find(before(periodRange('30', model.fil
 
 const PRODUCT: Item[] = [
   { key: 'overblik', name: 'Overblik', text: 'Fortjeneste, margin og salg for den valgte periode.', href: demo('#/'),
-    figure: (m) => [formatKr(now(m).report.afterFixed), 'reel fortjeneste, 30 dage'] },
+    figure: (m) => [formatKr(now(m).report.afterFixed), 'resultat før skat, 30 dage'] },
   { key: 'sammenligning', name: 'Sammenligning', text: 'Mod sidste år, samme ugedage eller samme begivenhed.', href: demo('#/sammenligning'),
     figure: (m) => {
       const pair = periodRange('30', m.file.today);

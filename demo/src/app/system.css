@@ -542,6 +542,7 @@ body:not(.on-start) .pc-season-row { border-top: 1px solid var(--line-soft); }
   body:not(.on-start) .ov-main > .ov-cards { display: contents; }
   body:not(.on-start) .ov-main > .ov-cards > .kc-grid.compact { order: 2; margin-top: 0; }
   body:not(.on-start) .ov-main > .ov-chart { order: 1; }
+  body:not(.on-start) .ov-main > .attr { order: 2; }
   body:not(.on-start) .ov-main > .ov-two, body:not(.on-start) .ov-main > .ov-basis, body:not(.on-start) .ov-main > .pd-links, body:not(.on-start) .ov-main > .pd-setup { order: 3; }
   body:not(.on-start) .kc .ac-spark { height: 18px; }
 }
@@ -660,3 +661,180 @@ body:not(.on-start) .q-na { color: var(--text-secondary); }
 body:not(.on-start) .q-foot { margin: 8px 0 0; font-size: 12px; }
 body:not(.on-start) .q-swipe { display: none; margin: 0 0 6px; font-size: 12px; }
 @media (max-width: 900px) { body:not(.on-start) .q-swipe { display: block; } }
+
+/* ---------- Runde 2: nøgletalskort med forklaring, bundlinje, valgliste, kvartal videre ---------- */
+body:not(.on-start) .kc-top { position: relative; display: flex; align-items: center; min-width: 0; padding-right: 26px; min-height: 24px; }
+body:not(.on-start) .kc-top .kc-name { min-width: 0; }
+body:not(.on-start) .kc-top .kc-info { position: absolute; top: -3px; right: -6px; }
+body:not(.on-start) .kc-main { flex: 1; }
+body:not(.on-start) .kc-body { flex: 1; }
+body:not(.on-start) .kc-body .ac-spark { margin-top: auto; padding-top: 6px; box-sizing: content-box; }
+body:not(.on-start) .kc-info { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer; position: relative; }
+body:not(.on-start) .kc-info::after { content: ""; position: absolute; inset: -10px; }
+body:not(.on-start) .kc-info:hover, body:not(.on-start) .kc-info[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+body:not(.on-start) .kc-info .icon { width: 14px; height: 14px; }
+body:not(.on-start) .kc-body { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; font: inherit; color: inherit; }
+body:not(.on-start) button.kc-body { cursor: pointer; border-radius: 6px; }
+body:not(.on-start) button.kc-body:hover .kc-value { color: var(--accent-text); }
+body:not(.on-start) .kc-short { font-size: 12px; line-height: 16px; color: var(--text-secondary); font-weight: 400; }
+body:not(.on-start) .kc-status { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--warning-soft); color: var(--warning-text); }
+body:not(.on-start) .kc-status.unknown { background: var(--surface-2); color: var(--text-secondary); }
+body:not(.on-start) .kc-more-link { font-size: 12px; font-weight: 600; color: var(--accent-text); }
+body:not(.on-start) .kc-defs { display: grid; gap: 6px; margin: 6px 0; }
+body:not(.on-start) .kc-defs dt { font-size: 11.5px; font-weight: 650; text-transform: none; color: var(--text-secondary); }
+body:not(.on-start) .kc-defs dd { margin: 0 0 4px; font-size: 13px; line-height: 18px; }
+body:not(.on-start) .kc.compact .kc-short, body:not(.on-start) .kc.compact .kc-body .ac-spark { display: none; }
+body:not(.on-start) .kc.compact .kc-top { gap: 2px; }
+body:not(.on-start) .kc.compact .kc-main { flex-direction: column; }
+body:not(.on-start) .kc.open { grid-column: span 2; }
+body:not(.on-start) .kc-grid:has(.kc.open) { align-items: start; }
+@media (max-width: 640px) { body:not(.on-start) .kc.open { grid-column: 1 / -1; } }
+
+/* Bundlinjen */
+body:not(.on-start) .st-sheet { width: min(640px, calc(100vw - 24px)); text-align: left; }
+body:not(.on-start) .st-prelim { margin-left: 8px; vertical-align: middle; }
+body:not(.on-start) .st-warning { padding: 8px 10px; border-radius: var(--radius-button); background: var(--warning-soft); color: var(--warning-text); font-size: 13px; }
+body:not(.on-start) .st-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+body:not(.on-start) .st-row { border-bottom: 1px solid var(--line-soft); }
+body:not(.on-start) .st-line > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 2px; cursor: pointer; list-style: none; }
+body:not(.on-start) .st-line > summary::-webkit-details-marker { display: none; }
+body:not(.on-start) .st-line > summary::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 8px 0 4px; border-right: 2px solid var(--text-secondary); border-bottom: 2px solid var(--text-secondary); transform: rotate(-45deg); transition: transform .1s; }
+body:not(.on-start) .st-line[open] > summary::before { transform: rotate(45deg); }
+body:not(.on-start) .st-label { flex: 1; font-weight: 550; text-align: left; }
+body:not(.on-start) .st-label .tag { margin-left: 8px; }
+body:not(.on-start) .st-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+body:not(.on-start) .st-row.start .st-label { font-weight: 650; }
+body:not(.on-start) .st-row.memo .st-label { color: var(--text-secondary); font-weight: 450; }
+body:not(.on-start) .st-detail { padding: 0 2px 10px 18px; font-size: 13px; display: grid; gap: 6px; }
+body:not(.on-start) .st-detail p { margin: 0; }
+body:not(.on-start) .st-missing { margin: 0; padding-left: 18px; color: var(--warning-text); }
+body:not(.on-start) .st-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+body:not(.on-start) .st-links a { display: inline-flex; align-items: center; min-height: 32px; }
+body:not(.on-start) .st-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 10px 0 0; padding: 10px 2px; border-top: 2px solid var(--text); font-size: 16px; font-weight: 650; }
+body:not(.on-start) .st-total .amount { font-variant-numeric: tabular-nums; }
+
+/* Valgliste (hovedgrafens nøgletal) */
+body:not(.on-start) .sel { position: relative; display: inline-block; }
+body:not(.on-start) .sel-trigger { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px 0 0; border: 1px solid transparent; border-radius: var(--radius-button); background: transparent; color: var(--text); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
+body:not(.on-start) .sel-trigger:hover, body:not(.on-start) .sel-trigger[aria-expanded="true"] { border-color: var(--line-strong); padding-left: 8px; }
+body:not(.on-start) .sel-trigger .icon { width: 14px; height: 14px; color: var(--text-secondary); }
+body:not(.on-start) .sel-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 240px; max-height: min(60vh, 420px); overflow: auto; margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--popover-shadow); }
+body:not(.on-start) .sel-option { display: grid; gap: 1px; min-height: 40px; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; align-content: center; }
+body:not(.on-start) .sel-option small { font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+body:not(.on-start) .sel-option.active { background: var(--surface-2); }
+body:not(.on-start) .sel-option[aria-selected="true"] .sel-name { color: var(--accent-text); font-weight: 650; }
+body:not(.on-start) .sel-option[aria-selected="true"] .sel-name::after { content: " ✓"; }
+body:not(.on-start) .sel-option.disabled { color: var(--text-secondary); cursor: not-allowed; }
+body:not(.on-start) .sel-trigger:focus-visible, body:not(.on-start) .kc-info:focus-visible, body:not(.on-start) button.kc-body:focus-visible, body:not(.on-start) .st-line > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (pointer: coarse), (max-width: 640px) {
+  body:not(.on-start) .sel-trigger { min-height: 44px; }
+  body:not(.on-start) .sel-option { min-height: 44px; }
+  body:not(.on-start) .ov-chart .segmented button { min-height: 44px; min-width: 44px; padding: 0 12px; }
+  body:not(.on-start) .kc-info { width: 32px; height: 32px; }
+  body:not(.on-start) .kc-info::after { inset: -6px; }
+  body:not(.on-start) .st-line > summary { min-height: 48px; }
+  body:not(.on-start) .q-go-link { min-height: 44px; padding: 0 6px; }
+}
+
+/* Hovedgrafens aflæsning med begge perioder */
+body:not(.on-start) .ac-tip-row em small { display: block; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+body:not(.on-start) .ac-tip-diff { display: block; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line-soft); font-weight: 650; }
+body:not(.on-start) .ac-tip-note { display: block; margin-top: 2px; font-size: 11px; color: var(--text-secondary); max-width: 260px; white-space: normal; }
+body:not(.on-start) .ac-tip { min-width: 220px; }
+
+/* Kvartalsrække: gå videre */
+body:not(.on-start) .q-go { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 3px; }
+body:not(.on-start) .q-go-link { display: inline-flex; align-items: center; min-height: 24px; font-size: 12px; font-weight: 550; color: var(--accent-text); text-decoration: none; }
+body:not(.on-start) .q-go-link:hover { text-decoration: underline; }
+body:not(.on-start) .q-go-link[href="#/omkostninger"] { color: var(--text-secondary); }
+body:not(.on-start) .s-global { margin: 8px 0; }
+
+/* Periodelinjen under knappen på Overblik: én linje, ingen ensom "mod" */
+@media (min-width: 1141px) {
+  body:not(.on-start) .ov-head .vb .pc-dates { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; white-space: nowrap; }
+}
+
+/* Omsætning og ROAS pr. kanal */
+body:not(.on-start) .attr { padding: 14px 16px 12px; }
+body:not(.on-start) .attr-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 2px; }
+body:not(.on-start) .attr-head h2 { margin: 0; }
+body:not(.on-start) .attr-lead { margin: 0 0 8px; max-width: 78ch; font-size: 13px; }
+body:not(.on-start) .attr-scroll { border-radius: var(--radius-button); }
+body:not(.on-start) .attr-table { min-width: 760px; }
+body:not(.on-start) .attr-table td { white-space: normal; }
+body:not(.on-start) .attr-table td small { display: block; }
+body:not(.on-start) .attr-table thead th { padding: 0; }
+body:not(.on-start) .attr-table thead th:first-child { padding: 0; }
+body:not(.on-start) .attr-sort { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; width: 100%; min-height: 40px; padding: 0 12px; border: 0; background: transparent; font: inherit; font-weight: 650; color: inherit; cursor: pointer; white-space: normal; text-align: right; }
+body:not(.on-start) .attr-table thead th:first-child .attr-sort { justify-content: flex-start; text-align: left; }
+body:not(.on-start) .attr-sort:hover { color: var(--text); }
+body:not(.on-start) .attr-sort:focus-visible, body:not(.on-start) .attr-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+body:not(.on-start) .attr-arrow { font-size: 9px; min-width: 9px; }
+body:not(.on-start) .attr-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+body:not(.on-start) .attr-toggle { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: -6px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+body:not(.on-start) .attr-toggle:hover { background: var(--surface-2); }
+body:not(.on-start) .attr-chevron { width: 7px; height: 7px; border-right: 2px solid var(--text-secondary); border-bottom: 2px solid var(--text-secondary); transform: rotate(-45deg); transition: transform .1s; }
+body:not(.on-start) .attr-toggle[aria-expanded="true"] .attr-chevron { transform: rotate(45deg); }
+body:not(.on-start) .attr-note { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--text-secondary); white-space: normal; max-width: 34ch; }
+body:not(.on-start) .attr-child th { font-weight: 450; }
+body:not(.on-start) .attr-child-label .attr-name { padding-left: 22px; }
+body:not(.on-start) .attr-child td { color: var(--text-secondary); }
+body:not(.on-start) .attr-muted { color: var(--text-secondary); }
+body:not(.on-start) .attr-total th, body:not(.on-start) .attr-total td { border-top: 2px solid var(--line); font-weight: 650; background: var(--surface-2); }
+body:not(.on-start) .attr-delta { font-size: 11.5px; font-weight: 600; color: var(--text-secondary); }
+body:not(.on-start) .attr-delta.gain { color: #0a6a45; }
+body:not(.on-start) .attr-delta.loss { color: #a4301f; }
+body:not(.on-start) .attr-foot { margin: 8px 0 0; font-size: 12.5px; max-width: 90ch; }
+@media (pointer: coarse), (max-width: 640px) {
+  body:not(.on-start) .attr-sort { min-height: 44px; }
+  body:not(.on-start) .attr-toggle { width: 44px; height: 44px; margin-left: -10px; }
+}
+body:not(.on-start) .attr-table tfoot th { text-align: left; }
+body:not(.on-start) .ov-main { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 820px) {
+  body:not(.on-start) .attr-scroll { border: 0; background: transparent; overflow: visible; }
+  body:not(.on-start) .attr-table, body:not(.on-start) .attr-table tbody, body:not(.on-start) .attr-table tfoot, body:not(.on-start) .attr-table tr,
+  body:not(.on-start) .attr-table th, body:not(.on-start) .attr-table td, body:not(.on-start) .attr-table thead { display: block; min-width: 0; }
+  body:not(.on-start) .attr-table caption { display: none; }
+  body:not(.on-start) .attr-table thead tr { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin-bottom: 8px; padding-bottom: 2px; border: 0; }
+  body:not(.on-start) .attr-table thead th { flex: none; border-top: 1px solid var(--line); }
+  body:not(.on-start) .attr-table thead th { border: 1px solid var(--line); border-radius: 999px; background: #fff; width: auto; }
+  body:not(.on-start) .attr-table thead .attr-sort { padding: 0 12px; font-size: 12.5px; width: auto; }
+  body:not(.on-start) .attr-table tr.attr-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; margin: 0 0 8px; padding: 8px 12px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-button); }
+  body:not(.on-start) .attr-table tr.attr-row[hidden] { display: none; }
+  body:not(.on-start) .attr-table tr.attr-child { margin-left: 16px; background: var(--surface-2); }
+  body:not(.on-start) .attr-table tr.attr-total { background: var(--surface-2); border-width: 2px; }
+  body:not(.on-start) .q-table.attr-table tbody th, body:not(.on-start) .q-table.attr-table tfoot th { grid-column: 1 / -1; position: static; max-width: none; min-width: 0; padding: 0 0 4px; border: 0; background: transparent; text-align: left; }
+  body:not(.on-start) .q-table.attr-table td { padding: 4px 0; border: 0; text-align: left; background: transparent; }
+  body:not(.on-start) .attr-table td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 500; color: var(--text-secondary); }
+  body:not(.on-start) .attr-table .attr-child-label .attr-name { padding-left: 0; }
+  body:not(.on-start) .attr-note { max-width: none; }
+}
+
+/* Samme kvartal på tværs af år */
+body:not(.on-start) .q-same { margin: 0 0 14px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+body:not(.on-start) .q-same-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 6px; }
+body:not(.on-start) .q-same-head h3 { margin: 0; font-size: 14px; }
+body:not(.on-start) .q-same-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+body:not(.on-start) .q-same-table th, body:not(.on-start) .q-same-table td { padding: 8px 6px; text-align: right; border-top: 1px solid var(--line-soft); white-space: nowrap; }
+body:not(.on-start) .q-same-table thead th { border-top: 0; font-size: 12px; font-weight: 650; color: var(--text-secondary); }
+body:not(.on-start) .q-same-table tbody th, body:not(.on-start) .q-same-table thead th:first-child { text-align: left; font-weight: 650; }
+body:not(.on-start) .q-same-table .q-na { color: var(--text-secondary); }
+body:not(.on-start) .q-sq-chg { font-weight: 650; }
+body:not(.on-start) .q-sq-chg.gain { color: #0a6a45; }
+body:not(.on-start) .q-sq-chg.loss { color: #a4301f; }
+body:not(.on-start) .q-sq-chg small { display: block; font-size: 11px; font-weight: 400; color: var(--text-secondary); }
+body:not(.on-start) .q-all > summary { min-height: 44px; }
+@media (max-width: 640px) {
+  body:not(.on-start) .q-same-table th, body:not(.on-start) .q-same-table td { padding: 10px 4px; font-size: 13.5px; }
+}
+
+/* Periodevælger: hurtigvalg først, resten foldet ud */
+body:not(.on-start) .vb-quick { margin-bottom: 8px; }
+body:not(.on-start) .vb-folds { display: grid; gap: 0; border-top: 1px solid var(--line-soft); }
+body:not(.on-start) .vb-fold { border-bottom: 1px solid var(--line-soft); }
+body:not(.on-start) .vb-fold > summary { min-height: 40px; padding: 0 2px; font-size: 13px; font-weight: 650; }
+body:not(.on-start) .vb-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 6px; }
+body:not(.on-start) .vb-fold-body { padding: 2px 0 10px; }
+body:not(.on-start) .vb-compare > .vb-row-opt { padding: 6px 4px; }
+@media (max-width: 640px) { body:not(.on-start) .vb-fold > summary { min-height: 44px; } }

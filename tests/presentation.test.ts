@@ -24,7 +24,7 @@ const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 describe('nøgletal, 30 dage', () => {
   const k = kpis(report(DATA_RANGE));
 
-  it('salg uden moms, udgifter i alt, ikke regnet med og reel fortjeneste', () => {
+  it('salg uden moms, udgifter i alt, ikke regnet med og resultat før skat', () => {
     expect(k.sales).toBe(2_166_200);
     expect(k.expenses).toBe(1_561_559);
     expect(k.excluded).toBe(35_000);
@@ -32,13 +32,13 @@ describe('nøgletal, 30 dage', () => {
     expect(k.sales - k.expenses - k.excluded).toBe(k.profit);
   });
 
-  it('profitmargin = reel fortjeneste / salg uden moms', () => expect(k.margin).toBe(263));
+  it('fortjenstmargin = resultat før skat / salg uden moms', () => expect(k.margin).toBe(263));
 
   it('facitugen: 119 af 780 kr. = 15,3 %', () => {
     expect(kpis(report(FACIT_RANGE))).toEqual({ sales: 78000, expenses: 66100, excluded: 0, profit: 11900, margin: 153 });
   });
 
-  it('reel fortjeneste er motorens tal efter faste udgifter, i alle perioder', () => {
+  it('resultat før skat er motorens tal efter faste udgifter, i alle perioder', () => {
     for (const range of [DATA_RANGE, LAST_7_DAYS, FACIT_RANGE, FULL_RANGE]) {
       expect(kpis(report(range)).profit).toBe(report(range).afterFixed);
     }

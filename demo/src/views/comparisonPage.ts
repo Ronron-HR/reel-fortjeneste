@@ -114,7 +114,8 @@ function periodCard(a: Side, b: Side, swapped: boolean, go: (v: Record<string, s
     side('Periode A', 'a', a), h('span', { class: 'versus' }, 'mod'), side('Periode B', 'b', b),
     h('div', { class: 'period-actions' },
       h('button', { type: 'button', class: 'button', 'aria-pressed': String(swapped), onclick: () => go({ byt: swapped ? '' : '1' }) }, 'Byt om'),
-      h('button', { type: 'button', class: 'button', disabled: !a.found && !b.found, onclick: exporting }, 'Eksportér')));
+      h('button', { type: 'button', class: 'button', disabled: !a.found && !b.found, 'aria-describedby': !a.found && !b.found ? 'export-why' : undefined, onclick: exporting }, 'Eksportér'),
+      !a.found && !b.found ? h('small', { class: 'muted', id: 'export-why' }, 'Eksport kræver data for mindst én af perioderne.') : null));
 }
 
 /** Hvad man skal vide, før tallene læses: ikke begyndt, manglende data og refusioner, der stadig kan komme. */
@@ -191,14 +192,14 @@ function tiles(context: Context, a: Side, b: Side): HTMLElement {
       parts: [a, b].flatMap((s, i) => (s.found ? [countParts(`Periode ${'AB'[i]}`, parts(s.found.report))] : [])),
     }, orderHref);
   const list: Row[] = [
-    { label: 'Reel fortjeneste', name: 'profit', value: periodProfit, show: kr, goodWhenUp: true, open: open('Reel fortjeneste', 'profit', periodProfit) },
+    { label: 'Resultat før skat', name: 'profit', value: periodProfit, show: kr, goodWhenUp: true, open: open('Resultat før skat', 'profit', periodProfit) },
     { label: 'Salg uden moms', name: 'sales', value: (r) => r.totals.net, show: kr, goodWhenUp: true, open: open('Salg uden moms', 'sales', (r) => r.totals.net) },
     {
-      label: 'Profitmargin', name: 'margin', value: margin, show: formatTenths, goodWhenUp: true, points: true,
+      label: 'Fortjenstmargin', name: 'margin', value: margin, show: formatTenths, goodWhenUp: true, points: true,
       open: () => showBreakdown({
-        title: 'Profitmargin', meaning: 'Reel fortjeneste delt med salg uden moms.',
+        title: 'Fortjenstmargin', meaning: 'Resultat før skat delt med salg uden moms.',
         rows: [a, b].flatMap((s, i) => (s.found ? [
-          { label: `Periode ${'AB'[i]}: reel fortjeneste`, value: formatKr(periodProfit(s.found.report)) },
+          { label: `Periode ${'AB'[i]}: resultat før skat`, value: formatKr(periodProfit(s.found.report)) },
           { label: `Periode ${'AB'[i]}: salg uden moms`, value: formatKr(s.found.report.totals.net) },
           { label: `Periode ${'AB'[i]}: margin`, value: formatTenths(margin(s.found.report)), total: true },
         ] : [{ label: `Periode ${'AB'[i]}`, value: missingText(s) }])),
@@ -367,7 +368,7 @@ function yearChart(context: Context): HTMLElement {
     const found = context.covered(m.range!)!;
     showBreakdown({
       title: `Fortjeneste ${MONTHS[m.month - 1]!.toLowerCase()}. ${y}`, meaning: m.partial ? `Kun ${rangeText(m.range!)} har data.` : 'Hele måneden.',
-      rows: [{ label: 'Reel fortjeneste', value: formatKr(m.profit!), total: true }],
+      rows: [{ label: 'Resultat før skat', value: formatKr(m.profit!), total: true }],
       parts: [amountParts('profit', sourceOf(found.report, found.data))],
     }, currentOrder(context));
   };
@@ -391,7 +392,7 @@ function yearChart(context: Context): HTMLElement {
 function exportCsv(a: Side, b: Side): void {
   const [now, before] = reports(a, b);
   const rows: [string, (r: PeriodReport) => number | null, (v: number) => string][] = [
-    ['Reel fortjeneste', periodProfit, formatKr], ['Salg uden moms', (r) => r.totals.net, formatKr], ['Profitmargin', margin, (v) => formatTenths(v)],
+    ['Resultat før skat', periodProfit, formatKr], ['Salg uden moms', (r) => r.totals.net, formatKr], ['Fortjenstmargin', margin, (v) => formatTenths(v)],
     ['Ordrer', (r) => sold(r).length, String], ['Rabat givet (inkl. moms)', discount, formatKr], ['Annoncer', (r) => r.adsTotal, formatKr],
     ['Varekøb', (r) => r.totals.cogs, formatKr], ['Fragt', (r) => r.totals.shipping, formatKr], ['Faste udgifter', (r) => r.fixed, formatKr],
   ];

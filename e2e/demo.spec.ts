@@ -102,22 +102,22 @@ test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligni
   await page.goto('./#/noegletal?periode=30');
   await expect(page.getByText('Demobutik · fiktive data')).toBeVisible();
   await expect(page.locator('#period summary')).toHaveText('30 dage');
-  await expect(page.locator('.kpi dt')).toHaveText(['Reel fortjeneste', 'Profitmargin', 'Salg uden moms', 'Udgifter i alt']);
+  await expect(page.locator('.kpi dt')).toHaveText(['Resultat før skat', 'Fortjenstmargin', 'Omsætning', 'Udgifter i alt']);
   await expect(afterFixed(page)).toHaveText('5.696,41 kr.');
   await expect(figure(page, 'margin')).toHaveText('26,3 %');
   await expect(figure(page, 'sales')).toHaveText('21.662,00 kr.');
   await expect(figure(page, 'expenses')).toHaveText('15.615,59 kr.');
   await expect(page.getByText('24. okt. til 22. nov. 2026 · ændring mod 24. sep. til 23. okt. 2026')).toBeVisible();
   // Farven viser, om ændringen er god: faldende udgifter er grønne.
-  await expect(card(page, 'Reel fortjeneste').locator('.badge.bad')).toHaveText('ned 10,6 %');
-  await expect(card(page, 'Profitmargin').locator('.badge.good')).toHaveText('op 1,0 pp');
-  await expect(card(page, 'Salg uden moms').locator('.badge.bad')).toHaveText('ned 13,9 %');
+  await expect(card(page, 'Resultat før skat').locator('.badge.bad')).toHaveText('ned 10,6 %');
+  await expect(card(page, 'Fortjenstmargin').locator('.badge.good')).toHaveText('op 1,0 pp');
+  await expect(card(page, 'Omsætning').locator('.badge.bad')).toHaveText('ned 13,9 %');
   await expect(card(page, 'Udgifter i alt').locator('.badge.good')).toHaveText('ned 16,9 %');
   await expect(page.locator('.kpi .spark')).toHaveCount(4);
   await expect(page.getByText('Ufuldstændigt: 1 linje uden kostpris')).toBeVisible();
   await expect(page.locator('.footnote')).toHaveText(
     'Kunderne betalte 27.527,50 kr. Heraf er 450,00 kr. senere refunderet. Momsen af resten er 5.415,50 kr.');
-  await expect(card(page, 'Profitmargin')).toContainText('27,8 % før faste udgifter');
+  await expect(card(page, 'Fortjenstmargin')).toContainText('27,8 % før faste udgifter');
   await expect(page.getByText('Det tal Shopify viser som salg')).toHaveCount(0);
   await expect(page.getByText('Du beholder')).toHaveCount(0);
   // Regnestykket og fagudtrykkene er lukket, indtil man beder om dem.
@@ -126,17 +126,17 @@ test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligni
   await expect(page.getByText('Salg med manglende omkostning')).toBeHidden();
   await details(page, 'Se hele regnestykket').click();
   await expect(page.getByText('Salg med manglende omkostning, ikke regnet med')).toBeVisible();
-  await expect(row(page, /^Profitmargin \(reel fortjeneste/)).toContainText('26,3 %');
+  await expect(row(page, /^Fortjenstmargin \(resultat før skat/)).toContainText('26,3 %');
   const quality = page.locator('[data-test="data-quality"]');
   await expect(quality.locator('.legend li')).toHaveText(['Faktisk 295', 'Skøn 66', 'Mangler 1']);
   await expect(quality).toContainText('85 af 86 ordrelinjer har kostpris.');
 });
 
-test('vandfaldet går fra salg uden moms til reel fortjeneste', async ({ page, isMobile }) => {
+test('vandfaldet går fra salg uden moms til resultat før skat', async ({ page, isMobile }) => {
   await page.goto('./#/noegletal?periode=30');
-  const chart = page.getByRole('list', { name: 'Fra salg uden moms til reel fortjeneste' });
+  const chart = page.getByRole('list', { name: 'Fra salg uden moms til resultat før skat' });
   await expect(chart.locator('.name')).toHaveText(['Salg uden moms', 'Varekøb', 'Fragt', 'Gebyrer, emballage, pluk/pak',
-    'Annoncer', 'Faste udgifter', 'Ikke regnet med', 'Reel fortjeneste']);
+    'Annoncer', 'Faste udgifter', 'Ikke regnet med', 'Resultat før skat']);
   await expect(chart.locator('.value')).toHaveText(['21.662,00 kr.', '−7.213,00 kr.', '−2.958,00 kr.', '−1.710,59 kr.',
     '−3.414,00 kr.', '−320,00 kr.', '−350,00 kr.', '5.696,41 kr.']);
   // Vandret trappe på desktop, liste med vandrette søjler på mobil.
@@ -201,11 +201,11 @@ test('"Vis regneeksempel" viser facit', async ({ page }) => {
   await expect(periodResult(page)).toHaveText('199,00 kr.');
   await expect(afterFixed(page)).toHaveText('119,00 kr.');
   await expect(figure(page, 'margin')).toHaveText('15,3 %');
-  await expect(card(page, 'Profitmargin')).toContainText('25,5 % før faste udgifter');
+  await expect(card(page, 'Fortjenstmargin')).toContainText('25,5 % før faste udgifter');
   await expect(figure(page, 'sales')).toHaveText('780,00 kr.');
   await expect(figure(page, 'paid')).toHaveText('975,00 kr.');
   await details(page, 'Se hele regnestykket').click();
-  await expect(row(page, /^Profitmargin \(reel fortjeneste/)).toContainText('15,3 %');
+  await expect(row(page, /^Fortjenstmargin \(resultat før skat/)).toContainText('15,3 %');
   await expect(row(page, /^Nettoomsætning/)).toContainText('780,00 kr.');
   await expect(row(page, /^Bidrag før annoncer/)).toContainText('349,00 kr.');
   await expect(row(page, /^Annoncer fordelt på ordrer/)).toContainText('−120,00 kr.');
@@ -547,7 +547,7 @@ test('alle visninger kan læses uden vandret scroll, og menuen passer til skærm
     await page.goto(`./${hash}`);
     await expect(page.locator('main h1, main .state').first()).toBeVisible();
     await noHorizontalScroll(page);
-    for (const summary of await page.locator('main summary').all()) await summary.click();
+    for (const summary of await page.locator('main summary:visible').all()) await summary.click();
     await noHorizontalScroll(page);
   }
   await expect(page.locator('.menu-bottom')).toBeVisible({ visible: !!isMobile });
@@ -912,9 +912,9 @@ test('tab-analysen grupperer tabene, og grupperne summerer til totalen', async (
 
 test('forklar tallet: nøgletal åbner et panel med mening, regnestykke og link', async ({ page }) => {
   await page.goto('./#/noegletal?periode=30');
-  await page.getByRole('button', { name: 'Forklar Reel fortjeneste' }).click();
-  const panel = page.getByRole('dialog', { name: 'Reel fortjeneste' });
-  await expect(panel).toContainText('Det, du har tilbage af salget');
+  await page.getByRole('button', { name: 'Forklar Resultat før skat' }).click();
+  const panel = page.getByRole('dialog', { name: 'Resultat før skat' });
+  await expect(panel).toContainText('Det, du har tilbage af omsætningen');
   await expect(panel.locator('.sum-list .total')).toContainText('5.696,41 kr.');
   await noHorizontalScroll(page);
   await page.keyboard.press('Escape');
@@ -954,8 +954,8 @@ test('månedsmål: fremdrift og prognose mærket som skøn, gemt i browseren', a
 
 test('advarsler: slås til i Indstillinger og vises med dato under "Kræver din opmærksomhed"', async ({ page }) => {
   await page.goto('./#/indstillinger?sektion=advarsler');
-  await page.getByLabel('Profitmarginen er under').check();
-  await page.getByLabel('Grænse for profitmargin i procent').fill('30');
+  await page.getByLabel('Fortjenstmarginen er under').check();
+  await page.getByLabel('Grænse for fortjenstmargin i procent').fill('30');
   await page.getByLabel('Kostpris mangler på mindst').check();
   await page.getByLabel('Grænse for tab pr. ordre i kroner').fill('x');
   await page.getByRole('button', { name: 'Gem advarsler' }).click();
@@ -966,7 +966,7 @@ test('advarsler: slås til i Indstillinger og vises med dato under "Kræver din 
   await menu(page, 'Alle nøgletal').click();
   const list = page.locator('.attention li');
   await expect(list).toHaveCount(5);
-  await expect(list.nth(0)).toContainText('Advarsel: Profitmarginen er 26,3 %, under din grænse på 30,0 %');
+  await expect(list.nth(0)).toContainText('Advarsel: Fortjenstmarginen er 26,3 %, under din grænse på 30,0 %');
   await expect(list.nth(0)).toContainText('Dato: 22. nov.');
   await expect(list.nth(1)).toContainText('Dato: 18. nov.');
   await noHorizontalScroll(page);
@@ -980,8 +980,8 @@ test('rapporter: forhåndsvisning af ugens mail, og intet kan sendes', async ({ 
   await expect(mail).toContainText('Fortjeneste op 3,5 %, margin ned 3,2 procentpoint');
   await expect(mail).toContainText('Ordre #1056');
   await expect(page.locator('[data-test="advice"]')).toContainText('Se hvilke produkter der returneres mest.');
-  await expect(page.getByRole('button', { name: 'Send til mig' })).toBeDisabled();
-  await expect(page.getByText('Kommer, når appen er i drift')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send til mig' })).toHaveCount(0);
+  await expect(page.locator('[data-test="send-planned"]')).toContainText('Kommer, når appen er i drift');
   await expect(page.locator('#period summary')).toHaveCount(0);
   await noHorizontalScroll(page);
 });
@@ -1067,8 +1067,8 @@ test('søg overalt: Ctrl+K og søgeikonet finder ordrer, produkter, sider og nø
   await page.getByRole('button', { name: 'Søg', exact: true }).click();
   await dialog.getByRole('searchbox').fill('margin');
   await noHorizontalScroll(page);
-  await dialog.locator('.hit', { hasText: 'Profitmargin' }).click();
-  await expect(page.getByRole('dialog', { name: 'Profitmargin' })).toBeVisible();
+  await dialog.locator('.hit', { hasText: 'Fortjenstmargin' }).click();
+  await expect(page.getByRole('dialog', { name: 'Fortjenstmargin' })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+k');
   await dialog.getByRole('searchbox').fill('qqqq');
@@ -1210,7 +1210,17 @@ test('startsiden har designets afsnit i rækkefølge og siger ærligt, hvad der 
 
 test('uden tilvalg vises ingen fagudtryk uden forklaring', async ({ page }) => {
   const jargon = /\b(MER|ROAS|CM[123]|AOV|COGS|break-even)\b/i;
-  for (const hash of ['', '#/', '#/?periode=facit', '#/ordrer', '#/ordre/1056', '#/produkter', '#/produkt/hoodie', '#/tab', '#/rapporter', '#/indstillinger', '#/forbindelser']) {
+  // Overblikket har siden 4/12 attributionstabellen med ROAS og MER; kolonnenavnene har en forklaring som hjælpetekst (se pilot.spec).
+  const stillJargon = /\b(CM[123]|AOV|COGS|break-even)\b/i;
+  for (const hash of ['#/', '#/?periode=facit']) {
+    await page.goto(`./${hash}`);
+    await expect(page.locator('main h1').first()).toBeVisible();
+    await page.locator('[data-test="attribution"]').evaluate((n) => { n.style.display = 'none'; });
+    const text = await page.locator('main').innerText();
+    expect(text.match(stillJargon)?.[0], hash).toBeUndefined();
+    expect(text.match(jargon)?.[0], hash).toBeUndefined();
+  }
+  for (const hash of ['', '#/ordrer', '#/ordre/1056', '#/produkter', '#/produkt/hoodie', '#/tab', '#/rapporter', '#/indstillinger', '#/forbindelser']) {
     await page.goto(`./${hash}`);
     await expect(page.locator('main h1, .start h1').first()).toBeVisible();
     const text = await page.locator('main').innerText();

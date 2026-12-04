@@ -63,7 +63,7 @@ export const bigMoney = (ore: Ore, neutral = true) => {
     ore < 0 ? h('span', { class: 'unit' }, ' · tab') : '');
 };
 
-/** Profitmargin i tiendedele procent, vist med én decimal. */
+/** Fortjenstmargin i tiendedele procent, vist med én decimal. */
 export const marginValue = (tenths: number | null, neutral = false) =>
   h('span', { class: `amount${tone(tenths, neutral)}` }, formatTenths(tenths));
 

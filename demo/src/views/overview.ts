@@ -1,4 +1,4 @@
-/** Overblik: hvor meget tjente jeg, hvor stor er profitmarginen, og går det op eller ned. */
+/** Overblik: hvor meget tjente jeg, hvor stor er fortjenstmarginen, og går det op eller ned. */
 import { adEfficiency, feeComparison, formatKr, isEstimate, type PeriodReport, type Range } from '@reel/engine';
 import {
   amountParts, channelBreakdown, channelRows, dataHealth, perKroneText, profitBridge,
@@ -81,7 +81,7 @@ function figures(context: Context, range: Range): { content: Child } {
         minimumCard(report), adsCard(report, query), feeCard(report), dataCard(report))),
     h('section', { class: 'card fall-card', 'data-tour': 'fald' },
       h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
-      waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til reel fortjeneste' }),
+      waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til resultat før skat' }),
       stepFigures(context, report),
       vatNote(report)),
     h('section', { class: 'statements', 'aria-label': 'Regnestykke, kilder, sammenligning og eksport' },
@@ -334,8 +334,8 @@ function fullStatement(report: PeriodReport, open: boolean): Child {
       cost('Annoncer på dage uden salg', report.adsUnallocated),
       row('Tilbage efter annoncer', marked(result(report.result), sim), 'sum', 'result'),
       cost('Faste udgifter', report.fixed),
-      row('Efter faste udgifter (reel fortjeneste)', marked(result(report.afterFixed), sim), 'sum total'),
-      row('Profitmargin (reel fortjeneste / salg uden moms)', marked(marginValue(kpis(report).margin), sim)))),
+      row('Efter faste udgifter (resultat før skat)', marked(result(report.afterFixed), sim), 'sum total'),
+      row('Fortjenstmargin (resultat før skat / salg uden moms)', marked(marginValue(kpis(report).margin), sim)))),
     report.unallocatedDays.length > 0 && h('p', { class: 'muted' }, 'Dage med annoncer og uden salg: ',
       report.unallocatedDays.map((d) => `${day(d.date)} ${formatKr(d.ore)}`).join(', ')));
 }

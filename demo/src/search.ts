@@ -36,8 +36,8 @@ export function searchIndex(context: Context): Hit[] {
     ...CONCEPT.map((p): Hit => ({
       group: 'Koncept', label: p.label, detail: p.path === '/vision' ? 'Hvad der virker, og hvad der er planlagt' : 'Koncept', icon: p.icon, run: go(p.path),
     })),
-    figure('Reel fortjeneste', 'overskud tilbage', () => explainKpi('profit', report)),
-    figure('Profitmargin', 'dækning procent', () => explainKpi('margin', report)),
+    figure('Resultat før skat', 'overskud tilbage', () => explainKpi('profit', report)),
+    figure('Fortjenstmargin', 'dækning procent', () => explainKpi('margin', report)),
     figure('Salg uden moms', 'omsætning', () => explainKpi('sales', report)),
     figure('Udgifter i alt', 'omkostninger', () => explainKpi('expenses', report)),
     ...(minimum ? [figure('Mindste ordre med overskud', 'break-even nulpunkt', () => explainMinimum(minimum))] : []),

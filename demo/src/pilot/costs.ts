@@ -170,7 +170,7 @@ export function expensesForm(redraw: () => void, context?: Context): HTMLElement
   const fees = ['Kort', 'MobilePay', 'Klarna'].map((m) => `${m} ${values[`fee.${m}.percent`] ?? ''} % + ${values[`fee.${m}.fixed`] ?? ''} kr.`).join(' · ');
   return h('div', { class: 'pc-expenses', 'data-test': 'expenses' },
     h('p', { class: 'pc-legend-states' },
-      tag('Bekræftet', 'tag-active'), ' kommer fra butikkens egne data eller fakturaer. ', tag('Skøn', 'tag-demo'), ' er en sats eller et beløb, du har sat. ', tag('Mangler', 'tag-missing'), ' er ukendt og tæller aldrig som 0 kr.'),
+      tag('Bekræftet', 'tag-active'), ' kommer fra butikkens egne data eller er indtastet af dig. ', tag('Skøn', 'tag-demo'), ' er en sats eller et beløb, du har sat. ', tag('Mangler', 'tag-missing'), ' er ukendt og tæller aldrig som 0 kr.'),
     h('ul', { class: 'pc-exp-list' },
       section('Hvad koster det dig normalt at sende en pakke?', tag('Bekræftet', 'tag-active'),
         h('p', { class: 'muted' }, avg ? `Butikkens fragtfil siger ${formatKr(avg.shipping)} i snit pr. ordre de seneste 30 dage (${avg.orders} ordrer). Passer det ikke, så ret satserne under Indstillinger.` : 'Fragtomkostningerne kommer fra butikkens fragtfil pr. ordre. Ret satser under Indstillinger, hvis en ordre mangler.'), 'shipping'),

@@ -1,7 +1,7 @@
 /** Periodevælgeren (én boks), kvartalsoverblikket og sider uden periode: valg, tastatur, mobil og ukendt-er-aldrig-0. */
 import { expect, test as base } from '@playwright/test';
 import { waitForDrawn } from './drawn.ts';
-import { setView } from './period.ts';
+import { openFolds, setView } from './period.ts';
 
 const test = base.extend<{ problems: string[] }>({
   page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
@@ -23,8 +23,15 @@ test.describe('periodevælgeren', () => {
     await bar.locator('.vb-trigger').click();
     const pop = bar.getByRole('dialog', { name: 'Periode' });
     await expect(pop).toBeVisible();
-    for (const group of ['Dage og måneder', 'Kvartaler', 'År', 'Begivenheder', 'Brugerdefineret']) await expect(pop.getByRole('group', { name: group })).toBeVisible();
+    // Standardvisningen: hurtigvalg og få sammenligninger; resten er foldet sammen og åbnes af brugeren.
+    await expect(pop.getByRole('group', { name: 'Hurtigvalg' })).toBeVisible();
+    for (const value of ['i-dag', 'i-gaar', '7', '30', 'denne-maaned', 'sidste-maaned', 'dette-kvartal', 'i-aar']) await expect(pop.locator(`input[name="vb-periode"][value="${value}"]`)).toBeVisible();
+    for (const fold of ['Kvartaler', 'År', 'Begivenheder', 'Egen periode', 'Flere sammenligninger']) await expect(pop.locator('summary', { hasText: fold })).toBeVisible();
+    await expect(pop.locator('input[name="vb-periode"][value="kvartal-3"]')).toBeHidden();
+    await pop.locator('summary', { hasText: 'Kvartaler' }).click();
+    await expect(pop.locator('input[name="vb-periode"][value="kvartal-3"]')).toBeVisible();
     await pop.locator('input[name="vb-periode"][value="kvartal-3"]').check({ force: true });
+    await pop.locator('summary', { hasText: 'Flere sammenligninger' }).click();
     await pop.locator('input[name="vb-sammenlign"][value="samme-kvartal"]').check({ force: true });
     await expect(pop.locator('[data-test="period-sentence"]')).toHaveText('Q3 2026 (1. jul. til 30. sep. 2026) sammenlignes med Q3 2025 (1. jul. til 30. sep. 2025).');
     // Et udkast: intet er ændret, før "Anvend".
@@ -79,6 +86,7 @@ test.describe('periodevælgeren', () => {
     const pop = page.getByRole('dialog');
     await expect(pop).toHaveAttribute('aria-modal', 'true');
     const lastMonth = pop.locator('input[name="vb-sammenlign"][value="forrige-maaned"]');
+    await openFolds(pop);
     await expect(lastMonth).toBeDisabled();
     await expect(pop.getByText('Vælg en måned som periode.').first()).toBeVisible();
     await pop.locator('input[name="vb-periode"][value="denne-maaned"]').check({ force: true });
@@ -126,8 +134,9 @@ test.describe('kvartalsoverblik', () => {
   test('Q1-Q4 for to år: igangværende og afsluttede kvartaler, tal fra motoren, og et klik sætter den globale periode', async ({ page }) => {
     await page.goto('./#/okonomi');
     const section = page.locator('[data-test="quarters"]');
-    await expect(section.locator('thead th')).toHaveText(['Kvartal', 'Omsætning', 'Resultat før skat', 'Dækningsbidrag', 'Margin', 'Annoncer', 'Ordrer', 'ROAS']);
-    await expect(section.locator('tbody tr')).toHaveCount(8);
+    await section.locator('details.q-all').evaluate((d: HTMLDetailsElement) => { d.open = true; });
+    await expect(section.locator('.q-table thead th')).toHaveText(['Kvartal', 'Omsætning', 'Resultat før skat', 'Dækningsbidrag', 'Fortjenstmargin', 'Annoncekøb', 'Ordrer', 'ROAS (Meta)']);
+    await expect(section.locator('.q-table tbody tr')).toHaveCount(8);
     await expect(section.locator('tr[data-quarter="2026-Q4"]')).toContainText('Igangværende · 53 af 92 dage');
     await expect(section.locator('tr[data-quarter="2026-Q3"]')).toContainText('Afsluttet');
     // Hvert kvartal har tal i alle kolonner (aldrig tomme eller 0 kr. for noget, der findes).

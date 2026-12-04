@@ -208,7 +208,7 @@ test('tab-analyse, rapport, startside og forklaringer', async ({ page }) => {
     }
     // Forklaringernes linjer summerer til deres total.
     await open(page, '/noegletal', query);
-    for (const label of ['Reel fortjeneste', 'Salg uden moms', 'Udgifter i alt']) {
+    for (const label of ['Resultat før skat', 'Omsætning', 'Udgifter i alt']) {
       await page.locator('.kpi', { has: page.locator('dt', { hasText: label }) }).locator('.explain').click();
       const rows = (await page.getByRole('dialog').locator('.sum-list dd').allTextContents()).map(ore);
       expect(sum(rows.slice(0, -1)), `${label} ${query}`).toBe(rows.at(-1));

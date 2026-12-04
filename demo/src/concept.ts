@@ -234,7 +234,7 @@ function whyChanged({ report, previous }: Facts): Reply {
   if (!previous) {
     return {
       text: 'Demoen har ingen data for hele perioden før, så det kan ikke afgøres, om fortjenesten er faldet. Vælg en kortere periode.',
-      rows: [['Reel fortjeneste i perioden', formatKr(now)]], links,
+      rows: [['Resultat før skat i perioden', formatKr(now)]], links,
     };
   }
   const before = kpis(previous).profit;
@@ -350,7 +350,7 @@ function whereMoney({ report }: Facts): Reply {
       ['Salg uden moms', formatKr(sales)],
       ...posts.filter(([, ore]) => ore !== 0).map(([name, ore]): [string, string] => [name, formatKr(0 - ore)]),
       ...(excluded ? [['Salg uden kendte omkostninger, ikke regnet med', formatKr(0 - excluded)] as [string, string]] : []),
-      ['Reel fortjeneste', formatKr(profit)],
+      ['Resultat før skat', formatKr(profit)],
     ],
     links: [['Se hele regnestykket', '/noegletal?regnestykke=1']],
   };
@@ -406,7 +406,7 @@ function monthGoal({ month, goal }: Facts): Reply {
   return {
     text: end(text),
     rows: [
-      [`Reel fortjeneste, ${found.days} af ${found.monthDays} dage`, formatKr(found.profit)],
+      [`Resultat før skat, ${found.days} af ${found.monthDays} dage`, formatKr(found.profit)],
       ['Mål', goal > 0 ? formatKr(goal) : 'Ikke sat'],
       ['Prognose (skøn)', `ca. ${formatKr(found.forecast)}`],
     ],
@@ -430,8 +430,8 @@ export function daySummary(report: PeriodReport, day: Day) {
   const losses = [...lossOrders(report)].sort((a, b) => a.totals.after - b.totals.after);
   const unknown = incompleteOrders(report).length;
   const worst = losses[0] ?? null;
-  const headline = orders === 0 ? end(`Ingen salg. Reel fortjeneste ${formatKr(day.profit)}`)
-    : `${formatKr(day.profit)} reel fortjeneste af ${formatKr(day.sales)} salg uden moms`;
+  const headline = orders === 0 ? end(`Ingen salg. Resultat før skat ${formatKr(day.profit)}`)
+    : `${formatKr(day.profit)} resultat før skat af ${formatKr(day.sales)} salg uden moms`;
   const status = [
     orders > 0 && (losses.length ? `${count(losses.length, 'ordre', 'ordrer')} gav tab.` : 'Ingen af de vurderede ordrer gav tab.'),
     unknown > 0 && `${count(unknown, 'ordre mangler', 'ordrer mangler')} omkostninger.`,

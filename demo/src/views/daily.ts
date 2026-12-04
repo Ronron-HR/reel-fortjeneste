@@ -65,8 +65,8 @@ export function daily(context: Context, redraw: () => void): Child {
           line('Salg uden moms', amount('sales', found.sales)),
           line('Udgifter i alt', amount('expenses', found.expenses)),
           found.excluded !== 0 && line('Ikke regnet med', amount('excluded', found.excluded)),
-          line('Reel fortjeneste', h('span', { 'data-test': 'day-profit' }, result(found.profit))),
-          line('Profitmargin', marginValue(found.margin)),
+          line('Resultat før skat', h('span', { 'data-test': 'day-profit' }, result(found.profit))),
+          line('Fortjenstmargin', marginValue(found.margin)),
           line('Ordrer', String(found.orders)),
           line('Ordrer med tab', String(found.losses)),
           found.worst && line('Største tab', [h('a', { href: to(`/ordre/${found.worst.result.order.number}`) }, `Ordre #${found.worst.result.order.number}`), ' ', result(found.worst.totals.after)]),
@@ -78,7 +78,6 @@ export function daily(context: Context, redraw: () => void): Child {
         h('p', { class: 'muted' }, `Periodens faste udgifter er fordelt jævnt på dagene, som i grafen på overblikket (${rangeText(range)}). `,
           h('a', { href: to('/') }, 'Se perioden i overblikket')))),
     h('div', { class: 'send' },
-      h('button', { type: 'button', class: 'button', disabled: true, 'aria-describedby': 'push-note' }, icon('phone'), 'Send til min telefon'),
-      h('p', { class: 'muted', id: 'push-note' }, 'Planlagt. Kommer tidligst, når appen er i drift.')),
+      h('p', { class: 'muted', id: 'push-note', 'data-test': 'push-planned' }, icon('phone'), ' Send til min telefon: planlagt. Kommer tidligst, når appen er i drift.')),
   ];
 }

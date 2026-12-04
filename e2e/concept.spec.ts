@@ -1,6 +1,7 @@
 /** Konceptsiderne, visionen og de rettede svagheder på det byggede eller udgivede produkt. */
 import { expect, test as base, type Page } from '@playwright/test';
 import { waitForDrawn } from './drawn.ts';
+import { chooseMetric } from './period.ts';
 
 // Enhver konsolfejl, sidefejl eller fejlet forespørgsel fælder testen.
 const test = base.extend<{ problems: string[] }>({
@@ -39,7 +40,7 @@ test('hver konceptside er mærket øverst, nås fra "Koncepter" under tandhjulet
     for (const query of ['', '?periode=facit', '?periode=egen&fra=2025-01-01&til=2025-01-02', '?periode=egen&fra=2026-11-15&til=2026-11-15']) {
       await page.goto(`./#/${path}${query}`);
       await expect(page.locator('.concept-banner')).toContainText('Koncept · demodata');
-      for (const summary of await page.locator('main summary').all()) await summary.click();
+      for (const summary of await page.locator('main summary:visible').all()) await summary.click();
       await noHorizontalScroll(page);
       await expect(page.locator('main')).not.toContainText(/NaN|undefined|Siden kunne ikke vises/);
     }
@@ -62,7 +63,9 @@ test('spørg dine tal: alle otte spørgsmål giver et svar med links, og intet k
   await page.goto('./#/spoerg');
   await expect(page.locator('.concept-banner')).toContainText('Eksempel: AI-assistent planlagt');
   await expect(page.locator('.reply')).toContainText('Fortjenesten faldt 677,51 kr. (10,6 %)');
-  await expect(page.locator('.ask-box input')).toBeDisabled();
+  // Ingen indtastningsfelt, der foregiver funktion: kun en forklaring.
+  await expect(page.locator('.ask-box input')).toHaveCount(0);
+  await expect(page.locator('[data-test="ask-planned"]')).toContainText('Planlagt');
   const chips = page.locator('.chip');
   await expect(chips).toHaveCount(8);
   for (let i = 0; i < 8; i++) {
@@ -82,7 +85,8 @@ test('spørg dine tal: alle otte spørgsmål giver et svar med links, og intet k
 test('daglig opsummering: dagens tal er de samme som i overblikkets graf, og intet kan sendes', async ({ page }) => {
   for (const [query, from] of [['', '2026-10-24'], ['?periode=7', '2026-11-16'], ['?periode=facit', '2026-11-02']] as const) {
     await page.goto(`./#/dagsrapport${query}`);
-    await expect(page.getByRole('button', { name: 'Send til min telefon' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Send til min telefon' })).toHaveCount(0);
+    await expect(page.locator('[data-test="push-planned"]')).toContainText('planlagt');
     // Sidste dag, en dag med fast udgift og den første dag i perioden.
     for (const date of [await page.getByLabel('Vis dagen').inputValue(), from]) {
       await page.goto(`./#/dagsrapport${query}${query ? '&' : '?'}dag=${date}`);
@@ -94,7 +98,7 @@ test('daglig opsummering: dagens tal er de samme som i overblikkets graf, og int
       await page.reload();
       const whole = (text: string) => { const m = /(−?)([\d.]+),(\d\d)/.exec(text)!; return Math.round(Number(m[2]!.replace(/\./g, '') + '.' + m[3]) * (m[1] ? -1 : 1)); };
       const readout = async (id: string, key: 'Home' | 'End') => {
-        await page.locator('select[name="graf"]').selectOption(id);
+        await chooseMetric(page, id);
         await page.locator('.ac-svg').focus();
         await page.keyboard.press(key);
         return Number((await page.locator('.ac-read strong').first().innerText()).replace(/[^\d−-]/g, '').replace('−', '-'));

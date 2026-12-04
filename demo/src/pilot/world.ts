@@ -8,11 +8,11 @@ import {
   buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Computed, type CostRules, type Dataset, type PeriodReport, type Range,
 } from '@reel/engine';
 import { applyCostBook, applyExtras, type Attribution, type CostBook, type ExtraExpenses } from '@reel/screens';
-import { buildAttribution } from '../../data/attribution.ts';
 import type { DemoFile } from '../../data/file.ts';
 import { withRules } from '../../data/rules.ts';
 import { buildEarlierHistory, TIMELINE } from '../../data/timeline.ts';
 import { markSimulated, withCostScenario } from '../scenario.ts';
+import { source } from '../source.ts';
 import type { Covered } from '../ui.ts';
 
 export interface World {
@@ -51,7 +51,7 @@ export function worldFor(input: WorldInput): World {
   const report = (range: Range) => markSimulated(buildReport(computed, range, data));
   const within = (range: Range) => range.from >= TIMELINE.from && range.to <= input.file.today;
   const world: World = {
-    data, computed, range: TIMELINE, today: input.file.today, attribution: buildAttribution(data.orders), report,
+    data, computed, range: TIMELINE, today: input.file.today, attribution: source().attribution(data.orders), report,
     covered: (range) => (within(range) ? { report: report(range), data, computed } : null),
   };
   memo = { key, world };

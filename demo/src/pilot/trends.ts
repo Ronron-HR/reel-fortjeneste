@@ -8,6 +8,7 @@ import { segmented } from '@reel/screens/dom';
 import { h, type Child } from '../dom.ts';
 import { keepInAddress, tag, type Context } from '../ui.ts';
 import { lineChart, miniColumns } from '../app/charts.ts';
+import { definition } from '../app/dictionary.ts';
 import { delta } from './delta.ts';
 import { short } from './shared.ts';
 
@@ -15,11 +16,11 @@ const SHORT = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'o
 const LONG = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'];
 
 const METRICS = [
-  ['dækningsbidrag', 'Dækningsbidrag', (f: Figures) => f.contribution],
-  ['resultat', 'Resultat før skat', (f: Figures) => f.profit],
-  ['salg', 'Salg uden moms', (f: Figures) => f.sales],
-  ['annoncer', 'Annoncer', (f: Figures) => f.ads],
-  ['ordrer', 'Ordrer', (f: Figures) => f.orders],
+  ['dækningsbidrag', definition('contribution').name, (f: Figures) => f.contribution],
+  ['resultat', definition('profit').name, (f: Figures) => f.profit],
+  ['salg', definition('sales').name, (f: Figures) => f.sales],
+  ['annoncer', definition('ads').name, (f: Figures) => f.ads],
+  ['ordrer', definition('orders').name, (f: Figures) => f.orders],
 ] as const;
 type Key = (typeof METRICS)[number][0];
 
@@ -79,7 +80,7 @@ export function trendsPage(context: Context, redraw: () => void): Child {
         h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Periode'), METRICS.map(([, label]) => h('th', { scope: 'col' }, label)))),
         h('tbody', {}, summary('År til dato 2026', y.now, y.same), summary('Samme datoer 2025', y.same), summary('Hele 2025', y.last))),
       h('p', { class: 'muted' }, 'Hele 2024 findes ikke i data, så 2025 kan ikke sammenlignes med et helt år før. Se ', h('a', { href: '#/sammenlign' }, 'Sammenlign'), ' for måned mod måned.'),
-      h('p', { class: 'muted' }, `Dækningsbidrag er efter varekøb, fragt, gebyrer, pakning og annoncer. Resultat før skat er efter faste udgifter. MER ${y.now.figures.mer === null ? '–' : (y.now.figures.mer / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 })} i år, ${y.same.figures.mer === null ? '–' : (y.same.figures.mer / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 })} samme datoer i 2025 (salg uden moms pr. annoncekrone).`)),
+      h('p', { class: 'muted' }, `${definition('contribution').name}: ${definition('contribution').short} ${definition('profit').name}: ${definition('profit').short} MER ${y.now.figures.mer === null ? '–' : (y.now.figures.mer / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 })} i år, ${y.same.figures.mer === null ? '–' : (y.same.figures.mer / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 })} samme datoer i 2025 (salg uden moms pr. annoncekrone).`)),
     h('details', { class: 'pd-more' },
       h('summary', {}, 'Alle måneder i tal'),
       h('table', { class: 'pc-table cardable' },

@@ -6,7 +6,7 @@ import { QUESTIONS, replyTo, type Facts, type QuestionId } from '../concept.ts';
 import { h, type Child } from '../dom.ts';
 import { previousRange } from '../model.ts';
 import { goal, link } from '../state.ts';
-import { conceptBanner, icon, invalidPeriod, keepInAddress, rangeText, type Context } from '../ui.ts';
+import { conceptBanner, icon, invalidPeriod, keepInAddress, rangeText, tag, type Context } from '../ui.ts';
 
 /** Tal og enhed holdes sammen, så "73,84 kr." ikke brydes på smalle skærme. */
 const together = (value: string) => value.replace(/(\d) (?=kr\.|ordre|pr\.|%)/g, '$1\u00a0');
@@ -62,6 +62,6 @@ export function ask(context: Context): Child {
       h('div', { class: 'ask-box' },
         h('div', { class: 'questions', role: 'group', 'aria-label': 'Vælg et spørgsmål' },
           QUESTIONS.map((q) => h('button', { type: 'button', class: 'chip', onclick: () => choose(q.id) }, q.text))),
-        h('input', { type: 'text', disabled: true, 'aria-label': 'Skriv selv (kommer senere)', placeholder: 'Skriv selv: planlagt' }))),
+        h('p', { class: 'muted', 'data-test': 'ask-planned' }, tag('Planlagt', 'tag-planned'), ' Frie spørgsmål kommer, når appen er i drift. Vælg et af spørgsmålene ovenfor.'))),
   ];
 }

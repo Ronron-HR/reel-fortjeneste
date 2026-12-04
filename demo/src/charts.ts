@@ -191,7 +191,7 @@ export function dailyChart(options: {
   const legend = h('ul', { class: 'legend' });
   const floorNote = h('p', { class: 'muted', hidden: true }, `Dage under ${percent(MARGIN_FLOOR)} vises ved bunden. Tryk på dagen for tallet.`);
   const toggle = h('div', { class: 'toggle', role: 'group', 'aria-label': 'Linjen viser' },
-    ([['kr', 'Fortjeneste i kr.'], ['margin', 'Profitmargin i %']] as const).map(([value, label]) => h('button', {
+    ([['kr', 'Fortjeneste i kr.'], ['margin', 'Fortjenstmargin i %']] as const).map(([value, label]) => h('button', {
       type: 'button', 'data-mode': value,
       onclick: () => { mode = value; options.onMode(value); draw(); },
     }, label)));
@@ -212,7 +212,7 @@ export function dailyChart(options: {
     }
     const item = (kind: string, label: string) => h('li', {}, h('span', { class: `key ${kind}`, 'aria-hidden': 'true' }), label);
     legend.replaceChildren(...[item('sales', 'Salg uden moms'),
-      item('gain', mode === 'kr' ? 'Fortjeneste' : 'Profitmargin'), item('loss', 'Tab'),
+      item('gain', mode === 'kr' ? 'Fortjeneste' : 'Fortjenstmargin'), item('loss', 'Tab'),
       options.compare && mode === 'kr' ? item('before', `${options.compare.label} (eksempel)`) : null,
     ].filter((n): n is HTMLLIElement => n !== null));
     floorNote.hidden = mode === 'kr' || !days.some((d) => d.margin !== null && d.margin < MARGIN_FLOOR * 10);

@@ -58,7 +58,8 @@ export function costTools(redraw: () => void): HTMLElement {
     accepted = ok;
     apply.disabled = ok.length === 0;
     apply.textContent = ok.length === 0 ? 'Brug priserne' : `Brug ${ok.length} ${ok.length === 1 ? 'pris' : 'priser'}`;
-    if (area.value.trim() === '') { preview.replaceChildren(); return; }
+    apply.title = ok.length === 0 ? 'Slået fra, til mindst én række er gyldig' : '';
+    if (area.value.trim() === '') { preview.replaceChildren(h('p', { class: 'muted' }, 'Indsæt rækker med varenummer og kostpris. Knappen er slået fra, til mindst én række er gyldig.')); return; }
     preview.replaceChildren(
       rows.length === 0 ? h('p', { class: 'state' }, 'Ingen linjer at læse. Skriv én linje pr. vare: varenummer eller navn, så prisen.') : h('table', { class: 'pc-table cardable' },
         h('thead', {}, h('tr', {}, ['Linje', 'Vare', 'Kostpris', 'Resultat'].map((t) => h('th', { scope: 'col' }, t)))),

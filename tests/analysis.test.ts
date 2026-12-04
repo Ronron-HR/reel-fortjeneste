@@ -204,7 +204,7 @@ describe('advarsler', () => {
   it('margin: kun under grænsen, dateret med seneste datadag', () => {
     expect(warnings(month, on({ margin: 263 }))).toEqual([]);
     expect(warnings(month, on({ margin: 300 }))).toEqual([
-      { key: 'margin', date: '2026-11-22', path: '/', text: 'Profitmarginen er 26,3 %, under din grænse på 30,0 %' },
+      { key: 'margin', date: '2026-11-22', path: '/', text: 'Fortjenstmarginen er 26,3 %, under din grænse på 30,0 %' },
     ]);
   });
 
@@ -347,7 +347,7 @@ describe('avanceret', () => {
     expect(orders).toHaveLength(4);
     expect(orders[2]).toBe('1042;2026-11-04;1 x Hoodie;Kort;375,00;75,00;300,00;72,00;faktisk;39,00;faktisk;7,00;faktisk;5,00;faktisk;8,00;faktisk;40,00;0,00;129,00;faktisk');
     expect(productsCsv(facit).trim().split('\r\n')).toHaveLength(1 + facit.products.length);
-    expect(statementCsv(facit)).toContain('Reel fortjeneste;119,00;beregnet;2026-11-02;2026-11-08');
+    expect(statementCsv(facit)).toContain('Resultat før skat;119,00;beregnet;2026-11-02;2026-11-08');
     expect(statementCsv(month)).toContain('Betalingsgebyrer;-678,59;skøn på 66 af 69 ordrer');
   });
 

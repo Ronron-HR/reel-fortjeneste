@@ -4,7 +4,7 @@
  */
 import { formatKr, type Ore, type PeriodReport } from '@reel/engine';
 
-/** Reel fortjeneste = salg uden moms − vare og ordreomkostninger − annoncer − faste udgifter − salg holdt ude. */
+/** Resultat før skat = salg uden moms − vare og ordreomkostninger − annoncer − faste udgifter − salg holdt ude. */
 export const periodProfit = (report: PeriodReport): Ore =>
   report.totals.net - report.totals.variable - report.adsTotal - report.fixed - report.totals.heldOut;
 

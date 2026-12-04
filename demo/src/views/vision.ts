@@ -18,7 +18,7 @@ export const VISION: { title: string; lead: string; items: Item[] }[] = [
     title: 'I dag',
     lead: 'Virker i demoen på opdigtede data.',
     items: [
-      { title: 'Reel fortjeneste og margin', stage: 'Bygget', text: 'Efter dansk moms, varekøb, fragt, gebyrer, pakning, annoncer og faste udgifter.', path: '/' },
+      { title: 'Resultat før skat og margin', stage: 'Bygget', text: 'Efter dansk moms, varekøb, fragt, gebyrer, pakning, annoncer og faste udgifter.', path: '/' },
       { title: 'Hele regnestykket pr. ordre', stage: 'Bygget', text: 'Linje for linje, med refusioner og mulighed for at prøve en anden fragtpris.', path: '/ordrer' },
       { title: 'Hvorfor tab?', stage: 'Bygget', text: 'Største årsag, rabat og kostpris, og et forslag til hver gruppe af tab.', path: '/tab' },
       { title: 'Fortjeneste pr. produkt', stage: 'Bygget', text: 'Efter annoncer, med returandel.', path: '/produkter' },
@@ -42,7 +42,7 @@ export const VISION: { title: string; lead: string; items: Item[] }[] = [
     title: 'Senere',
     lead: 'Retningen. Konceptsiderne kan prøves med demodata.',
     items: [
-      { title: 'Annoncer og reel fortjeneste', stage: 'Koncept', text: 'Fortjeneste efter annoncer pr. kanal og kampagne. Kræver data fra Meta, Google og TikTok.', path: '/annoncer' },
+      { title: 'Annoncer og resultat før skat', stage: 'Koncept', text: 'Fortjeneste efter annoncer pr. kanal og kampagne. Kræver data fra Meta, Google og TikTok.', path: '/annoncer' },
       { title: 'Kunder', stage: 'Koncept', text: 'Genkøb, kundeværdi og fortjeneste pr. kunde.', path: '/kunder' },
       { title: 'Spørg dine tal', stage: 'Koncept', text: 'I dag faste spørgsmål uden AI. En AI-assistent er planlagt.', path: '/spoerg' },
       { title: 'Daglig opsummering på mobilen', stage: 'Koncept', text: 'En kort besked om gårsdagen.', path: '/dagsrapport' },
@@ -56,7 +56,7 @@ export function vision(startTour: () => void): Child {
   return [
     h('h1', {}, 'Vision'),
     h('div', { class: 'answer' },
-      h('p', { class: 'headline', 'data-answer': true }, 'Målet: én analyseplatform for skandinaviske webshops med reel fortjeneste i midten'),
+      h('p', { class: 'headline', 'data-answer': true }, 'Målet: én analyseplatform for skandinaviske webshops med resultat før skat i midten'),
       h('p', { class: 'muted' }, 'Her står, hvad der virker nu, og hvad der ikke gør endnu.')),
     h('div', { class: 'roadmap', 'data-tour': 'vision' }, VISION.map((column) =>
       h('section', { 'aria-label': column.title },

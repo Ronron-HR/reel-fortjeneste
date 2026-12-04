@@ -52,8 +52,8 @@ export const METRICS: Record<MetricKey, Metric> = {
   contribution: { label: 'Dækningsbidrag', unit: 'kr', good: 'up', of: (r) => r.totals.before },
   ads: { label: 'Annoncer', unit: 'kr', good: 'down', of: (r) => r.adsTotal },
   fixed: { label: 'Faste udgifter', unit: 'kr', good: 'down', of: (r) => r.fixed },
-  profit: { label: 'Reel fortjeneste', unit: 'kr', good: 'up', of: periodProfit },
-  margin: { label: 'Profitmargin', unit: 'pct', good: 'up', of: (r) => marginTenths(periodProfit(r), r.totals.net) },
+  profit: { label: 'Resultat før skat', unit: 'kr', good: 'up', of: periodProfit },
+  margin: { label: 'Fortjenstmargin', unit: 'pct', good: 'up', of: (r) => marginTenths(periodProfit(r), r.totals.net) },
 };
 
 export function createModel(file: DemoFile) {

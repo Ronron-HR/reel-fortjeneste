@@ -177,7 +177,7 @@ export const monthToDate = (today: string) => ({ from: `${today.slice(0, 7)}-01`
 export interface Forecast {
   /** Månedens navn, fx "november". */
   month: string;
-  /** Reel fortjeneste fra den 1. til i dag. */
+  /** Resultat før skat fra den 1. til i dag. */
   profit: Ore;
   days: number;
   monthDays: number;
@@ -230,7 +230,7 @@ export function warnings(report: PeriodReport, rules: WarningRules): Warning[] {
   if (rules.margin.on && margin !== null && margin < rules.margin.limit) {
     found.push({
       key: 'margin', date: until, path: '/',
-      text: `Profitmarginen er ${formatTenths(margin)}, under din grænse på ${formatTenths(rules.margin.limit)}`,
+      text: `Fortjenstmarginen er ${formatTenths(margin)}, under din grænse på ${formatTenths(rules.margin.limit)}`,
     });
   }
   if (rules.loss.on) {

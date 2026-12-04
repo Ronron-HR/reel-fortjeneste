@@ -13,7 +13,9 @@ import { h, type Child } from '../dom.ts';
 import { tag, type Context } from '../ui.ts';
 import { both, currentOrder, STEP_AMOUNT, status, type Side } from '../views/comparisonPage.ts';
 import { waterfall } from '../app/charts.ts';
+import { definition } from '../app/dictionary.ts';
 import { roundAmounts, wholeKr } from '../app/metrics.ts';
+import { lengthOf } from '../app/period.ts';
 import { isEvent, resolveView } from '../app/range.ts';
 import { effectiveView } from '../app/view.ts';
 import type { World } from './world.ts';
@@ -36,6 +38,17 @@ export interface Resolved {
   w: World;
   /** A og B med nyeste først eller byttet, som butiksejeren har valgt. */
   names: readonly [string, string];
+  /** Er sammenligningen kortet ned til lige så mange forløbne dage, eller er perioderne ikke lige lange: en kort note til grafens aflæsning. */
+  adjusted: string | null;
+}
+
+
+/** Noten til grafens aflæsning, når perioderne er justeret efter forløbne dage eller ikke er lige lange. */
+export function adjustmentNote(res: { a: Range | null; b: Range | null; bName: string; full: { adjusted: boolean } }): string | null {
+  if (!res.a || !res.b) return null;
+  const [na, nb] = [lengthOf(res.a), lengthOf(res.b)];
+  if (res.full.adjusted) return `Justeret efter forløbne dage: kun de første ${nb} dage af ${res.bName} er med, så begge perioder er lige lange.`;
+  return na === nb ? null : `Perioderne er ikke lige lange (${na} og ${nb} dage); punkterne står side om side i rækkefølge.`;
 }
 
 export function sideOf(w: World, range: Range): Side {
@@ -46,13 +59,13 @@ export function resolve(context: Context, modeOverride?: ModeId): Resolved {
   const w = context.world();
   if (modeOverride !== undefined) {
     const cmp = comparison(modeOverride, w.today, w.range, { campaigns: CAMPAIGN_PERIODS, pick: ['optakt-26', 'optakt-25'] });
-    return { cmp, a: cmp.ready && cmp.a ? sideOf(w, cmp.a) : null, b: cmp.ready && cmp.b ? sideOf(w, cmp.b) : null, w, names: [cmp.aName, cmp.bName] as const };
+    return { cmp, a: cmp.ready && cmp.a ? sideOf(w, cmp.a) : null, b: cmp.ready && cmp.b ? sideOf(w, cmp.b) : null, w, names: [cmp.aName, cmp.bName] as const, adjusted: null };
   }
   const v = effectiveView(context.query);
   // Kun kampagnen (optakten) har sin egen sammenligning af to markerede kampagner; alt andet regnes i period.ts.
   if (isEvent(v.period)) {
     const cmp = comparison('kampagner', w.today, w.range, { campaigns: CAMPAIGN_PERIODS, pick: ['optakt-26', 'optakt-25'] });
-    return { cmp, a: cmp.ready && cmp.a ? sideOf(w, cmp.a) : null, b: cmp.ready && cmp.b ? sideOf(w, cmp.b) : null, w, names: [cmp.aName, cmp.bName] as const };
+    return { cmp, a: cmp.ready && cmp.a ? sideOf(w, cmp.a) : null, b: cmp.ready && cmp.b ? sideOf(w, cmp.b) : null, w, names: [cmp.aName, cmp.bName] as const, adjusted: null };
   }
   const res = resolveView(v, w.today, w.range.from);
   const [sa, sb] = [res.a ? sideOf(w, res.a) : null, res.b ? sideOf(w, res.b) : null];
@@ -62,7 +75,7 @@ export function resolve(context: Context, modeOverride?: ModeId): Resolved {
     id: 'egen', name: 'Valgt periode', a: res.a, b: res.b, aName: res.aName, bName: res.bName,
     ready: covered && !res.problem, note: res.problem ?? missing ?? res.note, instead: null,
   };
-  return { cmp, a: cmp.ready ? sa : null, b: cmp.ready ? sb : null, w, names: [res.aName, res.bName] as const };
+  return { cmp, a: cmp.ready ? sa : null, b: cmp.ready ? sb : null, w, names: [res.aName, res.bName] as const, adjusted: adjustmentNote(res) };
 }
 
 /** "Kan jeg stole på tallene?": hvor meget er kendt, skønnet eller mangler. */
@@ -118,7 +131,7 @@ export function why(context: Context, r: Resolved, options: { fold?: boolean; co
           h('td', { class: row.effect > 0 ? 'gain' : 'loss', 'data-ore': String(row.effect) },
             figureButton(signedKr(row.effect), stepLabel(result, row.key).toLowerCase(), () => open(row.key))))),
         h('tr', { class: 'sum' }, h('th', { scope: 'row' }, `Dækningsbidrag nu`, h('small', {}, r.names[0])), h('td', { 'data-ore': String(result.contribution.now) }, formatKr(result.contribution.now)))))),
-    options.compact ? null : h('p', { class: 'muted' }, 'Dækningsbidrag er salg uden moms efter varekøb, fragt, gebyrer, pakning og annoncer. Faste udgifter trækkes fra bagefter. En sammenhæng i tallene er ikke en årsag.'));
+    options.compact ? null : h('p', { class: 'muted' }, `Dækningsbidrag: ${definition('contribution').meaning} En sammenhæng i tallene er ikke en årsag.`));
 }
 
 /** Refunderinger og perioder, der ikke er færdige, i klar tekst. */

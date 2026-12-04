@@ -29,11 +29,11 @@ export function reports(context: Context): Child {
     h('p', { class: 'muted' }, tag('Eksempel'), ' Sådan ser den ugentlige mail ud. Tallene er demobutikkens seneste syv dage.'),
     h('article', { class: 'card mail', 'aria-label': 'Forhåndsvisning af ugerapporten', 'data-tour': 'rapport' },
       h('header', {},
-        h('p', { class: 'muted' }, 'Fra: Reel fortjeneste'),
+        h('p', { class: 'muted' }, 'Fra: Resultat før skat'),
         h('h2', { 'data-answer': true }, `Din uge, ${rangeText(LAST_7_DAYS)}: ${formatKr(found.profit)} tilbage`)),
       h('dl', { class: 'facts mail-facts' },
         line('Ugens reelle fortjeneste', explained(result(found.profit), 'ugens fortjeneste', () => explainKpi('profit', week))),
-        line('Profitmargin', explained(marginValue(found.margin), 'ugens margin', () => explainKpi('margin', week))),
+        line('Fortjenstmargin', explained(marginValue(found.margin), 'ugens margin', () => explainKpi('margin', week))),
         line('Ændring mod ugen før', `Fortjeneste ${direction(found.change, ' %')}, margin ${direction(found.marginChange, ' procentpoint')}`),
         found.best && line('Bedste produkt', product(found.best)),
         found.worst && line('Dårligste produkt', product(found.worst)),
@@ -46,8 +46,7 @@ export function reports(context: Context): Child {
         `Ufuldstændigt: ${plural(week.coverage.missing, 'varelinje', 'varelinjer')} mangler kostpris, og salget tæller ikke som fortjeneste.`)),
     monthlyMail(context),
     h('div', { class: 'send' },
-      h('button', { type: 'button', class: 'button', disabled: true, 'aria-describedby': 'send-note' }, icon('mail'), 'Send til mig'),
-      h('p', { class: 'muted', id: 'send-note' }, 'Kommer, når appen er i drift')),
+      h('p', { class: 'muted', id: 'send-note', 'data-test': 'send-planned' }, icon('mail'), ' Send til mig: planlagt. Kommer, når appen er i drift.')),
   ];
 }
 

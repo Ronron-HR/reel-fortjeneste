@@ -186,7 +186,7 @@ export function statementRows(report: PeriodReport): [string, Ore, string][] {
     ['Emballage', 0 - t.packaging, cost('packaging')], ['Pluk/pak', 0 - t.pickPack, cost('pickPack')],
     ['Annoncer', 0 - report.adsTotal, 'faktisk'],
     ['Faste udgifter', 0 - report.fixed, report.estimatedCosts > 0 && report.fixed > 0 ? 'se datagrundlag' : 'faktisk'],
-    ['Reel fortjeneste', kpis(report).profit, 'beregnet'],
+    ['Resultat før skat', kpis(report).profit, 'beregnet'],
   ];
 }
 

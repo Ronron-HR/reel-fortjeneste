@@ -3,7 +3,7 @@
  * ekstra salg; butikkens salg kommer kun fra ordrerne. Annonceudgiften trækkes kun fra én gang, i motoren.
  */
 import { saleRevenue, type AdSpend, type Order, type Ore, type PeriodReport, type Range } from '@reel/engine';
-import { campaignRows, type Attribution } from './channels.ts';
+import { campaignRows, ratioOf, type Attribution } from './channels.ts';
 
 export interface MetaCampaign {
   id: string;
@@ -31,8 +31,6 @@ export interface MetaPeriod {
   daily: { date: string; ore: Ore }[];
 }
 
-const ratio = (a: Ore, b: Ore) => (b > 0 ? Math.round((a * 100) / b) : null);
-
 export function metaPeriod(
   report: PeriodReport, adSpend: readonly AdSpend[], orders: readonly Order[], attribution: Attribution,
 ): MetaPeriod {
@@ -48,7 +46,7 @@ export function metaPeriod(
     const value = own.reduce((a, o) => a + saleRevenue(o).paidGross, 0);
     const used = shares.find((s) => s.key === c.id)?.spend ?? 0;
     return {
-      id: c.id, name: c.name, spend: used, purchases: own.length, value, roas: ratio(value, used),
+      id: c.id, name: c.name, spend: used, purchases: own.length, value, roas: ratioOf(value, used),
       costPerPurchase: own.length ? Math.round(used / own.length) : null,
     };
   }).sort((a, b) => b.spend - a.spend);
@@ -57,7 +55,7 @@ export function metaPeriod(
   const byDay = new Map<string, Ore>();
   for (const a of meta) byDay.set(a.date, (byDay.get(a.date) ?? 0) + a.ore);
   return {
-    range, spend, purchases, value, roas: ratio(value, spend), mer: ratio(report.totals.net, report.adsTotal),
+    range, spend, purchases, value, roas: ratioOf(value, spend), mer: ratioOf(report.totals.net, report.adsTotal),
     storeSales: report.totals.net, allAds: report.adsTotal, campaigns,
     daily: [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([date, ore]) => ({ date, ore })),
   };

@@ -55,7 +55,7 @@ describe('eksport', () => {
     }
   });
 
-  it('regnestykket: betaling til salg, og salg til reel fortjeneste', () => {
+  it('regnestykket: betaling til salg, og salg til resultat før skat', () => {
     for (const range of RANGES) {
       const amounts = parse(statementCsv(report(range))).map((r) => ore(r['beløb']!));
       expect(sum(amounts.slice(0, 3))).toBe(amounts[3]);

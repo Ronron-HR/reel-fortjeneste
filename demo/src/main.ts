@@ -84,6 +84,7 @@ const INDEPENDENT: Record<string, string> = {
   indstillinger: 'Følger ikke periodevalget: indstillingerne gælder hele butikken.',
   forbindelser: 'Følger ikke periodevalget: viser status for forbindelserne lige nu.',
   start: 'Følger ikke periodevalget.',
+  kampagne: 'Vælger selv sin periode (højst 60 dage, mod samme datoer sidste år). Periodevælgerens periode kan hentes i trin 1.',
 };
 
 function contextFor(query: URLSearchParams): Context {
@@ -340,7 +341,7 @@ document.querySelector('#about')?.addEventListener('click', (event) => {
 });
 
 // Topbarens menuer (butik og periode) lukkes med Escape, ved klik udenfor og efter et valg.
-const openMenus = () => [...document.querySelectorAll<HTMLDetailsElement>('.top details[open], .menu-bottom details[open], main .page-head details[open], main .ov-head details[open]')];
+const openMenus = () => [...document.querySelectorAll<HTMLDetailsElement>('.top details[open], .menu-bottom details[open], main .page-head details[open]:not(.vb-fold), main .ov-head details[open]:not(.vb-fold)')];
 document.addEventListener('click', (event) => {
   const target = event.target as Element;
   for (const menu of openMenus()) if (!menu.contains(target) || target.closest('.menu a')) menu.open = false;

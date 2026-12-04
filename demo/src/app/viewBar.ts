@@ -17,16 +17,19 @@ import { dropPeriodFromAddress, effectiveView, setView } from './view.ts';
 interface Item { id: PeriodId; quarter?: Quarter; text: (year: number) => string }
 const plain = (id: PeriodId): Item => ({ id, text: () => PERIOD_NAMES[id] });
 const quarter = (q: Quarter): Item => ({ id: 'kvartal', quarter: q, text: (year) => `Q${q} ${year}` });
-const GROUPS: { title: string; items: Item[] }[] = [
-  { title: 'Dage og måneder', items: [plain('i-dag'), plain('i-gaar'), plain('7'), plain('30'), plain('denne-maaned'), plain('sidste-maaned')] },
-  { title: 'Kvartaler', items: [plain('dette-kvartal'), plain('sidste-kvartal'), quarter(1), quarter(2), quarter(3), quarter(4)] },
-  { title: 'År', items: [plain('i-aar'), plain('sidste-aar'), { id: 'kalenderaar', text: (year) => `Hele ${year}` }] },
-  { title: 'Begivenheder', items: [
+/** Standardvisningen: de valg, de fleste bruger. Resten foldes ud under "Flere perioder". */
+const QUICK: Item[] = [plain('i-dag'), plain('i-gaar'), plain('7'), plain('30'), plain('denne-maaned'), plain('sidste-maaned'), plain('dette-kvartal'), plain('i-aar')];
+const FOLDS: { id: string; title: string; items: Item[] }[] = [
+  { id: 'kvartaler', title: 'Kvartaler', items: [plain('sidste-kvartal'), quarter(1), quarter(2), quarter(3), quarter(4)] },
+  { id: 'aar', title: 'År', items: [plain('sidste-aar'), { id: 'kalenderaar', text: (year) => `Hele ${year}` }] },
+  { id: 'begivenheder', title: 'Begivenheder', items: [
     { id: 'black-friday', text: (year) => `Black Friday ${year}` }, { id: 'black-week', text: (year) => `Black Week ${year}` },
     { id: 'cyber-monday', text: (year) => `Cyber Monday ${year}` }, plain('kampagne'),
   ] },
 ];
-const COMPARES: CompareId[] = ['forrige', 'sidste-aar', 'forrige-maaned', 'forrige-kvartal', 'samme-kvartal', 'egen', 'ingen'];
+/** Sammenligninger i standardvisningen; de øvrige foldes ud. */
+const MAIN_COMPARES: CompareId[] = ['forrige', 'sidste-aar', 'ingen'];
+const MORE_COMPARES: CompareId[] = ['forrige-maaned', 'forrige-kvartal', 'samme-kvartal', 'egen'];
 const key = (item: Item): string => (item.quarter ? `kvartal-${item.quarter}` : item.id);
 
 /** Navnet på valget, med år og kvartal, til knappen. */
@@ -91,9 +94,15 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void, op
     return h('label', { class: 'vb-opt' }, input, text);
   };
   const stepYear = (by: number) => { draft.year = Math.min(lastYear, Math.max(firstYear, yearOf() + by)); sync(); };
-  const prevYear = h('button', { type: 'button', class: 'vb-step', 'aria-label': 'Forrige år', onclick: () => stepYear(-1) }, icon('prev'));
-  const nextYear = h('button', { type: 'button', class: 'vb-step', 'aria-label': 'Næste år', onclick: () => stepYear(1) }, icon('next'));
-  const yearOut = h('output', { class: 'vb-year', 'aria-live': 'polite' });
+  /** Årsvælgeren findes i hver fold, der bruger et år; alle opdateres samtidig. */
+  const yearControls: { out: HTMLElement; prev: HTMLButtonElement; next: HTMLButtonElement }[] = [];
+  const yearRow = (note: string): HTMLElement => {
+    const prev = h('button', { type: 'button', class: 'vb-step', 'aria-label': 'Forrige år', onclick: () => stepYear(-1) }, icon('prev'));
+    const next = h('button', { type: 'button', class: 'vb-step', 'aria-label': 'Næste år', onclick: () => stepYear(1) }, icon('next'));
+    const out = h('output', { class: 'vb-year', 'aria-live': 'polite' });
+    yearControls.push({ out, prev, next });
+    return h('div', { class: 'vb-yearrow' }, h('span', {}, 'Vælg år'), prev, out, next, h('small', {}, note));
+  };
 
   const dateField = (name: string, text: string, value: string, apply: (value: string) => void): HTMLElement => {
     const input = h('input', { type: 'date', name, value, max: today });
@@ -130,16 +139,23 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void, op
     sync();
   } }, 'Nulstil');
 
-  const group = (g: { title: string; items: Item[] }) => h('fieldset', { class: 'vb-group' }, h('legend', {}, g.title), h('div', { class: 'vb-chips' }, g.items.map(periodInput)));
+  /** En fold er skjult som standard og åbner af sig selv, når det aktuelle valg ligger i den. */
+  const folds: { el: HTMLDetailsElement; holds: () => boolean }[] = [];
+  const fold = (title: string, holds: () => boolean, ...body: (HTMLElement | null)[]): HTMLElement => {
+    const el = h('details', { class: 'vb-fold' }, h('summary', {}, title), h('div', { class: 'vb-fold-body' }, ...body)) as HTMLDetailsElement;
+    folds.push({ el, holds });
+    return el;
+  };
+  const chips = (items: Item[]) => h('div', { class: 'vb-chips' }, items.map(periodInput));
+  const yearNote: Record<string, string> = { kvartaler: 'Gælder Q1–Q4', aar: 'Gælder hele år', begivenheder: 'Gælder begivenhederne' };
   const periodColumn = h('div', { class: 'vb-col' }, h('h2', { id: 'vb-pop-title' }, 'Periode'),
-    GROUPS.map((g) => [
-      g.title === 'Kvartaler' ? h('div', { class: 'vb-yearrow' }, h('span', {}, 'Vælg år'), prevYear, yearOut, nextYear, h('small', {}, 'Gælder Q1–Q4, hele år og begivenheder')) : null,
-      group(g),
-    ]),
-    h('fieldset', { class: 'vb-group' }, h('legend', {}, 'Brugerdefineret'), h('div', { class: 'vb-chips' }, periodInput(plain('egen'))), customPeriod));
+    h('fieldset', { class: 'vb-group vb-quick' }, h('legend', {}, 'Hurtigvalg'), chips(QUICK)),
+    h('div', { class: 'vb-folds' }, FOLDS.map((g) => fold(g.title, () => g.items.some((i) => i.id === draft.period), yearRow(yearNote[g.id] ?? ''), chips(g.items))),
+      fold('Egen periode', () => draft.period === 'egen', h('div', { class: 'vb-chips' }, periodInput(plain('egen'))), customPeriod)));
   const compareColumn = noCompare ? null : h('div', { class: 'vb-col' }, h('h2', {}, 'Sammenlign med'),
     h('fieldset', { class: 'vb-group vb-compare' }, h('legend', { class: 'hidden-text' }, 'Sammenlign med'),
-      COMPARES.map((id) => [compareInput(id), id === 'egen' ? customCompare : null])),
+      MAIN_COMPARES.map((id) => compareInput(id)),
+      fold('Flere sammenligninger', () => MORE_COMPARES.includes(draft.compare), ...MORE_COMPARES.map((id) => h('div', {}, compareInput(id), id === 'egen' ? customCompare : null)))),
     h('p', { class: 'vb-fixed muted' }, 'En igangværende måned, et kvartal eller år sammenlignes som standard over lige så mange forløbne dage.'));
 
   pop.append(
@@ -159,9 +175,11 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void, op
       input.checked = item.id === draft.period && (!item.quarter || item.quarter === draft.quarter);
       text.textContent = item.text(yearOf());
     }
-    yearOut.textContent = String(yearOf());
-    prevYear.disabled = yearOf() <= firstYear;
-    nextYear.disabled = yearOf() >= lastYear;
+    for (const { out, prev, next } of yearControls) {
+      out.textContent = String(yearOf());
+      prev.disabled = yearOf() <= firstYear;
+      next.disabled = yearOf() >= lastYear;
+    }
     for (const { input, id, label: row, hint } of compareRadios) {
       // Samme begivenhed sidste år er én sammenligning; "samme periode sidste år" er den samme og skjules.
       row.hidden = event && id === 'sidste-aar';
@@ -172,6 +190,7 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void, op
       hint.textContent = reason ?? (event && id === 'forrige' ? 'Samme begivenhed sidste år' : '');
       hint.hidden = hint.textContent === '';
     }
+    for (const f of folds) if (f.holds()) f.el.open = true;
     customPeriod.hidden = draft.period !== 'egen';
     customCompare.hidden = draft.compare !== 'egen' || campaign;
     const lines: HTMLElement[] = [];
@@ -202,6 +221,7 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void, op
   function open(): void {
     Object.assign(draft, stored, { year: stored.year ?? lastYear, quarter: stored.quarter ?? quarterOf(today) });
     sync();
+    for (const f of folds) f.el.open = f.holds();
     pop.hidden = false;
     backdrop.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
@@ -223,7 +243,7 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void, op
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.type === 'date') { event.preventDefault(); commit(); return; }
     if (event.key !== 'Tab') return;
     // Fokus bliver i boksen, mens den er åben.
-    const items = Array.from(pop.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => !el.closest('[hidden]'));
+    const items = Array.from(pop.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => !el.closest('[hidden]') && el.getClientRects().length > 0);
     const [first, last] = [items[0], items.at(-1)];
     if (!first || !last) return;
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }

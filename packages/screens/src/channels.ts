@@ -40,12 +40,13 @@ export interface ChannelRow {
 }
 
 const sum = <T>(rows: readonly T[], value: (row: T) => number) => rows.reduce((a, r) => a + value(r), 0);
-const ratio = (amount: Ore, spend: Ore) => (spend > 0 ? Math.round((amount * 100) / spend) : null);
+/** Beløb pr. krone i hundrededele; null uden forbrug (aldrig 0 eller uendelig). Bruges af kanaler, Meta og attributionstabellen. */
+export const ratioOf = (amount: Ore, spend: Ore): number | null => (spend > 0 ? Math.round((amount * 100) / spend) : null);
 
 function row(key: string, label: string, orders: PeriodOrder[], ads: AdSpend[], spend: Ore): ChannelRow {
   const sales = sum(orders, (o) => o.totals.net);
   const before = sum(orders, (o) => o.totals.before);
-  return { key, label, orders, ads, spend, sales, before, profit: before - spend, perKrone: ratio(before, spend), roas: ratio(sales, spend) };
+  return { key, label, orders, ads, spend, sales, before, profit: before - spend, perKrone: ratioOf(before, spend), roas: ratioOf(sales, spend) };
 }
 
 export function channelRows(report: PeriodReport, adSpend: readonly AdSpend[], attribution: Attribution) {

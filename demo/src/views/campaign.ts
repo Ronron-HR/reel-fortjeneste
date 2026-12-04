@@ -15,6 +15,8 @@ import { h, type Child } from '../dom.ts';
 import { saved } from '../state.ts';
 import { keepInAddress, localNote, plural, tag, type Context } from '../ui.ts';
 import { both, currentOrder, sideOf, status, STEP_AMOUNT, type Side } from './comparisonPage.ts';
+import { resolveView } from '../app/range.ts';
+import { effectiveView } from '../app/view.ts';
 
 const STEPS = ['Vælg kampagne', 'Udfyld hullerne', 'Se forskellen'];
 const NAMES = ['I år', 'Sidste år'] as const;
@@ -36,6 +38,7 @@ export function examined(context: Context, found: Campaign): { a: Side; b: Side;
   return a.found && b.found ? { a, b, result: campaignResult(a.found.report, b.found.report) } : null;
 }
 
+const isEventPeriod = (id: string): boolean => id === 'kampagne';
 const validRange = (r: Range) => isIsoDate(r.from) && isIsoDate(r.to) && r.from <= r.to && lengthOf(r) <= 60;
 
 export function campaignPage(context: Context, redraw: () => void): Child {
@@ -125,9 +128,27 @@ function choose(context: Context, selected: CampaignKey, custom: Range, go: (val
         closed && tag(STATE_TEXT[o.states[0] === 'data' ? o.states[1] as 'missing' : o.states[0] as 'missing'], 'tag-missing')),
       o.key !== 'egen' && h('small', {}, `${rangeText(o.pair.a)} mod ${rangeText(o.pair.b)}`)));
   };
+  // Periodevælgerens periode kan bruges som egen periode (kampagnen sammenlignes altid med samme datoer sidste år).
+  const picked = resolveView(effectiveView(context.query), context.file.today, context.file.covered.lastYear.from);
+  const pickedOk = picked.a && validRange(picked.a) ? picked.a : null;
+  const usePicked = picked.a && !isEventPeriod(effectiveView(context.query).period)
+    ? (pickedOk
+      ? h('p', { class: 's-global' }, h('button', {
+        type: 'button', class: 'link', 'data-test': 'campaign-use-period',
+        onclick: () => {
+          key = 'egen';
+          (from as HTMLInputElement).value = pickedOk.from;
+          (until as HTMLInputElement).value = pickedOk.to;
+          document.querySelector<HTMLInputElement>('input[name="kampagne"][value="egen"]')?.click();
+          draw();
+        },
+      }, `Brug ${picked.aName} fra periodevælgeren (${rangeText(pickedOk)})`), ' Sammenlignes med samme datoer sidste år.')
+      : h('p', { class: 'muted s-global' }, `Periodevælgerens periode (${rangeText(picked.a)}) er for lang eller uden data her. Kampagnen undersøger højst 60 dage.`))
+    : null;
   const form = [
     ...title('Hvilken periode vil du undersøge?'),
     h('ul', { class: 's-options' }, options.map(option)),
+    usePicked,
     own, problem,
     h('p', { class: 'muted' }, 'Black Friday sammenlignes efter afstanden til dagen, så fredag møder fredag. Andre perioder sammenlignes med samme datoer året før.'),
     dates,
@@ -206,7 +227,7 @@ function outcome(context: Context, found: Campaign, to: (step: number) => void, 
     h('dl', { class: 's-figures' },
       figure('Salg uden moms', 'sales', result.sales, sheet('Salg uden moms', 'sales', STEP_AMOUNT.sales)),
       figure('Dækningsbidrag', 'contribution', result.contribution, sheet('Dækningsbidrag', 'result', contribution)),
-      figure('Reel fortjeneste', 'profit', result.profit, sheet('Reel fortjeneste', 'profit', periodProfit))),
+      figure('Resultat før skat', 'profit', result.profit, sheet('Resultat før skat', 'profit', periodProfit))),
     difference(context, a, b, result, context.query.get('vis') === 'forskel', remember),
     h('p', { class: 'muted' }, `Dækningsbidrag er salg uden moms minus vare, fragt, gebyrer, pakning, annoncer og salg uden kendt omkostning. Faste udgifter (${formatKr(result.fixed.now)} i år, ${formatKr(result.fixed.before)} sidste år) trækkes fra bagefter.`),
     h('p', { class: 'muted' }, `Rabat givet, inkl. moms: ${formatKr(discount(a.found!.report))} i år mod ${formatKr(discount(b.found!.report))} sidste år. Rabatten er allerede trukket fra salget.`),

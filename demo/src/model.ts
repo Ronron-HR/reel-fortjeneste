@@ -15,9 +15,9 @@ export interface Kpis {
   expenses: Ore;
   /** Ikke regnet med: salg uden kendte omkostninger. */
   excluded: Ore;
-  /** Reel fortjeneste = salg − udgifter − ikke regnet med. */
+  /** Resultat før skat = salg − udgifter − ikke regnet med. */
   profit: Ore;
-  /** Profitmargin i tiendedele procent. null uden positivt salg. */
+  /** Fortjenstmargin i tiendedele procent. null uden positivt salg. */
   margin: number | null;
 }
 
@@ -124,7 +124,7 @@ export function periodWaterfall(report: PeriodReport): Step[] {
     ['ads', 'Annoncer', report.adsTotal],
     ['fixed', 'Faste udgifter', report.fixed],
     ['excluded', 'Ikke regnet med', excluded],
-  ], ['Reel fortjeneste', profit]);
+  ], ['Resultat før skat', profit]);
 }
 
 /** Det lille vandfald på ordresiden: fra kundens betaling til fortjenesten på ordren. */

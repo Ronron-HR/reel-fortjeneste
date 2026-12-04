@@ -38,7 +38,7 @@ function channels(context: Context, report: PeriodReport): Child[] {
         pair('Før annoncer', money(row.contribution)),
         pair('Annoncer', money(row.spend)),
         pair('Salg uden moms', money(row.sales)),
-        pair('Salg pr. annoncekrone (ROAS)', ratio(row.roas))),
+        pair('Salg pr. annoncekrone', ratio(row.roas))),
       h('p', { class: 'muted' }, note));
   const rows = [
     ...found.rows.map((r) => ({ name: r.channel, row: r as AdRow, kind: '' })),
@@ -104,10 +104,10 @@ function campaigns(context: Context, report: PeriodReport): Child {
     h('p', {}, `Bedst: ${name(best)} med ${formatKr(best.profit)} efter annoncer.${rows.length > 1 ? ` Dårligst: ${name(worst)} med ${formatKr(worst.profit)}` : ''}`),
     worst.profit < 0 && h('p', { class: 'advice', 'data-test': 'campaign-advice' }, tag('Forslag', 'tag-advice'), ' ',
       `Se på ${name(worst)} først: dens ordrer gav ikke nok til at betale annoncerne i perioden.`),
-    dataTable('campaign-table', ['Kampagne', 'Salg uden moms', 'ROAS', 'Før annoncer', 'Annoncer', 'Efter annoncer'],
+    dataTable('campaign-table', ['Kampagne', 'Salg uden moms', 'Salg pr. annoncekrone', 'Før annoncer', 'Annoncer', 'Efter annoncer'],
       rows.map((r, i) => ({
         head: [name(r), mark(i)],
         cells: [money(r.sales), ratio(r.roas), money(r.contribution), money(r.spend), result(r.profit)],
       }))),
-    h('p', { class: 'muted' }, 'ROAS er salg uden moms pr. annoncekrone på kampagnen. Kampagnerne og deres andel af kanalens udgift er opdigtede; de summerer til kanalens beløb.'));
+    h('p', { class: 'muted' }, 'Salg pr. annoncekrone er butikkens salg uden moms på kampagnen (efter vores egen kobling) delt med kampagnens annoncer. Det er ikke Metas ROAS, som er den værdi, Meta selv tilskriver (se Annoncer). Kampagnerne og deres andel af kanalens udgift er opdigtede; de summerer til kanalens beløb.'));
 }

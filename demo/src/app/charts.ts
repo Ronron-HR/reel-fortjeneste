@@ -5,6 +5,7 @@
  */
 import { formatKr, type Ore } from '@reel/engine';
 import { h, s } from '../dom.ts';
+import type { PointTip } from './chartTip.ts';
 
 type Point = number | null;
 
@@ -70,7 +71,9 @@ export interface LineSeries {
  */
 export function lineChart(options: {
   series: LineSeries[]; label: string; format?: (n: number) => string; axis?: (n: number) => string; question: string;
-  kind?: 'line' | 'bar'; start?: number; unit?: string; ticks?: string[]; marks?: { index: number; label: string }[]; pin?: { index: number; series: number; label: string };
+  kind?: 'line' | 'bar'; start?: number; unit?: string;
+  /** Egen aflæsning pr. punkt (begge perioders datoer, forskel og note). Uden den vises navn og tal pr. serie. */
+  tooltip?: (index: number) => PointTip; ticks?: string[]; marks?: { index: number; label: string }[]; pin?: { index: number; series: number; label: string };
 }): HTMLElement {
   const { series } = options;
   const bars = options.kind === 'bar';
@@ -89,6 +92,15 @@ export function lineChart(options: {
   const shown = (x: LineSeries, i: number) => { const v = x.values[i]; return v === null || v === undefined ? null : `${format(v)}${x.partial?.includes(i) ? ' (hidtil)' : ''}`; };
 
   const say = () => {
+    if (options.tooltip) {
+      const tip0 = options.tooltip(at);
+      read.replaceChildren(...tip0.rows.flatMap((r, i) => [h('span', { class: `ac-key k${i}` }, `${r.name}, ${r.dates}: `), h('strong', {}, r.value), ' ']),
+        ...(tip0.diff ? [h('span', { class: 'ac-read-diff' }, `${tip0.diff}. `)] : []), ...(tip0.note ? [h('span', { class: 'muted' }, tip0.note)] : []));
+      tip.replaceChildren(h('b', {}, tip0.head),
+        ...tip0.rows.map((r, i) => h('span', { class: `ac-tip-row k${i}` }, h('i', { class: `ac-dotkey k${i}` }), h('em', {}, r.name, h('small', {}, r.dates)), h('strong', {}, r.value))),
+        ...(tip0.diff ? [h('span', { class: 'ac-tip-diff' }, tip0.diff)] : []), ...(tip0.note ? [h('span', { class: 'ac-tip-note' }, tip0.note)] : []));
+      return;
+    }
     const has = series.filter((x) => shown(x, at) !== null);
     // Hvor forventningen starter, hvor historikken slutter, vises kun historikken.
     const live = has.filter((x) => !(x.forecast && has.some((y) => !y.forecast)));

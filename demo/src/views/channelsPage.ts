@@ -131,7 +131,7 @@ function channelTable(context: Context, report: PeriodReport): HTMLElement {
         }))),
       h('p', { class: 'muted' }, mode === 'perKrone'
         ? 'Fortjeneste før annoncer delt med annonceudgiften. Under 1,00 taber kanalen penge.'
-        : 'Salg uden moms pr. annoncekrone (ROAS). Siger intet om fortjenesten.'),
+        : 'Salg uden moms pr. annoncekrone, efter vores egen fordeling på kanalen. Ikke Metas ROAS. Siger intet om fortjenesten.'),
       h('p', { class: 'muted' }, `"I alt" er det samme som "Tilbage efter annoncer" på overblikket. Faste udgifter på ${formatKr(report.fixed)} er ikke trukket fra.`));
   };
   draw('perKrone');
@@ -159,6 +159,5 @@ function sending(): HTMLElement {
     h('div', {},
       h('h2', {}, 'Hvad skal annoncerne have at vide?'),
       h('p', { class: 'muted' }, 'Sendes fortjenesten i stedet for omsætningen, kan annonceplatformen styre efter de køb, der tjener penge. Virkningen er ikke målt.')),
-    h('label', {}, 'Værdi pr. køb ', tag('Planlagt', 'tag-planned'),
-      h('select', { disabled: true }, h('option', {}, 'Fortjeneste før annoncer'))));
+    h('p', { class: 'muted' }, 'Værdi pr. køb: fortjeneste før annoncer ', tag('Planlagt', 'tag-planned'), ' Der er ikke noget at vælge endnu.'));
 }

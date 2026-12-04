@@ -14,8 +14,11 @@ import { planFor } from '../pilot/cash.ts';
 import { leadList, resolve, short, trustLine, why } from '../pilot/shared.ts';
 import { pilot } from '../pilot/state.ts';
 import { sparkline } from './charts.ts';
-import { changeOf, format, roundAmounts, measure, METRICS, metric, type Ctx, type Metric } from './metrics.ts';
+import { changeOf, format, roundAmounts, measure, METRICS, metric, repFor, type Ctx, type Metric } from './metrics.ts';
+import { showBottomLine } from './bottomLine.ts';
+import { changeSummary, infoRows, statusOf } from './cardInfo.ts';
 import { compareBar } from './viewBar.ts';
+import { attributionCard } from './attributionCard.ts';
 import { trendCard } from './trendCard.ts';
 import { confirmSaved } from './saved.ts';
 import { layout, resetLayout, setLayout } from './view.ts';
@@ -34,6 +37,11 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
   const own = pilot();
 
   const arrow = (d: 'up' | 'down' | 'flat') => (d === 'up' ? '▲' : d === 'down' ? '▼' : '■');
+  const statement = () => {
+    const side = r.a;
+    if (!side?.found) return;
+    showBottomLine(side.found.report, side.found.data, `${r.names[0]} (${short(side.range)})`);
+  };
   const sheet = (m: Metric) => () => {
     if (!r.a || !r.b || !m.breakdown || !m.value) return;
     showBreakdown(both(m.name, m.breakdown, r.a, r.b, (rep) => m.value!({ report: rep, meta: null }) ?? 0, r.names), currentOrder(context));
@@ -111,19 +119,23 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     const now = a ? measure(m, ctx, a) : null;
     const before = b ? measure(m, ctx, b) : null;
     const change = now && before ? changeOf(m, now.value, before.value) : null;
+    const rep = a ? repFor(ctx, a) : null;
+    const status = statusOf(m, rep, now?.value ?? null);
     const open = opened.has(m.id);
     const compareText = !b ? 'Ingen sammenligning valgt'
       : change ? `mod ${r.names[1]}` : 'Ingen data for sammenligningsperioden';
-    const more = h('div', { class: 'kc-more', hidden: !open },
-      h('p', {}, m.explain),
-      change ? h('p', { class: 'kc-fullchange' }, `${change.text} ${compareText}`) : null,
+    const infoId = `kc-info-${m.id}`;
+    const more = h('div', { class: 'kc-more', id: infoId, hidden: !open, 'data-test': 'kpi-info' },
+      change ? h('p', { class: 'kc-fullchange' }, `${changeSummary(m, change)} ${compareText}`) : null,
+      h('dl', { class: 'kc-defs' }, infoRows(m, { rep, a, b, today: w.today, aText: a ? `${r.names[0]} (${short(a)})` : '', bText: b ? `${r.names[1]} (${short(b)})` : '' })
+        .flatMap((row) => [h('dt', {}, row.label), h('dd', {}, row.value)])),
       before && before.value !== null && m.unit === 'kr' ? h('p', { class: 'muted' }, `Før: ${format(m, before.value, true)}`) : null,
       now && m.unit === 'kr' ? h('p', { class: 'muted' }, `Præcist: ${format(m, now.value, true)}`) : null,
-      a ? h('p', { class: 'muted' }, `Perioden: ${short(a)}${b ? ` mod ${short(b)}` : ''}.`) : null,
-      m.breakdown && r.a && r.b ? h('p', {}, h('button', { type: 'button', class: 'link', onclick: sheet(m) }, 'Se regnestykket')) : null);
+      m.breakdown === 'result' && r.a && r.b ? h('p', {}, h('button', { type: 'button', class: 'link', onclick: sheet(m) }, 'Se regnestykket')) : null,
+      m.id === 'profit' && r.a?.found ? h('p', {}, h('button', { type: 'button', class: 'link', onclick: statement }, 'Se opstilling')) : null);
     const pillText = change ? `${arrow(change.direction)} ${change.pill}` : !b ? 'Ingen sammenligning' : 'Ingen data at sammenligne med';
-    const main = h('button', {
-      type: 'button', class: 'kc-main', 'aria-expanded': String(open),
+    const info = h('button', {
+      type: 'button', class: 'kc-info', 'aria-expanded': String(open), 'aria-controls': infoId, 'aria-label': `Forklaring: ${m.name}`, title: `Forklaring: ${m.name}`,
       onclick: (event: Event) => {
         const next = !opened.has(m.id);
         if (next) opened.add(m.id); else opened.delete(m.id);
@@ -131,14 +143,22 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
         more.hidden = !next;
         li.classList.toggle('open', next);
       },
-    }, h('span', { class: 'kc-name' }, m.name),
-    h('span', { class: 'kc-row' },
-      h('strong', { class: `kc-value${now && format(m, now.value).length > 14 ? ' kc-xlong' : now && format(m, now.value).length > 11 ? ' kc-long' : ''}`, 'data-precise': now ? format(m, now.value, true) : '', title: now && m.unit === 'kr' ? `Præcist: ${format(m, now.value, true)}` : undefined }, now ? format(m, now.value) : 'Ingen data'),
-      h('span', { class: `kc-delta ${change?.tone ?? 'none'}`, 'data-direction': change?.direction ?? 'none', title: change ? `${change.text} ${compareText}` : compareText },
-        pillText, h('span', { class: 'hidden-text' }, change ? ` ${change.text} ${compareText}` : ` ${compareText}`))),
-    now && now.series.length > 1 && !compact ? sparkline(now.smoothed ? now.series : calm(now.series), `${m.name}, forløb i perioden${now.smoothed || now.series.length >= 21 ? ' (7 dages glidende)' : ''}`, change?.tone ?? '') : null,
-    // Knappens navn er dens synlige tekst; "Vis forklaring" lægges til for skærmlæsere.
-    h('span', { class: 'hidden-text' }, ' Vis forklaring'));
+    }, icon('info'));
+    const top = h('div', { class: 'kc-top' }, h('span', { class: 'kc-name' }, m.name), info);
+    const deltaChip = h('span', { class: `kc-delta ${change?.tone ?? 'none'}`, 'data-direction': change?.direction ?? 'none', title: change ? `${changeSummary(m, change)} ${compareText}` : compareText },
+      pillText, h('span', { class: 'hidden-text' }, change ? ` ${changeSummary(m, change)} ${compareText}` : ` ${compareText}`));
+    const longValue = now ? format(m, now.value).length : 0;
+    const body = [
+      h('strong', { class: `kc-value${longValue > 14 ? ' kc-xlong' : longValue > 11 ? ' kc-long' : ''}`, 'data-precise': now ? format(m, now.value, true) : '', title: now && m.unit === 'kr' ? `Præcist: ${format(m, now.value, true)}` : undefined }, now ? format(m, now.value) : 'Ingen data'),
+      deltaChip,
+      compact ? null : h('span', { class: 'kc-short' }, m.short),
+      status ? h('span', { class: `kc-status ${status.level}`, 'data-status': status.level }, status.text) : null,
+      now && now.series.length > 1 && !compact ? sparkline(now.smoothed ? now.series : calm(now.series), `${m.name}, forløb i perioden${now.smoothed || now.series.length >= 21 ? ' (7 dages glidende)' : ''}`, change?.tone ?? '') : null,
+    ];
+    // Resultat før skat åbner opstillingen, når man trykker på tallet.
+    const main = m.id === 'profit' && r.a?.found
+      ? h('div', { class: 'kc-main' }, top, h('button', { type: 'button', class: 'kc-body kc-open', 'aria-haspopup': 'dialog', 'data-test': 'open-statement', onclick: statement }, ...body, h('span', { class: 'kc-more-link' }, 'Se opstilling ›'), h('span', { class: 'hidden-text' }, ' Åbn opstilling')))
+      : h('div', { class: 'kc-main' }, top, h('div', { class: 'kc-body' }, ...body));
     li.append(main, more, ...(controls ? [controls] : []));
     li.classList.toggle('open', open);
     return li;
@@ -158,8 +178,8 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     h('ul', { class: 'lib-list' }, METRICS.map((m) => {
       const on = ids.includes(m.id);
       const why = m.unavailable?.(ctx) ?? null;
-      return h('li', { class: `lib-item${on ? ' on' : ''}`, 'data-name': `${m.name} ${m.explain}`.toLowerCase() },
-        h('div', {}, h('strong', {}, m.name), h('small', {}, why ?? m.explain.split('. ')[0]!)),
+      return h('li', { class: `lib-item${on ? ' on' : ''}`, 'data-name': `${m.name} ${m.meaning}`.toLowerCase() },
+        h('div', {}, h('strong', {}, m.name), h('small', {}, why ?? m.short)),
         on ? h('span', { class: 'tag tag-active' }, 'På overblikket')
           : h('button', { type: 'button', class: 'button', 'aria-label': `Tilføj ${m.name}`, disabled: !!why, onclick: () => { setLayout((d) => { d.ids.push(m.id); }); redraw(); } }, 'Tilføj'));
     })),
@@ -186,6 +206,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       h('div', { class: 'ov-main' },
         h('section', { class: 'ov-cards', 'aria-labelledby': 'k1', 'data-test': 'q-earn' }, h('h2', { id: 'k1', class: 'hidden-text' }, 'Nøgletal'), cards, compactRow),
         trendCard({ r, ctx, ids, redraw }),
+        attributionCard({ r, metaConnected: ctx.metaConnected, redraw }),
         h('div', { class: 'ov-two' },
           h('section', { class: 'card', 'aria-labelledby': 'k3', 'data-test': 'q-why' },
             h('h2', { id: 'k3' }, 'Hvad ændrede sig?'),
