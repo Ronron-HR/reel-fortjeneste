@@ -114,27 +114,30 @@ test.describe('2. ejer med manglende kostpriser', () => {
     const held = krIn((await page.locator('[data-test="trust"] .trust-head').textContent()) ?? '');
     expect(held).toBeGreaterThan(300);
 
-    // Omkostninger: forkerte beløb afvises, rigtige slår straks igennem.
-    await page.goto('./#/omkostninger');
-    const hoodie = page.locator('tr[data-product="hoodie"]');
-    await expect(hoodie.locator('.tag', { hasText: 'Mangler' }).first()).toBeVisible();
-    await expect(hoodie.locator('input[name="now-hoodie"]')).toHaveValue('');
-    await hoodie.locator('input[name="now-hoodie"]').fill('0');
-    await hoodie.locator('input[name="now-hoodie"]').blur();
-    await expect(hoodie.locator('.pc-problem')).toContainText('Ukendt er ikke 0 kr.');
-    await hoodie.locator('input[name="now-hoodie"]').fill('9999');
-    await hoodie.locator('input[name="now-hoodie"]').blur();
-    await expect(hoodie.locator('.pc-problem')).toContainText('højere end salgsprisen');
-    await hoodie.locator('input[name="now-hoodie"]').fill('72,00');
-    await hoodie.locator('input[name="now-hoodie"]').blur();
-    await expect(page.locator('tr[data-product="hoodie"] .tag', { hasText: 'Skrevet af dig' })).toBeVisible();
-    // Sidste år er stadig ukendt, til ejeren siger noget.
-    await expect(page.locator('tr[data-product="hoodie"] select')).toHaveValue('unknown');
-    await page.locator('tr[data-product="hoodie"] select').selectOption('same');
-    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Dagens pris bruges på sidste års salg');
-    // De andre varer mangler stadig.
+    // Omkostninger: forkerte beløb afvises, rigtige slår straks igennem og kræver en dato.
+    await page.goto('./#/omkostninger?vis=mangler');
+    await expect(page.locator('[data-test="cost-status"]')).toContainText('ukendt kostpris');
+    await expect(page.locator('tr[data-product="hoodie"] .tag', { hasText: 'Mangler' }).first()).toBeVisible();
+    await page.locator('[data-test="edit-hoodie"]').click();
+    const editor = page.locator('[data-test="price-editor"]');
+    await editor.locator('input[name="pris"]').fill('0');
+    await editor.locator('[data-test="price-save"]').click();
+    await expect(editor.locator('.pc-problem')).toContainText('Ukendt er ikke 0 kr.');
+    await editor.locator('input[name="pris"]').fill('9999');
+    await editor.locator('[data-test="price-save"]').click();
+    await expect(editor.locator('.pc-problem')).toContainText('højere end salgsprisen');
+    await editor.locator('input[name="pris"]').fill('72,00');
+    await editor.locator('[data-test="price-save"]').click();
+    await expect(page.locator('[data-test="write-status"]')).toContainText('Hoodie: 72,00 kr.');
+    // Varen har en pris nu, men ordrer før datoen er stadig ukendte, og det står der.
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('72,00 kr.');
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Mangler på');
     await expect(page.locator('tr[data-product="kasket"] .tag', { hasText: 'Mangler' }).first()).toBeVisible();
-    await expect(page.locator('[data-test="cost-status"] .pd-verdict')).toContainText('mangler');
+    await expect(page.locator('[data-test="cost-status"]')).toContainText('ukendt kostpris');
+    // Tidligere ordrer er stadig ukendte, til ejeren selv siger noget: dagens pris bruges ikke automatisk.
+    await page.getByLabel(/Vis kun varer uden kostpris/).uncheck();
+    await page.locator('[data-test="edit-hoodie"]').click();
+    await expect(page.locator('[data-test="price-estimate"]')).toContainText('Dagens pris bruges ikke automatisk');
   });
 });
 
@@ -377,7 +380,7 @@ test.describe('6. enkelhed: råd til, hurtige kostpriser og tablet', () => {
     await expect(page.locator('[data-test="afford-sum"] tr.sum td')).toHaveText(untouched);
   });
 
-  test('kostpriser kan indsættes fra et regneark med forhåndsvisning og fortrydes', async ({ page }) => {
+  test('kostpriser kan indsættes fra et regneark med forhåndsvisning, bekræftes og fortrydes', async ({ page }) => {
     await page.goto('./#/omkostninger');
     const box = page.locator('[data-test="import-box"]');
     await box.locator('summary').click();
@@ -386,14 +389,14 @@ test.describe('6. enkelhed: råd til, hurtige kostpriser og tablet', () => {
     await expect(preview.locator('tr[data-status="ok"]')).toHaveCount(3);
     await expect(preview.locator('tr[data-status="ukendt-vare"]')).toHaveCount(1);
     await box.getByRole('button', { name: 'Brug 3 priser' }).click();
-    const undo = page.locator('[data-test="cost-undo"]');
-    await expect(undo).toContainText('3 priser er brugt');
-    const hoodie = page.locator('tr[data-product="hoodie"] input[name="now-hoodie"]');
-    await expect(hoodie).toHaveValue('72,50');
-    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Skrevet af dig');
-    await undo.getByRole('button', { name: 'Fortryd' }).click();
-    await expect(page.locator('[data-test="cost-undo"]')).toContainText('fortrudt');
-    await expect(hoodie).not.toHaveValue('72,50');
+    // Intet er gemt, før det er bekræftet.
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Ingen ændringer endnu');
+    await page.locator('[data-test="confirm-yes"]').click();
+    await expect(page.locator('[data-test="write-status"]')).toContainText('3 priser er brugt');
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('1 ændring');
+    await page.locator('[data-test="saved"]').getByRole('button', { name: 'Fortryd' }).click();
+    await expect(page.locator('[data-test="write-status"]')).toContainText('fortrudt');
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Ingen ændringer endnu');
   });
 
   test('ukendt, 0 og for høje priser afvises i regnearket, og udgifter har tre svar', async ({ page }) => {
@@ -403,6 +406,7 @@ test.describe('6. enkelhed: råd til, hurtige kostpriser og tablet', () => {
     await box.getByRole('textbox', { name: /Kostpriser indsat/ }).fill('Hoodie;0\nKasket;9999\nFJ-XX-99;10');
     await expect(page.locator('[data-test="import-preview"] tr[data-status="ok"]')).toHaveCount(0);
     await expect(box.getByRole('button', { name: 'Brug priserne' })).toBeDisabled();
+    await page.goto('./#/omkostninger?sektion=faste');
     const ads = page.locator('[data-exp="ads"]');
     await expect(ads).toContainText('Ved ikke endnu');
     await expect(ads).toContainText('Tæller ikke med i resultatet endnu');
@@ -513,14 +517,16 @@ test.describe('7. appen: ét overblik med nøgletalskort og én periode overalt'
 
   test('en kostpris kan få en dato, og tidligere ordrer forklares som urørte', async ({ page }) => {
     await page.goto('./#/omkostninger');
-    const hoodie = page.locator('tr[data-product="hoodie"]');
-    await hoodie.locator('input[name="now-hoodie"]').fill('73,50');
-    await hoodie.locator('input[name="now-hoodie"]').blur();
-    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Gælder hele året');
-    await page.locator('tr[data-product="hoodie"] input[name="since-hoodie"]').fill('2026-11-10');
-    await page.locator('tr[data-product="hoodie"] input[name="since-hoodie"]').blur();
-    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('Ordrer før 2026-11-10');
-    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('omskrives ikke');
+    await page.locator('[data-test="edit-hoodie"]').click();
+    const editor = page.locator('[data-test="price-editor"]');
+    await editor.locator('input[name="pris"]').fill('73,50');
+    await editor.locator('input[name="fra"]').fill('2026-11-10');
+    await expect(page.locator('[data-test="price-impact"]')).toContainText('før 10. nov. 2026 ændres ikke');
+    await editor.locator('[data-test="price-save"]').click();
+    await expect(page.locator('[data-test="write-status"]')).toContainText('73,50 kr. fra 10. nov. 2026');
+    await expect(page.locator('tr[data-product="hoodie"]')).toContainText('seneste fra 10. nov. 2026');
+    await page.locator('[data-test="edit-hoodie"]').click();
+    await expect(page.locator('[data-test="price-history"]')).toContainText('Fra 10. nov. 2026: 73,50 kr.');
   });
 
   test('Hvad har jeg råd til? viser laveste saldo og advarer, når pengene løber tør undervejs', async ({ page }) => {
@@ -645,12 +651,12 @@ test.describe('9. hel forhandlerrejse uden udviklerviden', () => {
     await expect(page.locator('[data-test="afford-sum"]')).toContainText('Nyt varekøb');
     // Omkostninger: vej til import, og fortryd.
     await page.goto('./#/omkostninger');
-    await page.locator('[data-test="cost-jump"]').getByRole('button', { name: 'Importere priser fra et regneark' }).click();
-    await expect(page.locator('[data-test="import-box"]')).toHaveAttribute('open', '');
+    await page.locator('[data-test="import-box"] summary').click();
     await page.getByRole('button', { name: 'Prøv med et eksempel' }).click();
     await page.getByRole('button', { name: 'Brug 3 priser' }).click();
-    await page.locator('[data-test="cost-undo"]').getByRole('button', { name: 'Fortryd' }).click();
-    await expect(page.locator('[data-test="cost-undo"]')).toContainText('fortrudt');
+    await page.locator('[data-test="confirm-yes"]').click();
+    await page.locator('[data-test="saved"]').getByRole('button', { name: 'Fortryd' }).click();
+    await expect(page.locator('[data-test="write-status"]')).toContainText('fortrudt');
     await noHorizontalScroll(page);
   });
 });

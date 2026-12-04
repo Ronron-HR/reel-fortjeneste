@@ -14,7 +14,8 @@ import { explainAds, explained, explainFees, explainForecast, explainLink, expla
 import { h, type Child } from '../dom.ts';
 import { compared, compareMode } from '../compared.ts';
 import { feesByMethod, graphSeries, incompleteOrders, kpis, lossOrders, periodWaterfall } from '../model.ts';
-import { goal, link, readRules, warningRules } from '../state.ts';
+import { goal, link, warningRules } from '../state.ts';
+import { source } from '../source.ts';
 import { comparison, overviewExport, sourcedStatement } from './details.ts';
 import { checklistCard } from './checklist.ts';
 import { keyFigures } from './kpis.ts';
@@ -247,9 +248,9 @@ function feeCard(report: PeriodReport): Child {
     h('p', { class: 'headline' }, found.text),
     found.difference !== null && h('p', { class: 'muted' },
       `Gennemsnit af ${found.count} MobilePay- og ${found.referenceCount} kortordrer.`),
-    h('p', { class: 'muted' }, tag(readRules() ? 'Dine satser' : 'Opdigtede satser', 'tag-demo'), ' Gebyrerne er skøn.'),
+    h('p', { class: 'muted' }, tag(source().settings().get('feeRules').some((r) => r.basisConfirmed) ? 'Dine satser' : 'Opdigtede satser', 'tag-demo'), ' Gebyrerne er skøn, når butikkens data ikke har det faktiske beløb.'),
     explainLink('gebyrer', () => explainFees(feesByMethod(report))),
-    h('a', { class: 'more-link', href: '#/indstillinger' }, 'Se satserne'));
+    h('a', { class: 'more-link', href: '#/omkostninger?sektion=gebyrer' }, 'Se og ret satserne'));
 }
 
 function attention(report: PeriodReport, query: URLSearchParams): Child {

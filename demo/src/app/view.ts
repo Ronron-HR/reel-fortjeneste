@@ -53,11 +53,12 @@ export function setLayout(change: (draft: Layout) => void): Layout {
   change(next);
   // Fastgjorte kort står altid først, i den rækkefølge de er valgt.
   next.ids = [...next.ids.filter((i) => next.pinned.includes(i)), ...next.ids.filter((i) => !next.pinned.includes(i))];
-  const where = source().settings().where === 'browser' ? 'i denne browser' : 'på din konto';
-  void source().settings().put('dashboard', next).then((result) => {
-    if (result.ok) confirmSaved(`Dit dashboard er gemt ${where}`);
-    else confirmSaved(result.message);
-  });
+  // Siden vises med den nye værdi med det samme; en fejl rulles tilbage og meldes, og siden tegnes igen.
+  const store = source().settings();
+  const where = store.where === 'browser' ? 'i denne browser' : 'på din konto';
+  const result = store.put('dashboard', next);
+  confirmSaved(`Dit dashboard er gemt ${where}`);
+  void result.then((done) => { if (!done.ok) confirmSaved(done.message); });
   return next;
 }
 export const resetLayout = (): void => { void source().settings().reset('dashboard'); };

@@ -1,5 +1,5 @@
 /** Ordredetaljen: svaret først, så en afregning i tre grupper ned til "Fortjeneste på ordren". */
-import { formatKr, isEstimate, marginTenths, parseKr, sumTotals, type Known, type OrderResult, type Ore } from '@reel/engine';
+import { feeOrigin, formatKr, isEstimate, marginTenths, parseKr, sumTotals, type Known, type Order, type OrderResult, type Ore } from '@reel/engine';
 import { explainAdShare, explainCost, explainFee, explainVat, orderAdvice, type AdviceFacts, type Breakdown } from '@reel/screens';
 import { figureButton, showBreakdown } from '@reel/screens/dom';
 import { shipmentOf } from '../../data/carriers.ts';
@@ -7,7 +7,8 @@ import { methodOf } from '../../data/payments.ts';
 import { breakEvenOrder, otherReasons, returnsByProduct, typicalCostShare, whyLoss } from '../analysis.ts';
 import { assignCustomers } from '../../data/concept.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
-import { DEMO_RULES } from '../../data/rules.ts';
+import { basisText, percentText } from '../costs/fees.ts';
+import { source } from '../source.ts';
 import { waterfallChart } from '../charts.ts';
 import { explainLink, explainOrder } from '../explain.ts';
 import { h, type Child } from '../dom.ts';
@@ -15,10 +16,28 @@ import { orderWaterfall } from '../model.ts';
 import { isSimulated } from '../scenario.ts';
 import { sourceKind } from '../advanced.ts';
 import { sourceTag } from './tools.ts';
-import { link, readRules, readScenario, setScenario } from '../state.ts';
+import { link, readScenario, setScenario } from '../state.ts';
 import {
   day, dayYear, empty, marginValue, marked, MISSING_LABEL, missingTags, money, orderLink, result, simTag, tag, tone, type Context,
 } from '../ui.ts';
+
+/** Ordren er allerede udfyldt af reglen; for at finde reglen igen spørges der, som om gebyret manglede. */
+const ruleBehind = (order: Order) => feeOrigin({ ...order, costs: { ...order.costs, paymentFee: { ore: null, source: order.costs.paymentFee.source } } },
+  methodOf(order), source().settings().get('feeRules'));
+
+/** Hvilken regel der gav et skønnet gebyr, så man kan se, hvorfor tallet er, som det er. */
+function feeWhy(order: Order): string {
+  const origin = ruleBehind(order);
+  if (origin.kind !== 'rule') return `${methodOf(order)}, efter gebyrreglen under Omkostninger`;
+  const r = origin.rule;
+  return `${methodOf(order)}: ${percentText(r.basisPoints)}${r.fixedOre ? ` + ${formatKr(r.fixedOre)}` : ''} (${basisText(r)}), regel fra ${dayYear(r.validFrom)}, grundlag ${r.basisConfirmed ? 'bekræftet' : 'ubekræftet (skøn)'}`;
+}
+
+/** Satsen bag et skønnet gebyr (til regnestykket). undefined, når gebyret er faktisk eller ikke kan skønnes. */
+function feeRuleFor(order: Order): { basisPoints: number; fixedOre: number } | undefined {
+  const origin = ruleBehind(order);
+  return origin.kind === 'rule' ? { basisPoints: origin.rule.basisPoints, fixedOre: origin.rule.fixedOre } : undefined;
+}
 
 /** `current` genberegner data, så en simulering slår igennem uden at tegne indtastningsfeltet om. */
 export function orderDetail(number: string, context: Context, current: () => Context, refreshBanner: () => void): Child {
@@ -92,7 +111,7 @@ export function orderDetail(number: string, context: Context, current: () => Con
       vat: (value) => explainFigure(value, 'moms', () => explainVat(next)),
       ads: (value) => explainFigure(value, 'annoncer', () => explainAdShare(next, sameDay, spend)),
       fee: (value) => explainFigure(value, 'betalingsgebyr', () => explainFee(next, methodOf(next.order),
-        (readRules() ?? DEMO_RULES).fees[methodOf(next.order)])),
+        feeRuleFor(next.order))),
     });
     const advice = orderAdvice(next, facts);
     suggestion.hidden = !advice;
@@ -211,7 +230,7 @@ function statementRows(found: OrderResult, advanced: boolean, explain: Record<'v
   const after = [
     ...(returnFreight > 0 ? [cost(['Returfragt', h('small', {}, 'Fragt for returvaren (demodata)')], returnFreight)] : []),
     known(['Betalingsgebyr', h('small', {}, isEstimate(order.costs.paymentFee)
-      ? `${methodOf(order)}, efter reglen i Indstillinger` : `${methodOf(order)} (demodata)`)], order.costs.paymentFee, explain.fee),
+      ? feeWhy(order) : `${methodOf(order)} (demodata)`)], order.costs.paymentFee, explain.fee),
     known('Emballage', order.costs.packaging),
     known('Pluk og pak', order.costs.pickPack),
     row('Annoncer', explain.ads(minus(totals.ads)), 'part'),

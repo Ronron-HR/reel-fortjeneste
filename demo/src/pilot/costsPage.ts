@@ -1,16 +1,24 @@
 /**
- * Omkostninger: kostpriser og andre udgifter samlet ét sted. Rettelser slår straks igennem i alle tal.
- * Ukendt er aldrig 0; sidste års pris arves aldrig uden, at butiksejeren siger det.
+ * Omkostninger: ét sted, hvor man kan se, hvad der findes, hvad der mangler, hvad der er skønnet, hvad man selv kan rette, og hvad
+ * en ændring påvirker. Under oversigten ligger fem afsnit (kostpriser, betalingsgebyrer, fragt, emballage/pluk-pak, faste og øvrige
+ * udgifter); ét ad gangen, så siden er overskuelig. Alle skrivehandlinger går gennem datakildens indstillinger og kan fortrydes.
+ * Ukendt er aldrig 0, og sidste års pris arves aldrig uden, at butiksejeren siger det.
  */
-import type { Ore } from '@reel/engine';
+import { isEstimate, type Ore } from '@reel/engine';
 import { missingProducts } from '@reel/screens';
-import { h, type Child } from '../dom.ts';
+import { methodOf } from '../../data/payments.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
-import { plural, type Context } from '../ui.ts';
-import { costBulk, costTable, expensesForm } from './costs.ts';
-import { costFilter, costTools, costUndoBar } from './costTools.ts';
-import { trustLine } from './shared.ts';
+import { feeSection } from '../costs/fees.ts';
+import { noteBar } from '../costs/flow.ts';
+import { priceSection, showMissing } from '../costs/prices.ts';
+import { ruleSection } from '../costs/rules.ts';
+import { countFees, countOrderCost, countUnitCost, levelOf, total, type Count, type Level } from '../costs/status.ts';
+import { h, type Child } from '../dom.ts';
+import { source } from '../source.ts';
+import { plural, tag, type Context } from '../ui.ts';
+import { expensesForm } from './costs.ts';
 import { resetButton } from './onboarding.ts';
+import { trustLine } from './shared.ts';
 import { pilot } from './state.ts';
 
 /** "3 af 4 varer står for 91 % af salget med ukendt kostpris." null, når intet mangler. */
@@ -26,36 +34,88 @@ export function impactLine(context: Context): { text: string; total: Ore; count:
   return { text, total: all, count: rows.length };
 }
 
+type SectionId = 'kostpriser' | 'gebyrer' | 'fragt' | 'emballage' | 'faste';
+const SECTIONS: { id: SectionId; title: string }[] = [
+  { id: 'kostpriser', title: 'Kostpriser' }, { id: 'gebyrer', title: 'Betalingsgebyrer' }, { id: 'fragt', title: 'Fragt' },
+  { id: 'emballage', title: 'Emballage og pluk/pak' }, { id: 'faste', title: 'Faste og øvrige udgifter' },
+];
+const isSection = (value: string | null): value is SectionId => SECTIONS.some((s) => s.id === value);
+
+const LEVEL: Record<Level, { text: string; kind: string }> = {
+  complete: { text: 'Komplet', kind: 'tag-active' }, estimated: { text: 'Delvist skønnet', kind: 'tag-demo' }, missing: { text: 'Mangler', kind: 'tag-missing' },
+};
+const sum = (a: Count, b: Count): Count => ({ actual: a.actual + b.actual, estimated: a.estimated + b.estimated, missing: a.missing + b.missing });
+
+let lastView: string | null = null;
+
 export function costsPage(context: Context, redraw: () => void): Child {
+  const query = context.query;
+  const wanted = query.get('sektion');
+  const active: SectionId = isSection(wanted) ? wanted : 'kostpriser';
+  const view = query.get('vis');
+  if (view !== lastView) { lastView = view; showMissing(view === 'mangler'); }
   const w = context.world();
+  const orders = w.data.orders;
   const report = w.report(DATA_RANGE);
   const impact = impactLine(context);
   const own = pilot();
+  const settings = source().settings();
+
+  const units = countUnitCost(orders);
+  const fees = countFees(orders, methodOf, settings.get('feeRules'));
+  const shipping = countOrderCost(orders, 'shipping');
+  const packing = sum(countOrderCost(orders, 'packaging'), countOrderCost(orders, 'pickPack'));
+  const fixed = w.data.fixedCosts;
+  const fixedEstimated = fixed.filter((f) => isEstimate({ ore: f.ore, source: f.source })).length;
+  const fixedCount: Count = { actual: fixed.length - fixedEstimated, estimated: fixedEstimated, missing: 0 };
+  const fixedUnknown = fixed.length === 0 && !own.expenses.has.includes('fixed') && !(own.expenses.none ?? []).includes('fixed');
+
+  const link = (id: SectionId, extra = '') => `#/omkostninger?sektion=${id}${extra}`;
+  const row = (id: SectionId, name: string, count: Count, unit: string, edit: string, affects: string, extra = '', forced?: Level) => {
+    const level = forced ?? levelOf(count);
+    const st = level === 'estimated' && count.estimated > count.actual ? { text: 'Mest skønnet', kind: 'tag-demo' } : LEVEL[level];
+    return h('tr', { 'data-cost': id },
+      h('th', { scope: 'row' }, h('a', { href: link(id, extra), 'aria-label': `${name}: se og ret` }, name)),
+      h('td', { 'data-label': 'Status' }, tag(st.text, st.kind)),
+      h('td', { 'data-label': 'Findes' }, `${count.actual} af ${total(count)} ${unit}`, count.estimated ? h('small', {}, `${count.estimated} er skønnet`) : null),
+      h('td', { 'data-label': 'Mangler' }, count.missing ? h('strong', {}, `${count.missing} ${unit}`) : '–'),
+      h('td', { 'data-label': 'Kan rettes' }, edit),
+      h('td', { 'data-label': 'En ændring påvirker' }, affects));
+  };
+
+  const overview = h('section', { class: 'pd-q', 'aria-labelledby': 'cx-overview', 'data-test': 'cost-overview' },
+    h('h2', { id: 'cx-overview' }, 'Hvad findes, og hvad mangler'),
+    h('p', { class: 'pd-verdict', 'data-answer': true, 'data-test': 'cost-status' }, impact ? impact.text : 'Alle varer har en kostpris.'),
+    h('table', { class: 'pc-table cardable cx-table cx-overview' },
+      h('caption', { class: 'hidden-text' }, 'Omkostninger: status pr. gruppe'),
+      h('thead', {}, h('tr', {}, ['Gruppe', 'Status', 'Findes', 'Mangler', 'Kan rettes', 'En ændring påvirker'].map((t) => h('th', { scope: 'col' }, t)))),
+      h('tbody', {},
+        row('kostpriser', 'Kostpriser', units, 'varelinjer', 'Ja: pr. vare, flere ad gangen eller fra regneark', 'Fortjenesten fra den dato, prisen gælder fra. Tidligere ordrer ændres ikke.', units.missing ? '&vis=mangler' : ''),
+        row('gebyrer', 'Betalingsgebyrer', fees, 'ordrer', 'Ja: regler pr. betalingsmetode', 'Kun ordrer uden faktisk gebyr fra regelens startdato. Gamle ordrer ændres ikke.'),
+        row('fragt', 'Fragt (din udgift)', shipping, 'ordrer', 'Ja: satser pr. fragtfirma og pakke', 'Ordrer uden faktisk fragtomkostning fra datoen. Kundens fragtbetaling er indtægt og ændres ikke her.'),
+        row('emballage', 'Emballage og pluk/pak', packing, 'beløb', 'Ja: sats pr. ordre og pr. vare', 'Ordrer uden faktisk beløb fra datoen.'),
+        row('faste', 'Faste og øvrige udgifter', fixedCount, 'dage', 'Ja: månedligt beløb og andre udgifter', 'Dage i måneder uden faktisk fast udgift fra datoen.', '', fixedUnknown ? 'missing' : undefined))),
+    h('p', { class: 'muted' }, `Tallene gælder alle eksempelordrer fra 1. januar 2025 og til i dag (${plural(orders.length, 'ordre', 'ordrer')}). Faktisk betyder, at tallet står i butikkens data. Skønnet er udfyldt af en regel eller et estimat, du har godkendt. Mangler er ukendt og tæller aldrig som 0 kr.`),
+    trustLine(report, '#/omkostninger'));
+
+  const nav = h('nav', { class: 'cx-nav', 'aria-label': 'Omkostningsgrupper', 'data-test': 'cost-nav' },
+    SECTIONS.map((s) => h('a', { href: link(s.id), class: 'cx-tab', 'aria-current': s.id === active ? 'page' : undefined, 'data-section-link': s.id }, s.title)));
+
+  const body = (() => {
+    if (active === 'kostpriser') return priceSection(context, redraw);
+    if (active === 'gebyrer') return feeSection(context, redraw);
+    if (active === 'faste') return h('div', { class: 'cx-section' }, ruleSection('faste', context, redraw), h('h3', {}, 'Øvrige udgifter'), expensesForm(redraw, context, ['ads', 'fixed']));
+    return ruleSection(active, context, redraw);
+  })();
+  const title = SECTIONS.find((s) => s.id === active)?.title ?? '';
+
   return h('div', { class: 'pd' },
     h('header', { class: 'pd-head' }, h('h1', {}, 'Omkostninger'),
-      h('p', { class: 'muted' }, 'Rettelser slår igennem i alle tal og gemmes kun i denne browser.')),
-    h('section', { class: 'pd-q', 'data-test': 'cost-status' },
-      h('p', { class: 'pd-verdict', 'data-answer': true }, impact ? impact.text : 'Alle varer har en kostpris.'),
-      trustLine(report, '#/omkostninger')),
-    h('section', { class: 'pd-q', 'aria-labelledby': 'k1' },
-      h('h2', { id: 'k1' }, 'Varernes kostpris'),
-      h('p', { class: 'muted' }, 'Kostpris pr. stk. uden moms. Skriv prisen direkte i rækken. En vare uden pris tæller ikke som 0 kr., men holdes ude af fortjenesten. Har prisen været en anden sidste år, så skriv den; ellers siger du selv, at dagens pris også gjaldt.'),
-      costUndoBar(redraw),
-      costTools(redraw),
-      costBulk(redraw),
-      costFilter(),
-      costTable(context, redraw, { onlyMissing: false })),
-    h('nav', { class: 'pc-jump', 'aria-label': 'Hvad vil du gøre?', 'data-test': 'cost-jump' },
-      h('p', { class: 'pc-jump-title' }, 'Hvad vil du gøre?'),
-      h('ul', {}, [
-        ['Skrive en manglende kostpris', () => document.getElementById('k1')?.scrollIntoView({ behavior: 'smooth' })],
-        ['Ændre en pris fra en bestemt dato', () => document.getElementById('k1')?.scrollIntoView({ behavior: 'smooth' })],
-        ['Importere priser fra et regneark', () => { const box = document.querySelector<HTMLDetailsElement>('[data-test="import-box"]'); if (box) { box.open = true; box.scrollIntoView({ behavior: 'smooth' }); } }],
-        ['Rette fragt, gebyrer og faste udgifter', () => document.getElementById('k2')?.scrollIntoView({ behavior: 'smooth' })],
-      ].map(([text, go]) => h('li', {}, h('button', { type: 'button', class: 'link', onclick: go as () => void }, text as string))).concat([h('li', {}, h('a', { class: 'more-link', href: '#/likviditet' }, 'Skrive banksaldo og kommende betalinger →'))]))),
-    h('section', { class: 'pd-q', id: 'udgifter', 'aria-labelledby': 'k2' },
-      h('h2', { id: 'k2' }, 'Andre udgifter'),
-      expensesForm(redraw, context)),
+      h('p', { class: 'muted' }, `Her ser du, hvad der findes, mangler og er skønnet, og retter det. ${settings.where === 'browser' ? 'Rettelser gemmes kun i denne browser (eksempeldata).' : 'Rettelser gemmes på din konto.'} Butik: ${settings.shop.name} (${settings.shop.note.toLowerCase()}).`)),
+    noteBar(),
+    overview,
+    nav,
+    h('section', { class: 'pd-q', 'aria-labelledby': 'cx-title', 'data-test': 'cost-section' }, h('h2', { id: 'cx-title' }, title), body),
     h('section', { class: 'pd-q' },
       h('h2', {}, 'Opsætning og demodata'),
       h('p', { class: 'muted' }, own.onboarding === 'faerdig' ? 'Opsætningen er færdig.' : 'Opsætningen er ikke færdig.'),

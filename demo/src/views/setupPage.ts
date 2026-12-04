@@ -8,7 +8,6 @@ import { logoSlot, stepList } from '@reel/screens/dom';
 import { h, type Child } from '../dom.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { DEMO_RULES } from '../../data/rules.ts';
-import { readRules } from '../state.ts';
 import { dataTable, keepInAddress, tag, type Context } from '../ui.ts';
 
 const STEPS = ['Opret konto', 'Forbind Shopify', 'Hent historik', 'Forbind annoncer', 'Omkostninger'];
@@ -85,12 +84,11 @@ function step(context: Context, current: number, actions: (next: string, back?: 
     ];
   }
   if (current === 4) {
-    const own = readRules();
-    const values = rulesToValues(own ?? DEMO_RULES);
-    const rules = own ?? DEMO_RULES;
+    const rules = DEMO_RULES;
+    const values = rulesToValues(rules);
     const fixed = context.report(DATA_RANGE).fixed;
     return [
-      title('Dine omkostninger', tag(own ? 'Dine satser' : 'Opdigtede satser', 'tag-demo')),
+      title('Dine omkostninger', tag('Opdigtede satser', 'tag-demo')),
       h('p', {}, 'Udfyld det, du kender. Resten kan rettes senere. Alle beløb er uden moms.'),
       h('dl', { class: 'facts' },
         fact('Emballage pr. ordre', amount(values['packaging'])),
@@ -98,7 +96,7 @@ function step(context: Context, current: number, actions: (next: string, back?: 
         fact('Pluk og pak pr. vare', amount(values['pickPackItem'])),
         fact('Fragt, lille pakke (GLS)', rules.shipping.GLS?.S === undefined ? 'Mangler' : formatKr(rules.shipping.GLS.S)),
         fact('Faste udgifter, seneste 30 dage', formatKr(fixed))),
-      h('p', {}, h('a', { class: 'more-link', href: '#/indstillinger' }, 'Ret reglerne i Indstillinger')),
+      h('p', {}, h('a', { class: 'more-link', href: '#/omkostninger?sektion=fragt' }, 'Ret reglerne under Omkostninger')),
       actions('Se mine tal'),
     ];
   }

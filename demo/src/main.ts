@@ -7,6 +7,7 @@ import './om/overview.css';
 import './studio/studio.css';
 import './studio/pilot.css';
 import './app/system.css';
+import './costs/costs.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
 import { DATA_RANGE, FULL_RANGE } from '../data/periods.ts';
@@ -22,7 +23,10 @@ import { composeHeader, WIDE } from './app/pageHead.ts';
 import { nextTask } from './task.ts';
 import { conceptTabs, drawMenus, sectionOf } from './nav.ts';
 import { markSimulated, withCostScenario } from './scenario.ts';
-import { clearScenarios, periodFrom, readRules, readScenario, saveRules, tick } from './state.ts';
+import { clearScenarios, periodFrom, readScenario, tick } from './state.ts';
+import { source as source_ } from './source.ts';
+import { SHOPS } from './shops.ts';
+import { settingsFor } from './settings.ts';
 import { openSearch } from './search.ts';
 import { endTour, startTour } from './tour.ts';
 import { tourSteps } from './tourSteps.ts';
@@ -80,7 +84,7 @@ let periodNote: string | null = null;
 const INDEPENDENT: Record<string, string> = {
   likviditet: 'Følger ikke periodevalget: viser din saldo og de kommende betalinger fra i dag.',
   planlaeg: 'Følger ikke periodevalget: regner fra i dag og frem.',
-  omkostninger: 'Følger ikke periodevalget: omkostningerne gælder alle ordrer; en ny kostpris kan få en startdato.',
+  omkostninger: 'Følger ikke periodevalget: omkostningerne gælder alle ordrer; en ny sats eller kostpris gælder fra en startdato, og tidligere ordrer ændres ikke.',
   indstillinger: 'Følger ikke periodevalget: indstillingerne gælder hele butikken.',
   forbindelser: 'Følger ikke periodevalget: viser status for forbindelserne lige nu.',
   start: 'Følger ikke periodevalget.',
@@ -142,6 +146,7 @@ function route() {
 /** Så længe en simulering er gemt, siger alle sider det. */
 function drawBanner() {
   const [shipping, costs] = [readScenario('fragt'), readScenario('kostpris')];
+  const shop = source_().activeShop();
   const active = source?.orders.some((o) => o.id in shipping || o.lines.some((l) => l.id in costs));
   const line = (text: string, reset: () => void) => h('p', { role: 'status' }, `${text} · `,
     h('button', {
@@ -151,7 +156,7 @@ function drawBanner() {
     }, 'Nulstil'));
   banner.replaceChildren(...[
     active && line('Simulering aktiv', clearScenarios),
-    readRules() && line('Dine egne omkostningsregler', () => saveRules(null)),
+    shop.id !== SHOPS[0]?.id && h('p', { role: 'status', 'data-test': 'shop-banner' }, `Butik: ${shop.name} (${shop.note.toLowerCase()}) · `, h('button', { type: 'button', class: 'link', onclick: () => { source_().selectShop(SHOPS[0]!.id); render(); } }, `Skift til ${SHOPS[0]!.name}`)),
   ].filter((n): n is HTMLParagraphElement => !!n));
 }
 
@@ -367,4 +372,6 @@ window.addEventListener('hashchange', () => {
   lastPath = path;
 });
 lastPath = location.hash.split('?')[0]!;
+// En skrivning, der mislykkes, ruller indstillingen tilbage; siden skal så vise det rigtige.
+for (const shop of SHOPS) settingsFor(shop).onRollback(() => render());
 void load();

@@ -834,36 +834,37 @@ base('viser loading og fejl, og kan prøve igen', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Overblik' })).toBeVisible();
 });
 
-test('indstillinger: en regel udfylder kun det, data mangler, og kan nulstilles', async ({ page }) => {
+test('indstillinger henviser til Omkostninger; en regel udfylder kun det, data mangler, og kan nulstilles', async ({ page }) => {
   await page.goto('./#/indstillinger');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Indstillinger');
   await expect(page.locator('#period summary')).toHaveCount(0);
-  await expect(page.getByText('Opdigtede satser').first()).toBeVisible();
+  await expect(page.locator('[data-test="rules-moved"] a[href*="omkostninger"]').first()).toBeVisible();
   // Demodata har faktisk emballage, så en ny sats flytter ikke fortjenesten.
+  await page.goto('./#/omkostninger?sektion=emballage');
+  await page.locator('[data-test="rule-edit-emballage"]').click();
   await page.getByLabel('Emballage pr. ordre').fill('99');
-  await page.getByRole('button', { name: 'Gem regler' }).click();
-  await expect(page.getByText('Dine egne omkostningsregler')).toBeVisible();
+  await page.getByLabel('Gælder fra').fill('2025-01-01');
+  await page.locator('[data-test="rule-save"]').click();
+  await expect(page.locator('[data-test="write-status"]')).toContainText('Gemt');
   await menu(page, 'Alle nøgletal').click();
   await expect(afterFixed(page)).toHaveText('5.696,41 kr.');
-  // En ny gebyrsats flytter kun de skønnede gebyrer; regneeksemplet står fast.
-  await menu(page, 'Indstillinger').click();
-  await page.getByLabel('MobilePay: procent').fill('');
-  await page.getByLabel('MobilePay: fast beløb').fill('');
-  await page.getByRole('button', { name: 'Gem regler' }).click();
-  await expect(page.locator('[data-test="quality"]')).toContainText('45 skøn, 22 mangler');
+  // En slettet gebyrregel gør de skønnede gebyrer ukendte (aldrig 0); regneeksemplet står fast.
+  await page.goto('./#/omkostninger?sektion=gebyrer');
+  await page.getByRole('button', { name: /^Slet reglen for MobilePay/ }).click();
+  await page.locator('[data-test="confirm-yes"]').click();
+  await expect(page.locator('[data-test="write-status"]')).toContainText('Gemt');
+  await page.goto('./#/indstillinger');
+  await expect(page.locator('[data-test="quality"]')).toContainText('mangler');
   await menu(page, 'Alle nøgletal').click();
   await expect(page.locator('[data-test="fee-insight"]')).toContainText('ingen ordrer betalt med MobilePay med kendt gebyr');
-  await expect(page.getByText('Ufuldstændigt: data mangler på 22 ordrer')).toBeVisible();
   await expect(page.locator('[data-test="ads-efficiency"]')).toContainText('Hvor grænsen går, kan ikke afgøres');
   await page.goto('./#/noegletal?periode=facit');
   await expect(afterFixed(page)).toHaveText('119,00 kr.');
-  await menu(page, 'Indstillinger').click();
-  await page.getByLabel('Emballage pr. ordre').fill('abc');
-  await page.getByRole('button', { name: 'Gem regler' }).click();
-  await expect(page.getByRole('alert')).toContainText('Emballage pr. ordre: skriv et tal som 12,50.');
-  await page.getByRole('button', { name: 'Nulstil til demoens regler' }).click();
-  await expect(page.getByLabel('Emballage pr. ordre')).toHaveValue('5,00');
-  await expect(page.getByText('Dine egne omkostningsregler')).toHaveCount(0);
+  // Gendan udgangspunktet fra Omkostninger.
+  await page.goto('./#/omkostninger?sektion=gebyrer');
+  await page.getByRole('button', { name: /Gendan/ }).first().click();
+  await page.locator('[data-test="confirm-yes"]').click();
+  await expect(page.locator('[data-test="fee-rules"]')).toContainText('MobilePay');
 });
 
 

@@ -14,6 +14,7 @@ import { h, type Child } from '../dom.ts';
 import { clearScenarios, saveRules } from '../state.ts';
 import { keepInAddress, tag, type Context } from '../ui.ts';
 import { clearUndo } from './costHistory.ts';
+import { source } from '../source.ts';
 import { impactLine } from './costsPage.ts';
 import { costBulk, costTable, expensesForm, startMissing } from './costs.ts';
 import { costFilter, costTools, costUndoBar } from './costTools.ts';
@@ -39,6 +40,7 @@ export function resetButton(redraw: () => void): HTMLElement {
       clearScenarios();
       clearUndo();
       saveRules(null);
+      for (const key of ['feeRules', 'ruleVersions', 'costPrices', 'dashboard'] as const) void source().settings().reset(key);
       history.replaceState(null, '', location.pathname);
       redraw();
     },

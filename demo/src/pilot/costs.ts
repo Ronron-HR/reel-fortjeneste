@@ -2,14 +2,14 @@
  * Kostpriser og andre udgifter: ét sted, der bruges både i opsætningen og på siden Omkostninger. Ukendt er
  * aldrig 0. Rettelser slår straks igennem i alle tal, og "gælder samme pris sidste år?" skal bekræftes.
  */
-import { formatKr, parseKr, rulesToValues, type Ore } from '@reel/engine';
+import { formatKr, parseKr, type Ore } from '@reel/engine';
 import { COST_YEAR_START, figures, missingProducts, type CostEntry, type MissingProduct } from '@reel/screens';
 import { segmented } from '@reel/screens/dom';
 import { CATALOG, PILOT_MISSING } from '../../data/pilot.ts';
-import { DEMO_RULES } from '../../data/rules.ts';
 import { DATA_RANGE } from '../../data/periods.ts';
 import { h, type Child } from '../dom.ts';
-import { readRules, saveRules } from '../state.ts';
+import { source } from '../source.ts';
+import { percentText } from '../costs/fees.ts';
 import { tag, type Context } from '../ui.ts';
 import { pushUndo } from './costHistory.ts';
 import { pilot, update } from './state.ts';
@@ -137,10 +137,9 @@ export function averages(context: Context): { orders: number; shipping: Ore; pac
 type Answer = 'ukendt' | 'nej' | 'ja';
 
 /** Udgifter ud over varekøb i hverdagssprog: det, der er bekræftet, det, der er skønnet, og det, der mangler. */
-export function expensesForm(redraw: () => void, context?: Context): HTMLElement {
+export function expensesForm(redraw: () => void, context?: Context, parts: readonly string[] = ['shipping', 'packaging', 'fees', 'ads', 'fixed']): HTMLElement {
   const own = pilot().expenses;
-  const rules = readRules() ?? DEMO_RULES;
-  const values = rulesToValues(rules);
+  const feeRules = source().settings().get('feeRules');
   const avg = context ? averages(context) : null;
   const answer = (key: string): Answer => (own.has.includes(key) ? 'ja' : (own.none ?? []).includes(key) ? 'nej' : 'ukendt');
   const choose = (key: string, label: string) => segmented(label, [['ukendt', 'Ved ikke endnu'], ['nej', 'Nej, ingen'], ['ja', 'Ja']] as const, answer(key), (value) => {
@@ -160,26 +159,26 @@ export function expensesForm(redraw: () => void, context?: Context): HTMLElement
     redraw();
     return null;
   });
-  const section = (title: string, state: Child, body: Child, key?: string) => h('li', { class: 'pc-exp', 'data-exp': key },
-    h('div', { class: 'pc-exp-head' }, h('h3', {}, title), state), body);
+  const section = (title: string, state: Child, body: Child, key: string) => (parts.includes(key) ? h('li', { class: 'pc-exp', 'data-exp': key },
+    h('div', { class: 'pc-exp-head' }, h('h3', {}, title), state), body) : null);
   const stateOf = (key: 'ads' | 'fixed', amount: Ore | null): Child => {
     const a = answer(key);
     return a === 'ja' ? (amount ? tag('Skøn', 'tag-demo') : tag('Mangler', 'tag-missing')) : a === 'nej' ? tag('Bekræftet: ingen', 'tag-active') : tag('Ved ikke endnu', 'tag-missing');
   };
   const unknownNote = (key: string) => (answer(key) === 'ukendt' ? h('p', { class: 'muted' }, 'Tæller ikke med i resultatet endnu, så resultatet før skat kan være højere, end det i virkeligheden er.') : null);
-  const fees = ['Kort', 'MobilePay', 'Klarna'].map((m) => `${m} ${values[`fee.${m}.percent`] ?? ''} % + ${values[`fee.${m}.fixed`] ?? ''} kr.`).join(' · ');
+  const today = context?.file.today ?? '9999-12-31';
+  const fees = feeRules.filter((r) => r.validFrom <= today && (r.validTo === null || r.validTo >= today)).map((r) => `${r.method} ${percentText(r.basisPoints)}`).join(' · ') || 'ingen regler';
   return h('div', { class: 'pc-expenses', 'data-test': 'expenses' },
     h('p', { class: 'pc-legend-states' },
       tag('Bekræftet', 'tag-active'), ' kommer fra butikkens egne data eller er indtastet af dig. ', tag('Skøn', 'tag-demo'), ' er en sats eller et beløb, du har sat. ', tag('Mangler', 'tag-missing'), ' er ukendt og tæller aldrig som 0 kr.'),
     h('ul', { class: 'pc-exp-list' },
       section('Hvad koster det dig normalt at sende en pakke?', tag('Bekræftet', 'tag-active'),
-        h('p', { class: 'muted' }, avg ? `Butikkens fragtfil siger ${formatKr(avg.shipping)} i snit pr. ordre de seneste 30 dage (${avg.orders} ordrer). Passer det ikke, så ret satserne under Indstillinger.` : 'Fragtomkostningerne kommer fra butikkens fragtfil pr. ordre. Ret satser under Indstillinger, hvis en ordre mangler.'), 'shipping'),
+        h('p', { class: 'muted' }, avg ? `Butikkens fragtfil siger ${formatKr(avg.shipping)} i snit pr. ordre de seneste 30 dage (${avg.orders} ordrer). Passer det ikke, så ret satserne under Omkostninger.` : 'Fragtomkostningerne kommer fra butikkens fragtfil pr. ordre. Ret satserne under Omkostninger, hvis en ordre mangler.'), 'shipping'),
       section('Hvad betaler du for emballage og pluk/pak pr. ordre?', tag('Bekræftet', 'tag-active'),
         h('p', { class: 'muted' }, avg ? `${formatKr(avg.packaging)} i snit pr. ordre, fra butikkens fil.` : 'Kommer fra butikkens fil pr. ordre.'), 'packaging'),
       section('Hvor meget betaler du for betalingsløsninger?', tag('Skøn', 'tag-demo'),
-        h('div', {}, h('p', { class: 'muted' }, `Gebyret er ikke hentet fra betalingsudbyderen, så demoen skønner det med dine satser: ${fees}`),
-          h('p', {}, h('a', { class: 'more-link', href: '#/indstillinger?sektion=regler' }, 'Ret satserne'), ' · ',
-            h('button', { type: 'button', class: 'link', onclick: () => { saveRules(null); redraw(); } }, 'Brug standardsatserne'))), 'fees'),
+        h('div', {}, h('p', { class: 'muted' }, `Gebyret er ikke hentet fra betalingsudbyderen, så demoen skønner det med satserne: ${fees}`),
+          h('p', {}, h('a', { class: 'more-link', href: '#/omkostninger?sektion=gebyrer' }, 'Ret gebyrreglerne'))), 'fees'),
       section('Har du andre annoncer end Meta og Google?', stateOf('ads', own.extras.adsMonthly),
         h('div', {}, choose('ads', 'Andre annoncer, fx Snapchat eller influencere'), unknownNote('ads'),
           answer('ads') === 'ja' ? h('div', {}, h('p', { class: 'muted' }, 'Skriv en månedlig sum. Det er et skøn, og det trækkes fra fortjenesten hver dag.'), monthly('adsMonthly', 'Andre annoncer pr. måned')) : null), 'ads'),
