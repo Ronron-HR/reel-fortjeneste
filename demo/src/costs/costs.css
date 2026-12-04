@@ -67,3 +67,18 @@ table.cx-table tbody th, table.cx-table td { border: 0; vertical-align: middle; 
   .cx-table .cx-pick { width: auto; }
   .cx-link-row .link, .cx-table .link { min-height: 44px; display: inline-flex; align-items: center; }
 }
+
+.cx-sort { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; border: 0; background: none; font: inherit; font-weight: 650; color: inherit; cursor: pointer; text-align: left; }
+.cx-sort:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cx-fieldset { border: 1px solid var(--line); padding: 10px 14px; display: grid; gap: 4px; margin: 8px 0; }
+.cx-fieldset legend { font-weight: 650; padding: 0 6px; }
+.cx-fieldset .cx-check { align-items: flex-start; }
+.cx-fieldset .cx-check input { margin-top: 10px; }
+[data-test="meta-campaign-block"] > * + * { margin-top: 12px; }
+
+/* Berøring: alle knapper og links i hovedindholdet er mindst 44 px høje på små skærme (system.css giver knapperne 34 px). */
+@media (max-width: 900px), (pointer: coarse) {
+  body:not(.on-start) main .button, body:not(.on-start) main button.button { min-height: 44px; }
+  body:not(.on-start) main button.link { min-height: 44px; display: inline-flex; align-items: center; }
+  body:not(.on-start) .lib-item .button { min-height: 44px; }
+}

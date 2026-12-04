@@ -93,7 +93,7 @@ function productList(context: Context, report: PeriodReport): Child {
         r.incomplete && tag(r.linesWithoutCost > 0 ? `Kostpris mangler på ${plural(r.linesWithoutCost, 'linje', 'linjer')}` : 'Ufuldstændigt', 'tag-missing')],
     },
     { key: 'solgt', label: 'Solgt', value: (r) => r.units, cell: units },
-    { key: 'salg', label: 'Salg uden moms', value: (r) => r.net, cell: (r) => money(r.net) },
+    { key: 'salg', label: 'Omsætning', value: (r) => r.net, cell: (r) => money(r.net) },
     {
       key: 'fortjeneste', label: 'Fortjeneste efter returer', value: (r) => r.after,
       cell: (r) => [marked(result(r.after), r.simulated), miniBar(r.after, largest)],
@@ -190,7 +190,7 @@ export function productDetail(id: string, context: Context): Child {
     { key: 'ordre', label: 'Ordre', value: (e) => e.order.result.order.number, cell: (e) => `#${e.order.result.order.number}` },
     { key: 'dato', label: 'Dato', value: (e) => e.order.result.order.date, cell: (e) => day(e.order.result.order.date) },
     { key: 'solgt', label: 'Solgt', value: (e) => e.units, cell: units },
-    { key: 'salg', label: 'Salg uden moms', value: (e) => e.net, cell: (e) => money(e.net) },
+    { key: 'salg', label: 'Omsætning', value: (e) => e.net, cell: (e) => money(e.net) },
     {
       key: 'fortjeneste', label: 'Fortjeneste', value: (e) => (e.incomplete ? null : e.after),
       cell: (e) => [marked(result(e.after, e.incomplete), e.order.simulated), e.incomplete && h('small', {}, 'Ufuldstændigt')],

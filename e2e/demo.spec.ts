@@ -135,7 +135,7 @@ test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligni
 test('vandfaldet går fra salg uden moms til resultat før skat', async ({ page, isMobile }) => {
   await page.goto('./#/noegletal?periode=30');
   const chart = page.getByRole('list', { name: 'Fra salg uden moms til resultat før skat' });
-  await expect(chart.locator('.name')).toHaveText(['Salg uden moms', 'Varekøb', 'Fragt', 'Gebyrer, emballage, pluk/pak',
+  await expect(chart.locator('.name')).toHaveText(['Omsætning', 'Varekøb', 'Fragt', 'Gebyrer, emballage, pluk/pak',
     'Annoncer', 'Faste udgifter', 'Ikke regnet med', 'Resultat før skat']);
   await expect(chart.locator('.value')).toHaveText(['21.662,00 kr.', '−7.213,00 kr.', '−2.958,00 kr.', '−1.710,59 kr.',
     '−3.414,00 kr.', '−320,00 kr.', '−350,00 kr.', '5.696,41 kr.']);
@@ -163,7 +163,7 @@ test('vandfaldene har tooltip ved mus, tryk og tastatur', async ({ page, isMobil
   const tooltip = fall.getByRole('status');
   await expect(tooltip).toContainText('Varekøb');
   await expect(tooltip).toContainText('Beløb−7.213,00 kr.');
-  await expect(tooltip).toContainText('Andel af salg uden moms33,3 %');
+  await expect(tooltip).toContainText('Andel af omsætning33,3 %');
   await expect(tooltip).toContainText('Tilbage herefter14.449,00 kr.');
   await noHorizontalScroll(page);
   await fall.focus();
@@ -500,8 +500,8 @@ test('manglende kostpris vises som mangler og aldrig som fortjeneste', async ({ 
   await page.goto(`#/ordre/${order.number}`);
   await expect(row(page, /^Kostpris, Sweatshirt/)).toContainText('Mangler');
   await expect(row(page, /^Kostpris, Sweatshirt/)).not.toContainText('0,00');
-  await expect(row(page, /^Salg uden moms, der regnes med/)).toContainText('350,00 kr. fra Sweatshirt er ikke med');
-  await expect(row(page, /^Salg uden moms, der regnes med/)).toContainText('80,00 kr.');
+  await expect(row(page, /^Omsætning, der regnes med/)).toContainText('350,00 kr. fra Sweatshirt er ikke med');
+  await expect(row(page, /^Omsætning, der regnes med/)).toContainText('80,00 kr.');
   await expect(page.getByText('Salg med manglende omkostning')).toHaveCount(0);
   await noHorizontalScroll(page);
   await page.goto('#/produkter');
@@ -1174,7 +1174,7 @@ test('tabeller: filtre, kolonner, sortering, kilder og eksport er altid til råd
 
   await menu(page, 'Produkter').click();
   await expect(page.locator('table.products thead th')).toHaveText(
-    ['Produkt', 'Solgt', 'Salg uden moms', 'Fortjeneste efter returer', 'Returandel', 'Margin', 'Pr. stk.']);
+    ['Produkt', 'Solgt', 'Omsætning', 'Fortjeneste efter returer', 'Returandel', 'Margin', 'Pr. stk.']);
   await tool('kolonner').click();
   await page.getByRole('checkbox', { name: 'Datagrundlag' }).check();
   await expect(page.locator('table.wide-produkter thead')).toContainText('Datagrundlag');

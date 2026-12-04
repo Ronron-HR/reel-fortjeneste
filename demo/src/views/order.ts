@@ -220,10 +220,10 @@ function statementRows(found: OrderResult, advanced: boolean, explain: Record<'v
     // Uden linjen går regnestykket ikke op for øjet, når et salg holdes ude.
     ...(totals.heldOut > 0 ? [row(`Ikke regnet med, ${excluded}`, minus(totals.heldOut), 'part')] : []),
     totals.heldOut > 0
-      ? row(['Salg uden moms, der regnes med',
+      ? row(['Omsætning, der regnes med',
         h('small', {}, `${formatKr(totals.heldOut)} fra ${excluded} er ikke med, fordi data mangler`)],
       money(totals.net - totals.heldOut), 'sum')
-      : row('Salg uden moms', money(totals.net), 'sum'),
+      : row('Omsætning', money(totals.net), 'sum'),
     group('Udgifter'),
   ];
   const returns = returned > 0 ? [row('Kostpris retur (varen er på lager igen)', money(returned), 'part')] : [];
@@ -335,7 +335,7 @@ function allocation(found: OrderResult, open: boolean): HTMLElement | null {
   const lines = found.events[0]!.lines;
   const sim = isSimulated(found.order);
   const columns = [
-    ['Fragt fra kunden', 'shippingIncome'], ['Fælles udgifter', 'pool'], ['Annoncer', 'ads'], ['Salg uden moms', 'net'],
+    ['Fragt fra kunden', 'shippingIncome'], ['Fælles udgifter', 'pool'], ['Annoncer', 'ads'], ['Omsætning', 'net'],
     ['Før annoncer', 'before'], ['Fortjeneste', 'after'],
   ] as const;
   type Key = (typeof columns)[number][1];

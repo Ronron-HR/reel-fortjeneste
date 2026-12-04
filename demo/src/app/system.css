@@ -258,6 +258,13 @@ body:not(.on-start) .kc-tool { display: inline-grid; place-items: center; width:
 body:not(.on-start) .kc-tool:hover:not([disabled]) { background: var(--surface-2); color: var(--text); }
 body:not(.on-start) .kc-tool[disabled] { opacity: .35; cursor: default; }
 body:not(.on-start) .kc-tool .icon { width: 15px; height: 15px; }
+body:not(.on-start) .kc.is-hidden { opacity: .55; outline: 1px dashed var(--line-strong); }
+/* Berøring: håndtag og værktøjer er mindst 44 px. Kun håndtaget fanger træk, så resten af kortet ruller med fingeren. */
+@media (max-width: 900px), (pointer: coarse) {
+  body:not(.on-start) .kc-grip { min-height: 44px; padding: 0 12px; }
+  body:not(.on-start) .kc-tool { width: 44px; height: 44px; }
+  body:not(.on-start) .kc-tools-row { flex-wrap: wrap; gap: 0; }
+}
 body:not(.on-start) .kc-grid.editing .kc { border-style: dashed; border-color: #9fb3aa; cursor: default; }
 body:not(.on-start) .kc.dragging { opacity: .5; }
 body:not(.on-start) .kc.drop { outline: 2px solid var(--accent); outline-offset: 2px; }

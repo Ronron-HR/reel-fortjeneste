@@ -117,7 +117,7 @@ function waterfall(
 export function periodWaterfall(report: PeriodReport): Step[] {
   const t = report.totals;
   const { sales, excluded, profit } = kpis(report);
-  return waterfall(['Salg uden moms', sales], [
+  return waterfall(['Omsætning', sales], [
     ['goods', 'Varekøb', t.cogs],
     ['shipping', 'Fragt', t.shipping],
     ['fees', 'Gebyrer, emballage, pluk/pak', t.paymentFee + t.packaging + t.pickPack],

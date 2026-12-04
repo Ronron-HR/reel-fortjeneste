@@ -163,7 +163,7 @@ export function dailyChart(options: {
     const colored = (text: string) => h('span', { class: diff === 0 ? '' : diff > 0 ? 'gain' : 'loss' }, text);
     return [
       h('strong', {}, dayYear(d.date)),
-      line('Salg uden moms', money(d.sales)),
+      line('Omsætning', money(d.sales)),
       line('Udgifter', money(d.expenses)),
       d.excluded > 0 ? line('Ikke regnet med', money(d.excluded)) : null,
       line('Fortjeneste', result(d.profit)),
@@ -211,7 +211,7 @@ export function dailyChart(options: {
       button.setAttribute('aria-pressed', String(button.dataset['mode'] === mode));
     }
     const item = (kind: string, label: string) => h('li', {}, h('span', { class: `key ${kind}`, 'aria-hidden': 'true' }), label);
-    legend.replaceChildren(...[item('sales', 'Salg uden moms'),
+    legend.replaceChildren(...[item('sales', 'Omsætning'),
       item('gain', mode === 'kr' ? 'Fortjeneste' : 'Fortjenstmargin'), item('loss', 'Tab'),
       options.compare && mode === 'kr' ? item('before', `${options.compare.label} (eksempel)`) : null,
     ].filter((n): n is HTMLLIElement => n !== null));
@@ -248,7 +248,7 @@ export function dailyChart(options: {
     h('p', { class: 'muted chart-note' }, 'Faste udgifter er fordelt jævnt på periodens dage. Klik på en dag (eller vælg den med piletasterne og tryk Enter) for regnestykket.'),
     h('div', { class: 'hidden-text' }, h('table', { 'data-test': 'daily' },
       h('caption', {}, 'Tal pr. dag'),
-      h('thead', {}, h('tr', {}, ['Dato', 'Salg uden moms', 'Udgifter', 'Ikke regnet med', 'Fortjeneste', 'Margin']
+      h('thead', {}, h('tr', {}, ['Dato', 'Omsætning', 'Udgifter', 'Ikke regnet med', 'Fortjeneste', 'Margin']
         .map((label) => h('th', {}, label)))),
       h('tbody', {}, days.map((d) => h('tr', {}, h('th', {}, day(d.date)),
         [formatKr(d.sales), formatKr(d.expenses), formatKr(d.excluded), formatKr(d.profit), formatTenths(d.margin)]

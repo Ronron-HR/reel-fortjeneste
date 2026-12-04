@@ -63,7 +63,7 @@ const ALL: Column<PeriodOrder>[] = [
   COLUMNS[0]!, COLUMNS[1]!, COLUMNS[2]!, COLUMNS[3]!,
   { key: 'betaling', label: 'Betaling', value: (o) => methodOf(o.result.order), cell: (o) => methodOf(o.result.order) },
   COLUMNS[4]!,
-  { key: 'salg', label: 'Salg uden moms', value: (o) => o.totals.net, cell: (o) => money(o.totals.net) },
+  { key: 'salg', label: 'Omsætning', value: (o) => o.totals.net, cell: (o) => money(o.totals.net) },
   {
     key: 'kostpris', label: 'Kostpris', value: (o) => o.totals.cogs,
     // Den kendte del vises og mærkes "mangler", så rækken kan efterregnes.

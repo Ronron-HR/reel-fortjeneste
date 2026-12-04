@@ -34,6 +34,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
   const r = resolve(context);
   const [a, b] = [r.cmp.a, r.cmp.b];
   const lay = layout();
+  const hiddenIds = lay.hidden ?? [];
   const own = pilot();
 
   const arrow = (d: 'up' | 'down' | 'flat') => (d === 'up' ? '▲' : d === 'down' ? '▼' : '■');
@@ -98,8 +99,10 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     const off = m.unavailable?.(ctx) ?? null;
     const pinned = lay.pinned.includes(m.id);
     const wide = lay.wide.includes(m.id);
-    const answerId = lay.ids.includes('profit') ? 'profit' : lay.ids.find((id) => metric(id));
-    const li = h('li', { class: `kc${compact ? ' compact' : ''}${wide ? ' wide' : ''}${off ? ' off' : ''}${pinned ? ' pinned' : ''}`, 'data-metric': m.id, ...(m.id === answerId ? { 'data-answer': true } : {}) });
+    const shown = lay.ids.filter((id) => !hiddenIds.includes(id));
+    const answerId = shown.includes('profit') ? 'profit' : shown.find((id) => metric(id));
+    const isHidden = hiddenIds.includes(m.id);
+    const li = h('li', { class: `kc${compact ? ' compact' : ''}${wide ? ' wide' : ''}${off ? ' off' : ''}${pinned ? ' pinned' : ''}${isHidden ? ' is-hidden' : ''}`, 'data-metric': m.id, ...(m.id === answerId ? { 'data-answer': true } : {}) });
     const tool = (name: IconName, label: string, run: () => void, disabled = false) =>
       h('button', { type: 'button', class: 'kc-tool', 'aria-label': label, title: label, disabled, onclick: run }, icon(name));
     const controls = editing && !compact ? h('div', { class: 'kc-edit' },
@@ -109,9 +112,14 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
         tool('down', `Flyt ${m.name} ned`, () => { setLayout((d) => { const i = d.ids.indexOf(m.id); if (i < d.ids.length - 1) [d.ids[i + 1], d.ids[i]] = [d.ids[i]!, d.ids[i + 1]!]; }); redraw(); }, index === total - 1),
         tool(pinned ? 'unpin' : 'pin', `${pinned ? 'Frigør' : 'Fastgør'} ${m.name}`, () => { setLayout((d) => { d.pinned = pinned ? d.pinned.filter((x) => x !== m.id) : [...d.pinned, m.id]; }); redraw(); }),
         tool(wide ? 'narrower' : 'wider', `${wide ? 'Gør smallere' : 'Gør bredere'}: ${m.name}`, () => { setLayout((d) => { d.wide = wide ? d.wide.filter((x) => x !== m.id) : [...d.wide, m.id]; }); redraw(); }),
+        tool(isHidden ? 'show' : 'hide', `${isHidden ? 'Vis igen' : 'Skjul'}: ${m.name}`, () => {
+          setLayout((d) => { d.hidden = isHidden ? (d.hidden ?? []).filter((x) => x !== m.id) : [...(d.hidden ?? []), m.id]; });
+          redraw();
+          if (!isHidden) confirmSaved(`${m.name} er skjult`, { label: 'Fortryd', run: () => { setLayout((d) => { d.hidden = (d.hidden ?? []).filter((x) => x !== m.id); }); redraw(); } });
+        }),
         tool('trash', `Fjern ${m.name}`, () => {
           const before = structuredClone(lay);
-          setLayout((d) => { d.ids = d.ids.filter((x) => x !== m.id); d.pinned = d.pinned.filter((x) => x !== m.id); d.wide = d.wide.filter((x) => x !== m.id); });
+          setLayout((d) => { d.ids = d.ids.filter((x) => x !== m.id); d.pinned = d.pinned.filter((x) => x !== m.id); d.wide = d.wide.filter((x) => x !== m.id); d.hidden = (d.hidden ?? []).filter((x) => x !== m.id); });
           redraw();
           confirmSaved(`${m.name} er fjernet`, { label: 'Fortryd', run: () => { setLayout((d) => { Object.assign(d, before); }); redraw(); } });
         }))) : null;
@@ -164,8 +172,10 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     return li;
   };
 
+  // Skjulte kort ligger stadig i opsætningen; de ses kun, mens man redigerer, så de kan vises igen.
   const ids = lay.ids.filter((id) => metric(id));
-  const cards = h('ul', { class: `kc-grid${editing ? ' editing' : ''}`, 'data-test': 'kpi-grid' }, ids.map((id, i) => card(metric(id)!, i, ids.length)));
+  const drawn = editing ? ids : ids.filter((id) => !hiddenIds.includes(id));
+  const cards = h('ul', { class: `kc-grid${editing ? ' editing' : ''}`, 'data-test': 'kpi-grid' }, drawn.map((id, i) => card(metric(id)!, i, drawn.length)));
   const addable = METRICS.filter((m) => !ids.includes(m.id));
   const compactIds = ['cogs', 'shipping', 'fees', 'refunds', 'aov'].filter((id) => !ids.includes(id) && !metric(id)?.unavailable?.(ctx));
   const compactRow = editing || !compactIds.length ? null : h('ul', { class: 'kc-grid compact', 'data-test': 'kpi-compact', 'aria-label': 'Flere nøgletal' }, compactIds.map((id) => card(metric(id)!, 0, 0, true)));
@@ -180,10 +190,11 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       const why = m.unavailable?.(ctx) ?? null;
       return h('li', { class: `lib-item${on ? ' on' : ''}`, 'data-name': `${m.name} ${m.meaning}`.toLowerCase() },
         h('div', {}, h('strong', {}, m.name), h('small', {}, why ?? m.short)),
-        on ? h('span', { class: 'tag tag-active' }, 'På overblikket')
+        on && hiddenIds.includes(m.id) ? h('button', { type: 'button', class: 'button', 'aria-label': `Vis ${m.name} igen`, onclick: () => { setLayout((d) => { d.hidden = (d.hidden ?? []).filter((x) => x !== m.id); }); redraw(); } }, 'Vis igen')
+          : on ? h('span', { class: 'tag tag-active' }, 'På overblikket')
           : h('button', { type: 'button', class: 'button', 'aria-label': `Tilføj ${m.name}`, disabled: !!why, onclick: () => { setLayout((d) => { d.ids.push(m.id); }); redraw(); } }, 'Tilføj'));
     })),
-    h('p', { class: 'ov-lib-foot muted' }, 'Træk i håndtaget, eller brug pilene. Dit valg gemmes kun i denne browser.'),
+    h('p', { class: 'ov-lib-foot muted' }, 'Træk i håndtaget, eller brug pilene. Skjul fjerner et kort fra overblikket uden at glemme dets plads. Dit valg gemmes pr. butik og kun i denne browser.'),
     h('p', {}, h('button', { type: 'button', class: 'button', onclick: () => { resetLayout(); redraw(); } }, 'Nulstil til standard'))) : null;
 
   // Det, der kræver opmærksomhed: manglende kostpriser først, så det, tallene peger på.

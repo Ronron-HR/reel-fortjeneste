@@ -1,5 +1,6 @@
 /** Værktøjerne over tabellerne: filtre, kolonnevalg og eksport, altid tilgængelige. */
 import { formatKr, type Known, type Ore, type Range } from '@reel/engine';
+import { DEFAULT_PAGE_SIZE, pageOf } from '@reel/screens';
 import { METHODS } from '../../data/payments.ts';
 import { download, filtersFrom, sourceKind, type SourceKind } from '../advanced.ts';
 import { h, type Child } from '../dom.ts';
@@ -91,6 +92,8 @@ export function filterTool(context: Context, path: string, changed: () => void):
  * En tabel med valgfrie kolonner. Med standardkolonnerne er det den enkle liste; vælges andre til eller fra,
  * bliver den en bred tabel (kort på mobil). Første kolonne er altid med.
  */
+const nr = (n: number): string => n.toLocaleString('da-DK');
+
 export function chooseTable<T>(options: {
   name: 'ordrer' | 'produkter';
   /** Klassen på den enkle liste. */
@@ -109,17 +112,31 @@ export function chooseTable<T>(options: {
     return saved.length ? saved : [...options.standard];
   };
   const element = h('div', {});
+  // Én side ad gangen (som API-v1): tabellen tegner kun siden, uanset hvor mange rækker der er. Ændres antallet, startes forfra.
+  let page = 1;
+  let lastKey = '';
   const draw = () => {
     const keys = chosen();
     const columns = options.columns.filter((c) => c === first || keys.includes(c.key));
     const simple = columns.length === options.standard.length && columns.every((c) => options.standard.includes(c.key));
     const sort = options.sort();
+    const all = options.rows(sort);
+    // Ændres antallet eller sorteringen, startes forfra på side 1.
+    const key = `${all.length}|${sort.key}|${sort.descending}`;
+    if (key !== lastKey) { page = 1; lastKey = key; }
+    const view = pageOf(all, { page, pageSize: DEFAULT_PAGE_SIZE });
+    page = view.page;
     const built = table({
       name: simple ? options.list : `wide-${options.name}`, base: simple ? 'list' : 'wide', columns, sort,
-      href: options.href, rows: options.rows(sort), onSort: (next) => { options.onSort(next); draw(); },
+      href: options.href, rows: view.rows, onSort: (next) => { options.onSort(next); page = 1; draw(); },
     });
+    const go = (next: number) => { page = next; draw(); element.querySelector<HTMLElement>('[data-test="page-status"]')?.focus(); };
+    const pager = view.pages > 1 ? h('nav', { class: 'cx-pager', 'aria-label': `Sider i ${options.name}`, 'data-test': 'pager' },
+      h('button', { type: 'button', class: 'button', disabled: view.page <= 1, 'data-test': 'page-prev', onclick: () => go(view.page - 1) }, 'Forrige'),
+      h('span', { 'data-test': 'page-status', role: 'status', tabindex: '-1' }, `Viser ${nr(view.first)}-${nr(view.last)} af ${nr(view.total)} (side ${nr(view.page)} af ${nr(view.pages)})`),
+      h('button', { type: 'button', class: 'button', disabled: view.page >= view.pages, 'data-test': 'page-next', onclick: () => go(view.page + 1) }, 'Næste')) : null;
     element.replaceChildren(simple ? built
-      : h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': `Tabel med ${options.name}` }, built));
+      : h('div', { class: 'scroll-x', tabindex: '0', role: 'region', 'aria-label': `Tabel med ${options.name}` }, built), ...(pager ? [pager] : []));
   };
   const tool: Tool = {
     key: 'kolonner', label: 'Kolonner',

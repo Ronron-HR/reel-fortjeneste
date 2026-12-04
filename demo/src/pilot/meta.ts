@@ -3,12 +3,13 @@
  * tilskrevne værdi står hver for sig. Annonceudgiften trækkes kun fra én gang, i dækningsbidraget.
  */
 import { formatRatio } from '../app/format.ts';
-import { formatKr, type Ore } from '@reel/engine';
-import { metaPeriod, signedKr, type MetaCampaign } from '@reel/screens';
+import { type Ore } from '@reel/engine';
+import { metaPeriod } from '@reel/screens';
 import { META_SYNCED } from '../../data/pilot.ts';
 import { h, type Child } from '../dom.ts';
 import { day, dayYear, tag, type Context } from '../ui.ts';
 import { metaConnect, statusTag } from './metaConnect.ts';
+import { campaignTable } from './metaTable.ts';
 import { barRows, lineChart } from '../app/charts.ts';
 import { wholeKr } from '../app/metrics.ts';
 import { compareBar } from '../app/viewBar.ts';
@@ -35,16 +36,6 @@ export function metaPage(context: Context, redraw: () => void): Child {
   const better = (n: number, m: number) => (n === m ? '' : n > m ? 'gain' : 'loss');
   const pair = (title: string, now: string, before: string, cls = '') => h('div', { class: 'pd-figure' }, h('dt', {}, title), h('dd', { class: `pd-big ${cls}` }, now), h('dd', {}, `${r.names[1]}: ${before}`));
   const bySpend = new Map(pb.campaigns.map((c) => [c.id, c]));
-  const row = (c: MetaCampaign) => {
-    const before = bySpend.get(c.id);
-    return h('tr', {},
-      h('th', { scope: 'row' }, c.name),
-      h('td', { 'data-label': 'Forbrug' }, formatKr(c.spend), before ? h('small', {}, `${signedKr(c.spend - before.spend)} mod ${r.names[1]}`) : null),
-      h('td', { 'data-label': 'Køb hos Meta' }, String(c.purchases), before ? h('small', {}, `${before.purchases} i ${r.names[1]}`) : null),
-      h('td', { 'data-label': 'Værdi hos Meta' }, formatKr(c.value)),
-      h('td', { 'data-label': 'ROAS (Meta)' }, ratio(c.roas), before ? h('small', {}, `${ratio(before.roas)} i ${r.names[1]}`) : null),
-      h('td', { 'data-label': 'Pris pr. køb' }, c.costPerPurchase === null ? '–' : formatKr(c.costPerPurchase)));
-  };
   const total = (ore: Ore) => wholeKr(ore);
   return h('div', { class: 'pd' }, head, compareBar(context, r, redraw),
     h('section', { class: 'pd-q', 'data-test': 'meta-split' },
@@ -76,9 +67,8 @@ export function metaPage(context: Context, redraw: () => void): Child {
         : h('p', { class: 'state' }, 'Intet forbrug i perioden.')),
     h('section', { class: 'pd-q', 'data-test': 'meta-campaigns' },
       h('h2', {}, 'Kampagner'),
-      pa.campaigns.length ? [barRows({ rows: pa.campaigns.map((c) => ({ label: c.name, now: c.spend, before: bySpend.get(c.id)?.spend ?? null })), nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', label: 'Forbrug pr. kampagne', format: wholeKr }), h('table', { class: 'pc-table cardable' },
-        h('thead', {}, h('tr', {}, ['Kampagne', 'Forbrug', 'Køb hos Meta', 'Værdi hos Meta', 'ROAS (Meta)', 'Pris pr. køb'].map((t) => h('th', { scope: 'col' }, t)))),
-        h('tbody', {}, pa.campaigns.map(row)))] : h('p', { class: 'state' }, 'Ingen kampagner i perioden.'),
+      pa.campaigns.length ? [barRows({ rows: pa.campaigns.map((c) => ({ label: c.name, now: c.spend, before: bySpend.get(c.id)?.spend ?? null })), nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', label: 'Forbrug pr. kampagne', format: wholeKr }),
+        campaignTable({ campaigns: pa.campaigns, before: pb.campaigns, nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', totalSpend: pa.spend })] : h('p', { class: 'state' }, 'Ingen kampagner i perioden.'),
       h('p', { class: 'muted' }, 'Fordelingen af forbruget på kampagner og koblingen mellem køb og kampagne er opdigtet, ligesom på siden Annoncer og sporing. ',
         h('a', { href: '#/kanaler' }, 'Se fortjeneste pr. kanal og kampagne'))),
     h('section', { class: 'pd-q' },
@@ -90,7 +80,7 @@ export function metaPage(context: Context, redraw: () => void): Child {
       h('h2', {}, 'Det demoen ikke kan vise'),
       h('ul', { class: 'pc-plain' },
         h('li', {}, tag('Ikke tilgængeligt', 'tag-planned'), ' Visninger, klik, CTR og frekvens. Kræver Metas API.'),
-        h('li', {}, tag('Ikke tilgængeligt', 'tag-planned'), ' Annoncer og kreativer pr. kampagne.'),
+        h('li', {}, tag('Ikke tilgængeligt', 'tag-planned'), ' Annoncesæt og annoncer (kreativer) pr. kampagne. Kræver Metas API.'),
         h('li', {}, tag('Foreløbigt', 'tag-sim'), ` Dagens tal for ${dayYear(META_SYNCED.date)} er ikke endelige, før Meta har gjort dagen op.`),
         h('li', {}, tag('Skøn', 'tag-demo'), ' Koblingen mellem køb og kampagne er opdigtet.'))));
 }

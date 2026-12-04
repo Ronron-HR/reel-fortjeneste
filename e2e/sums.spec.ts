@@ -43,10 +43,31 @@ const cells = (table: Locator) => table.locator('tbody tr').evaluateAll((rows) =
   [...r.children].map((c) => (c as HTMLElement).textContent!.replace(/\s+/g, ' ').trim())));
 const headers = (table: Locator) => table.locator('thead th').allTextContents();
 /** Kolonnen med den overskrift, i øre pr. række. */
+/** Antal rækker med en tekst på tværs af alle sider. */
+async function countAll(table: Locator, has: string): Promise<number> {
+  const page = table.page();
+  const prev = page.locator('[data-test="page-prev"]');
+  const next = page.locator('[data-test="page-next"]');
+  while (await prev.count() && await prev.isEnabled()) await prev.evaluate((b: HTMLElement) => b.click());
+  let n = await table.locator('tbody tr', { hasText: has }).count();
+  while (await next.count() && await next.isEnabled()) { await next.evaluate((b: HTMLElement) => b.click()); n += await table.locator('tbody tr', { hasText: has }).count(); }
+  return n;
+}
+
 async function column(table: Locator, label: string): Promise<number[]> {
   const at = (await headers(table)).findIndex((h) => h.trim() === label);
   expect(at, `kolonnen ${label}`).toBeGreaterThanOrEqual(0);
-  return (await cells(table)).map((row) => ore(row[at]!));
+  // Lange lister vises én side ad gangen: gå til første side og læg alle siders rækker sammen.
+  const page = table.page();
+  const prev = page.locator('[data-test="page-prev"]');
+  const next = page.locator('[data-test="page-next"]');
+  while (await prev.count() && await prev.isEnabled()) await prev.evaluate((b: HTMLElement) => b.click());
+  const out = (await cells(table)).map((row) => ore(row[at]!));
+  while (await next.count() && await next.isEnabled()) {
+    await next.evaluate((b: HTMLElement) => b.click());
+    out.push(...(await cells(table)).map((row) => ore(row[at]!)));
+  }
+  return out;
 }
 
 /** Overblikkets regnestykke: tallene alle andre sider holdes op mod. */
@@ -148,7 +169,7 @@ test('ordrer og produkter: listerne stemmer med overblikket', async ({ page }) =
       expect(sum(profits) - s.adsUnallocated, `ordreliste ${query}`).toBe(s.result);
       const stat = async (name: string) => text(page.locator(`[data-test="${name}"]`));
       // Antal ordrer = salgsordrer; ordrer med kun en refusion i perioden står på listen, men tælles ikke.
-      const refundOnly = await page.locator('table.orders tbody tr', { hasText: 'Kun refusion i perioden' }).count();
+      const refundOnly = await countAll(list, 'Kun refusion i perioden');
       expect(Number(await stat('count')) + refundOnly).toBe(profits.length);
       expect(ore(await stat('average')), `gennemsnit ${query}`).toBe(Math.floor(sum(profits) / profits.length));
     }
@@ -156,7 +177,7 @@ test('ordrer og produkter: listerne stemmer med overblikket', async ({ page }) =
     const products = page.locator('table.products');
     if (await products.count()) {
       expect(sum(await column(products, 'Fortjeneste efter returer')) - s.adsUnallocated, `produkter ${query}`).toBe(s.result);
-      expect(sum(await column(products, 'Salg uden moms')), `produktsalg ${query}`).toBe(s.net);
+      expect(sum(await column(products, 'Omsætning')), `produktsalg ${query}`).toBe(s.net);
     }
   }
 });
@@ -174,7 +195,7 @@ test('ordrer og produkter med alle kolonner: salg minus posterne giver fortjenes
       await open(page, path, query);
       const table = page.locator(`table.${name}`);
       if (await table.count() === 0) continue;
-      const sales = await column(table, 'Salg uden moms');
+      const sales = await column(table, 'Omsætning');
       const costs = await Promise.all(minus.map((label) => column(table, label)));
       const profit = await column(table, path === '/ordrer' ? 'Fortjeneste' : 'Fortjeneste efter returer');
       expect(sales.map((v, i) => v - sum(costs.map((c) => c[i]!))), `${name} ${query}`).toEqual(profit);
@@ -191,7 +212,7 @@ test('hvert produkt: ordrerne bag tallet summerer til produktets tal', async ({ 
       const head = await text(page.locator('.answer'));
       const profit = ore(head) * (head.includes(' tabte ') ? -1 : 1);
       expect(sum(await column(table, 'Fortjeneste')), `${id} ${query}`).toBe(profit);
-      expect(sum(await column(table, 'Salg uden moms')), `${id} salg ${query}`).toBe(ore(/salg uden moms (.*)/.exec(head)![1]!));
+      expect(sum(await column(table, 'Omsætning')), `${id} salg ${query}`).toBe(ore(/salg uden moms (.*)/.exec(head)![1]!));
     }
   }
 });

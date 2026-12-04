@@ -1,0 +1,357 @@
+/**
+ * Runde 3 (4/12): dashboard med skjul og to butikker, kampagnetabellen på Annoncer, lange tabeller (5.000 syntetiske ordrer) med sider,
+ * mobilbredder og brugerrejser med målt antal klik, tid og fejl. Alle tal er opdigtede (eksempeldata).
+ */
+import { expect, test as base, type Page } from '@playwright/test';
+import { waitForDrawn } from './drawn.ts';
+import { setView } from './period.ts';
+
+const test = base.extend<{ problems: string[] }>({
+  page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
+  problems: [async ({ page }, use) => {
+    const problems: string[] = [];
+    page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && problems.push(m.text()));
+    page.on('pageerror', (error) => problems.push(error.message));
+    await use(problems);
+    expect(problems).toEqual([]);
+  }, { auto: true }],
+});
+
+const noHorizontalScroll = async (page: Page) => expect(await page.evaluate(
+  () => document.documentElement.scrollWidth - document.documentElement.clientWidth), page.url()).toBeLessThanOrEqual(0);
+const names = (page: Page) => page.locator('[data-test="kpi-grid"] .kc-name').allInnerTexts();
+
+/** Tæller rigtige brugerklik (ikke programmatiske) fra siden er åbnet, så en rejse kan måles. */
+async function countClicks(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Reflect.set(window, '__klik', 0);
+    document.addEventListener('click', (e) => { if (e.isTrusted) Reflect.set(window, '__klik', Number(Reflect.get(window, '__klik')) + 1); }, true);
+  });
+}
+const clicksSoFar = (page: Page) => page.evaluate(() => Number(Reflect.get(window, '__klik') ?? 0));
+
+test.describe('dashboard: tilpas, skjul, gendan og to butikker', () => {
+  test('skjul og vis igen, bibliotek, gendan standard; valget gemmes pr. butik', async ({ page }) => {
+    await page.goto('./#/');
+    const before = await names(page);
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    await page.getByRole('button', { name: 'Skjul: Ordrer' }).click();
+    await expect(page.locator('[data-test="saved"]')).toContainText('Ordrer er skjult');
+    // Mens man redigerer, ses det skjulte kort dæmpet med en knap til at vise det igen; biblioteket siger det samme.
+    await expect(page.locator('li[data-metric="orders"].is-hidden')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Vis Ordrer igen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Færdig' }).click();
+    await expect(page.locator('li[data-metric="orders"]')).toHaveCount(0);
+    await page.reload();
+    expect(await names(page)).toEqual(before.filter((n) => n !== 'Ordrer'));
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    await page.getByRole('button', { name: 'Vis igen: Ordrer' }).click();
+    await page.getByRole('button', { name: 'Færdig' }).click();
+    expect(await names(page)).toEqual(before);
+    // Gendan standard efter at have flyttet og fjernet.
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    await page.getByRole('button', { name: 'Fjern Ordrer' }).click();
+    await page.getByRole('button', { name: 'Nulstil til standard' }).click();
+    await page.getByRole('button', { name: 'Færdig' }).click();
+    expect(await names(page)).toEqual(before);
+  });
+
+  test('to butikker har hver sit dashboard og sine indstillinger; intet er hardcodet til én butik', async ({ page }) => {
+    await page.goto('./#/');
+    const first = await names(page);
+    await page.goto('./#/indstillinger');
+    await page.locator('[data-test="shop-select"]').click();
+    await page.locator('[data-test="shop-select"]').locator('xpath=following-sibling::ul').locator('.sel-option', { hasText: 'Nordlys Kaffe' }).click();
+    await expect(page.locator('[data-test="shop-banner"]')).toContainText('Nordlys Kaffe');
+    await page.goto('./#/');
+    const second = await names(page);
+    expect(second).toHaveLength(3);
+    expect(second.slice(0, 2)).toEqual(['Resultat før skat', 'Omsætning']);
+    expect(second).not.toEqual(first);
+    // Den anden butik har ingen MobilePay-regel og ingen kostpriser: det ses på Omkostninger, uden at den første butik røres.
+    await page.goto('./#/omkostninger?sektion=gebyrer');
+    await expect(page.locator('[data-test="fee-rules"]')).not.toContainText('MobilePay');
+    // Ændring af den anden butiks kort påvirker ikke den første.
+    await page.goto('./#/');
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    await page.getByRole('button', { name: 'Skjul: Omsætning' }).click();
+    await page.getByRole('button', { name: 'Færdig' }).click();
+    await page.locator('[data-test="shop-banner"] button').click();
+    await page.goto('./#/');
+    expect(await names(page)).toEqual(first);
+  });
+
+  test('håndtag og værktøjer er mindst 44 px på mobil, og kortet ruller med fingeren uden for håndtaget', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./#/');
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    for (const selector of ['li[data-metric="sales"] .kc-grip', 'li[data-metric="sales"] .kc-tool']) {
+      for (const el of await page.locator(selector).all()) {
+        const box = (await el.boundingBox())!;
+        expect(box.height, selector).toBeGreaterThanOrEqual(43.5);
+        expect(box.width, selector).toBeGreaterThanOrEqual(43.5);
+      }
+    }
+    // Kun håndtaget fanger træk (touch-action: none); resten af kortet lader browseren rulle.
+    expect(await page.locator('li[data-metric="sales"] .kc-grip').evaluate((n) => getComputedStyle(n).touchAction)).toBe('none');
+    expect(await page.locator('li[data-metric="sales"]').evaluate((n) => getComputedStyle(n).touchAction)).not.toBe('none');
+    await noHorizontalScroll(page);
+  });
+});
+
+test.describe('Annoncer: kampagnetabel', () => {
+  test('standardkolonner, sortering, filtre, kolonnevalg, forklaring og datakilde', async ({ page, isMobile }) => {
+    await page.goto('./#/meta');
+    const host = page.locator('[data-test="meta-campaign-block"]');
+    await expect(host.locator('[data-test="meta-table"] thead th button')).toHaveText([/^Forbrug/, 'Tilskrevet omsætning', 'ROAS', 'Køb', 'CPA']);
+    // Overskrifterne er skjult på mobil (kort); sortering vælges da i "Sortér efter", som findes på alle bredder.
+    const sortBy = async (id: string, label: string) => {
+      if (isMobile) { await host.locator('[data-test="meta-sort-select"]').click(); await host.locator('[data-test="meta-sort-select"]').locator('xpath=following-sibling::ul').locator('.sel-option', { hasText: new RegExp(`^${label}`) }).click(); }
+      else await host.locator(`[data-test="sort-${id}"]`).click();
+    };
+    await expect(host.locator('[data-test="meta-explain"]')).toContainText('platformsattribution');
+    await expect(host.locator('[data-test="meta-explain"]')).toContainText('ikke butikkens salg');
+    await expect(host.locator('[data-test="meta-source"]')).toContainText('Eksempeldata');
+    await expect(host.locator('[data-test="meta-source"]')).toContainText('Annoncesæt, annoncer');
+    // Ingen sum af tilskrevet omsætning: kampagnerne kan overlappe.
+    await expect(host.locator('[data-test="meta-table"] tfoot')).toHaveCount(0);
+    // Sortering begge veje med aria-sort.
+    const spend = async () => (await host.locator('[data-test="meta-table"] td[data-column="spend"]').allInnerTexts()).map((t) => Number(/([\d.]+),/.exec(t)![1]!.replace(/\./g, '')));
+    // Standard er størst først; et klik på den sorterede kolonne vender retningen.
+    const standard = await spend();
+    expect(standard).toEqual([...standard].sort((x, y) => y - x));
+    await expect(host.locator('th[data-column="spend"]')).toHaveAttribute('aria-sort', 'descending');
+    await host.locator(isMobile ? '[data-test="meta-sort-dir"]' : '[data-test="sort-spend"]').click();
+    const asc = await spend();
+    expect(asc).toEqual([...asc].sort((x, y) => x - y));
+    await expect(host.locator('th[data-column="spend"]')).toHaveAttribute('aria-sort', 'ascending');
+    await sortBy('roas', 'ROAS');
+    await expect(host.locator('th[data-column="roas"]')).toHaveAttribute('aria-sort', /ascending|descending/);
+    // Søgning og tom tilstand med vej videre.
+    const rowsBefore = await host.locator('[data-test="meta-table"] tbody tr').count();
+    expect(rowsBefore).toBeGreaterThan(1);
+    await host.locator('[data-test="meta-search"]').fill(await host.locator('[data-test="meta-table"] tbody th').first().evaluate((n) => (n.firstChild?.textContent ?? '').slice(0, 4)));
+    expect(await host.locator('[data-test="meta-table"] tbody tr').count()).toBeLessThanOrEqual(rowsBefore);
+    await host.locator('[data-test="meta-search"]').fill('findes-ikke-xyz');
+    await expect(host.locator('[data-test="meta-table-empty"]')).toContainText('Ingen kampagner passer');
+    await host.locator('[data-test="meta-search"]').fill('');
+    // Kolonnevalg: tilføj Andel af forbrug, gem, og standardkolonner kommer tilbage.
+    await host.locator('[data-test="meta-columns"] summary').click();
+    await host.getByLabel(/Andel af forbrug/).check();
+    await expect(host.locator('th[data-column="share"]')).toBeVisible();
+    await page.reload();
+    await expect(host.locator('th[data-column="share"]')).toBeVisible();
+    await host.locator('[data-test="meta-columns"] summary').click();
+    await host.locator('[data-test="meta-columns-reset"]').click();
+    await expect(host.locator('th[data-column="share"]')).toHaveCount(0);
+  });
+
+  test('tabellen kan læses uden vandret rulning på 320, 390 og 768', async ({ page }) => {
+    for (const width of [320, 390, 768]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('./#/meta');
+      await expect(page.locator('[data-test="meta-table"]')).toBeVisible();
+      await noHorizontalScroll(page);
+    }
+  });
+});
+
+test.describe('lange tabeller: 5.000 syntetiske ordrer', () => {
+  test('én side ad gangen, søgning og sortering, og siden bliver ved med at svare', async ({ page, isMobile }) => {
+    // Opdigtet: de eksisterende ordrer gentages med nye numre og id, så der er mere end 5.000.
+    await page.route('**/data.json', async (route) => {
+      const response = await route.fetch();
+      const data = await response.json();
+      const original = data.orders;
+      const orders = [...original];
+      for (let k = 1; orders.length < 5200; k++) for (const o of original) orders.push({ ...o, id: `${o.id}-x${k}`, number: o.number + k * 10_000 });
+      await route.fulfill({ response, json: { ...data, orders } });
+    });
+    const started = Date.now();
+    await page.goto('./#/ordrer?periode=egen&fra=2025-01-01&til=2026-11-22');
+    await expect(page.locator('[data-test="pager"]')).toBeVisible({ timeout: 30_000 });
+    const seconds = (Date.now() - started) / 1000;
+    expect(await page.locator('table.orders tbody tr').count()).toBeLessThanOrEqual(50);
+    await expect(page.locator('[data-test="page-status"]')).toContainText(/Viser 1-50 af 5\.\d{3}/);
+    expect(seconds).toBeLessThan(20);
+    await page.locator('[data-test="page-next"]').click();
+    await expect(page.locator('[data-test="page-status"]')).toContainText('Viser 51-100');
+    await expect(page.locator('[data-test="page-prev"]')).toBeEnabled();
+    // Sortering starter forfra på side 1.
+    if (isMobile) await page.locator('#sort').selectOption({ index: 2 });
+    else await page.getByRole('button', { name: /Fortjeneste/ }).first().click();
+    await expect(page.locator('[data-test="page-status"]')).toContainText('Viser 1-50');
+    // Søgning på et ordrenummer finder ordren på tværs af alle sider.
+    await page.locator('#search').fill('311042');
+    await expect(page.locator('table.orders tbody tr')).toHaveCount(1);
+    await noHorizontalScroll(page);
+    test.info().annotations.push({ type: 'indlæsning af 5.000+ ordrer', description: `${seconds.toFixed(1)} s til første side` });
+  });
+});
+
+test.describe('mobil og tablet: ingen vandret overflow', () => {
+  for (const width of [320, 430, 768, 1024]) {
+    test(`${width} px: centrale sider, og knapper kan røres`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      for (const route of ['/', '/ordrer', '/produkter', '/meta', '/omkostninger', '/omkostninger?sektion=gebyrer', '/omkostninger?sektion=fragt', '/indstillinger', '/okonomi']) {
+        await page.goto(`./#${route}`);
+        await expect(page.locator('main h1').first()).toBeVisible();
+        await noHorizontalScroll(page);
+      }
+      if (width <= 768) {
+        await page.goto('./#/omkostninger');
+        for (const button of await page.locator('main button.button:visible').all()) {
+          const box = (await button.boundingBox())!;
+          expect(box.height, await button.innerText()).toBeGreaterThanOrEqual(43.5);
+        }
+      }
+    });
+  }
+});
+
+test.describe('brugerrejser (målt: klik, tid, fejl)', () => {
+  const report = (name: string, clicks: number, started: number) => test.info().annotations.push({ type: `rejse: ${name}`, description: `${clicks} klik, ${((Date.now() - started) / 1000).toFixed(1)} s` });
+  const settlement = (page: Page) => page.getByRole('table', { name: 'Afregning' });
+  const fee = async (page: Page, order: number) => { await page.goto(`./#/ordre/${order}`); return settlement(page).locator('tr', { hasText: /^Betalingsgebyr/ }).innerText(); };
+
+  test('1. finde resultat før skat og bundlinjen', async ({ page }) => {
+    await countClicks(page);
+    const started = Date.now();
+    await page.goto('./#/');
+    await expect(page.locator('li[data-metric="profit"] .kc-name')).toHaveText('Resultat før skat');
+    await expect(page.locator('li[data-metric="profit"] .kc-value')).toContainText('kr.');
+    report('resultat før skat', await clicksSoFar(page), started);
+    expect(await clicksSoFar(page)).toBe(0);
+  });
+
+  test('2. dette kvartal mod samme periode sidste år', async ({ page }) => {
+    await countClicks(page);
+    await page.goto('./#/');
+    const started = Date.now();
+    await setView(page, { period: 'dette-kvartal', compare: 'sidste-aar' });
+    await expect(page.locator('[data-test="compare-bar"] .vb-trigger')).toContainText('Dette kvartal');
+    report('dette kvartal mod sidste år', await clicksSoFar(page), started);
+    expect(await clicksSoFar(page)).toBeLessThanOrEqual(6);
+  });
+
+  test('3. Q1 mod Q2', async ({ page }) => {
+    await countClicks(page);
+    await page.goto('./#/');
+    const started = Date.now();
+    await setView(page, { period: 'kvartal-1', year: 2026, compare: 'egen', cfrom: '2026-04-01', cto: '2026-06-30' });
+    await expect(page.locator('[data-test="compare-bar"] .vb-trigger')).toContainText('Q1 2026');
+    report('Q1 mod Q2', await clicksSoFar(page), started);
+    expect(await clicksSoFar(page)).toBeLessThanOrEqual(8);
+  });
+
+  test('4. ændr MobilePay-gebyret fra en dato: gamle ordrer er uændrede, nye følger reglen', async ({ page }) => {
+    await countClicks(page);
+    const oldBefore = await fee(page, 995);
+    const newBefore = await fee(page, 1075);
+    await page.goto('./#/omkostninger?sektion=gebyrer');
+    const started = Date.now();
+    await page.getByRole('button', { name: /^Ny sats for MobilePay/ }).click();
+    await page.locator('input[name="percent"]').fill('2,5');
+    await page.locator('input[name="from"]').fill('2026-11-01');
+    await expect(page.locator('[data-test="fee-impact"]')).toContainText('ændres ikke');
+    await page.locator('[data-test="fee-save"]').click();
+    await expect(page.locator('[data-test="write-status"]')).toContainText('gælder fra 1. nov. 2026');
+    report('ændre MobilePay-gebyr', await clicksSoFar(page), started);
+    expect(await fee(page, 995)).toBe(oldBefore);
+    expect(await fee(page, 1075)).not.toBe(newBefore);
+  });
+
+  test('5. historisk kostpris med gyldig-fra: perioden før er uændret', async ({ page }) => {
+    await countClicks(page);
+    const profit = async (to: string) => {
+      await page.goto(`./#/?periode=egen&fra=2026-10-01&til=${to}`);
+      return page.locator('li[data-metric="profit"] .kc-value').getAttribute('data-precise');
+    };
+    const before = await profit('2026-11-09');
+    const after = await profit('2026-11-22');
+    await page.goto('./#/omkostninger');
+    const started = Date.now();
+    await page.locator('[data-test="edit-hoodie"]').click();
+    const editor = page.locator('[data-test="price-editor"]');
+    await editor.locator('input[name="pris"]').fill('99,00');
+    await editor.locator('input[name="fra"]').fill('2026-11-10');
+    await editor.locator('[data-test="price-save"]').click();
+    await expect(page.locator('[data-test="write-status"]')).toContainText('99,00 kr. fra 10. nov. 2026');
+    report('historisk kostpris', await clicksSoFar(page), started);
+    expect(await profit('2026-11-09')).toBe(before);
+    expect(await profit('2026-11-22')).not.toBe(after);
+  });
+
+  test('6. Meta: ROAS og en kampagne', async ({ page, isMobile }) => {
+    await countClicks(page);
+    const started = Date.now();
+    await page.goto('./#/meta');
+    if (isMobile) { await page.locator('[data-test="meta-sort-select"]').click(); await page.locator('[data-test="meta-sort-select"]').locator('xpath=following-sibling::ul').locator('.sel-option', { hasText: /^ROAS/ }).click(); }
+    else await page.locator('[data-test="sort-roas"]').click();
+    await expect(page.locator('th[data-column="roas"]')).toHaveAttribute('aria-sort', /ascending|descending/);
+    await expect(page.locator('[data-test="meta-table"] tbody tr').first().locator('td[data-column="roas"]')).toBeVisible();
+    report('Meta ROAS og kampagne', await clicksSoFar(page), started);
+    expect(await clicksSoFar(page)).toBeLessThanOrEqual(2);
+  });
+
+  test('7. omarranger dashboardet, og valget overlever', async ({ page }) => {
+    await countClicks(page);
+    await page.goto('./#/');
+    const started = Date.now();
+    await page.getByRole('button', { name: 'Tilpas' }).click();
+    const second = (await names(page))[1]!;
+    await page.getByRole('button', { name: `Flyt ${second} op` }).click();
+    await page.getByRole('button', { name: 'Færdig' }).click();
+    report('omarrangere dashboard', await clicksSoFar(page), started);
+    await page.reload();
+    expect((await names(page))[0]).toBe(second);
+  });
+
+  test('8. find en enkelt ordre', async ({ page }) => {
+    await countClicks(page);
+    await page.goto('./#/ordrer');
+    const started = Date.now();
+    await page.locator('#search').fill('1042');
+    await page.locator('table.orders tbody tr a').first().click();
+    await expect(page.locator('main h1')).toContainText('#1042');
+    report('finde en ordre', await clicksSoFar(page), started);
+  });
+
+  test('9. manglende kostpriser: se hvad der mangler og ret det', async ({ page }) => {
+    await countClicks(page);
+    await page.goto('./#/omkostninger');
+    const started = Date.now();
+    await expect(page.locator('[data-test="cost-status"]')).toContainText('mangler');
+    await page.locator('[data-section-link="kostpriser"]').click();
+    await page.locator('[data-test="edit-sweatshirt"]').click();
+    await page.locator('[data-test="price-editor"] input[name="pris"]').fill('60,00');
+    await page.locator('[data-test="price-save"]').click();
+    await expect(page.locator('[data-test="write-status"]')).toContainText('Sweatshirt: 60,00 kr.');
+    report('manglende kostpris', await clicksSoFar(page), started);
+  });
+
+  test('10. mobil: ordre og tilbage', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await countClicks(page);
+    await page.goto('./#/ordrer');
+    const started = Date.now();
+    await page.locator('table.orders tbody tr a').first().click();
+    await expect(page.locator('main h1')).toContainText('#');
+    await page.goBack();
+    await expect(page.locator('main h1').first()).toHaveText('Ordrer');
+    await noHorizontalScroll(page);
+    report('mobil: ordre og tilbage', await clicksSoFar(page), started);
+  });
+
+  test('11. anden butik med andre regler: gebyrer og kostpriser er hendes egne', async ({ page }) => {
+    await countClicks(page);
+    await page.goto('./#/indstillinger');
+    const started = Date.now();
+    await page.locator('[data-test="shop-select"]').click();
+    await page.locator('[data-test="shop-select"]').locator('xpath=following-sibling::ul').locator('.sel-option', { hasText: 'Nordlys Kaffe' }).click();
+    await page.goto('./#/omkostninger?sektion=gebyrer');
+    await expect(page.locator('[data-test="fee-rules"]')).toContainText('Kort');
+    await expect(page.locator('[data-test="fee-rules"]')).not.toContainText('MobilePay');
+    report('anden butik', await clicksSoFar(page), started);
+  });
+});
