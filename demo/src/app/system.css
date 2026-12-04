@@ -829,7 +829,8 @@ body:not(.on-start) .q-same-table tbody th, body:not(.on-start) .q-same-table th
 body:not(.on-start) .q-same-table .q-na { color: var(--text-secondary); }
 body:not(.on-start) .q-sq-chg { font-weight: 650; }
 body:not(.on-start) .q-sq-chg.gain { color: #0a6a45; }
-body:not(.on-start) .q-full { display: block; font-size: 12px; font-weight: 400; color: var(--text-secondary, #5c6470); }
+body:not(.on-start) .q-full { display: block; font-size: 11.5px; font-weight: 400; color: var(--text-secondary); white-space: nowrap; margin-left: auto; line-height: 1.25; }
+@media (max-width: 420px) { body:not(.on-start) .q-full { white-space: normal; max-width: 9ch; } }
 body:not(.on-start) .q-sq-chg.loss { color: #a4301f; }
 body:not(.on-start) .q-sq-chg small { display: block; font-size: 11px; font-weight: 400; color: var(--text-secondary); }
 body:not(.on-start) .q-all > summary { min-height: 44px; }
@@ -860,6 +861,6 @@ body:not(.on-start) .pc-until { color: var(--text-secondary); font-weight: 400; 
   body:not(.on-start) .kc-grip { padding: 0 6px; min-width: 44px; justify-content: center; font-size: 0; gap: 0; }
   body:not(.on-start) .kc-grip .icon { width: 18px; height: 18px; }
   body:not(.on-start) .kc-tools-row { flex-wrap: nowrap; }
-  body:not(.on-start) .kc-tool { width: 40px; }
+  body:not(.on-start) .kc-tool { width: 44px; }
   body:not(.on-start) .ov-edit[aria-pressed="true"] { position: fixed; right: 14px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); z-index: 30; min-height: 48px; padding: 0 22px; box-shadow: 0 6px 20px rgba(0, 0, 0, .22); }
 }

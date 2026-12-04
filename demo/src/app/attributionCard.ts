@@ -122,7 +122,7 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
       h('th', { scope: 'row' }, h('span', { class: 'attr-name' }, h('span', {}, 'Blended ROAS (MER), ekskl. moms'))),
       h('td', { colspan: String(COLUMNS.length), 'data-label': 'Blended ROAS (MER)', title: `MER: ${definition('mer').short}` },
         t.roas === null ? h('span', { class: 'attr-muted' }, '–') : h('span', { class: 'attr-mer-val' }, ratioText(t.roas), delta(t.roas, was?.roas ?? null, true)),
-        h('small', { class: 'attr-note' }, t.roas === null ? 'Intet annonceforbrug i perioden, så MER er ukendt.' : `Shopify-omsætning uden moms ${wholeKr(t.shopify ?? 0)} ÷ alle annoncer ${wholeKr(t.spend ?? 0)}. Kanalernes ROAS er platformens tal inkl. moms og kan ikke sammenlignes direkte med MER.`)));
+        h('small', { class: 'attr-note' }, t.roas === null ? 'Intet annonceforbrug i perioden, så MER er ukendt.' : `Shopify-omsætning uden moms ${wholeKr(t.shopify ?? 0)} ÷ ${wholeKr(t.spend ?? 0)} i alle annoncer. Kanalernes ROAS er platformens tal inkl. moms og kan ikke sammenlignes direkte med MER.`)));
   };
 
   const sortable = (c: (typeof COLUMNS)[number]) => {
