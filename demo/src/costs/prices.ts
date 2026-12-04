@@ -121,7 +121,7 @@ export function priceSection(context: Context, redraw: () => void): HTMLElement 
       const st = label({ history }, now, unknown);
       const last = history.at(-1);
       return h('tr', { 'data-product': p.productId, class: isMissing(orders, p) ? 'is-missing' : '' },
-        h('td', { class: 'cx-pick', 'data-label': 'Vælg' }, h('input', {
+        h('td', { class: 'cx-pick', 'data-label': 'Vælg' }, h('label', { class: 'cx-hit' }, h('input', {
           type: 'checkbox', id: `pick-${p.productId}`, name: 'vaelg', checked: selected.has(p.productId), 'aria-label': `Vælg ${p.title}`,
           onchange: (event: Event) => {
             const box = event.target as HTMLInputElement;
@@ -129,13 +129,13 @@ export function priceSection(context: Context, redraw: () => void): HTMLElement 
             redraw();
             refocus(`#pick-${p.productId}`, box);
           },
-        })),
+        }))),
         h('th', { scope: 'row' }, h('span', { class: 'pc-swatch', style: `background:${p.mark}`, 'aria-hidden': 'true' }), h('span', {}, h('strong', {}, p.title), h('small', {}, `${p.sku} · ${p.variants}`))),
         h('td', { 'data-label': 'Kostpris nu' }, now.ore === null ? h('span', { class: 'cx-unknown' }, 'Ukendt') : formatKr(now.ore), h('small', {}, 'pr. stk. ekskl. moms')),
         h('td', { 'data-label': 'Status' }, tag(st.text, st.kind), unknown.count && unknown.first && unknown.last ? h('small', {}, `Ordrer fra ${dayYear(unknown.first)} til ${dayYear(unknown.last)}`) : null),
         h('td', { 'data-label': 'Prishistorik' }, last ? `${plural(history.length, 'ændring', 'ændringer')}, seneste fra ${dayYear(last.from)}` : 'Ingen ændringer endnu'),
         h('td', { class: 'cx-row-actions' }, h('button', {
-          type: 'button', class: 'button', 'aria-label': `Ret kostpris for ${p.title}`, 'data-test': `edit-${p.productId}`,
+          type: 'button', class: 'button', 'aria-label': `${now.ore === null ? 'Sæt pris' : 'Ret pris'}: ${p.title}`, 'data-test': `edit-${p.productId}`,
           onclick: () => { edit = { productId: p.productId, price: now.ore === null ? '' : plain(now.ore), from: today }; bulk = null; redraw(); },
         }, now.ore === null ? 'Sæt pris' : 'Ret pris')));
     };
@@ -144,7 +144,7 @@ export function priceSection(context: Context, redraw: () => void): HTMLElement 
         ? h('p', { class: 'state', role: 'status', 'data-test': 'price-empty' }, onlyMissing && q === '' ? 'Alle varer har en kostpris.' : 'Ingen vare passer på søgningen.')
         : h('table', { class: 'pc-table cardable cx-table pc-costs', 'data-test': 'cost-table' },
           h('caption', { class: 'hidden-text' }, 'Varernes kostpris'),
-          h('thead', {}, h('tr', {}, [h('th', { scope: 'col' }, h('span', { class: 'hidden-text' }, 'Vælg')), ...['Vare og varenummer', 'Kostpris nu', 'Status', 'Prishistorik', ''].map((t) => h('th', { scope: 'col' }, t))])),
+          h('thead', {}, h('tr', {}, [h('th', { scope: 'col' }, h('span', { class: 'hidden-text' }, 'Vælg')), ...['Vare og varenummer', 'Kostpris nu', 'Status', 'Prishistorik', 'Handling'].map((t) => h('th', { scope: 'col' }, t === 'Handling' ? h('span', { class: 'hidden-text' }, t) : t))])),
           h('tbody', {}, rows.map(row))),
       pages > 1 ? h('nav', { class: 'cx-pager', 'aria-label': 'Sider' },
         h('button', { type: 'button', class: 'button', disabled: current === 0, onclick: () => { page = current - 1; drawTable(); } }, 'Forrige'),
@@ -176,7 +176,7 @@ export function priceSection(context: Context, redraw: () => void): HTMLElement 
       const next = history.filter((c) => c.from > d.from)[0]?.from ?? null;
       const hit = lineImpact(orders, d.productId, d.from, next);
       out.replaceChildren(
-        h('p', {}, h('strong', {}, 'Hvad ændres?'), ` Fra ${dayYear(d.from)}${next ? ` til ${dayYear(next)}` : ''} får ${plural(hit.from, 'ordrelinje', 'ordrelinjer')} (salg ${formatKr(hit.fromSales)} ekskl. moms) kostprisen ${formatKr(ore)}.`),
+        h('p', {}, h('strong', {}, 'Hvad ændres?'), ` Fra ${dayYear(d.from)}${next ? ` til ${dayYear(next)}` : ''} får ${plural(hit.from, 'ordrelinje', 'ordrelinjer')} (salg ${formatKr(hit.fromSales)} ekskl. moms) kostprisen ${formatKr(ore)}`),
         h('p', {}, `${plural(hit.before, 'ordrelinje', 'ordrelinjer')} før ${dayYear(d.from)} ændres ikke.${hit.beforeUnknown ? ` ${hit.beforeUnknown} af dem har ukendt kostpris og holdes fortsat ude af fortjenesten.` : ''}`));
     };
     const form = h('form', {

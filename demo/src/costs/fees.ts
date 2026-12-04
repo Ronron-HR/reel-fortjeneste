@@ -127,7 +127,7 @@ function previewBox(d: Draft, context: Context): HTMLElement {
     box.replaceChildren(...[
       h('p', { class: 'cx-calc' }, `${parts.join(' ')} = `, h('strong', {}, formatKr(preview.total)),
         h('span', { class: 'muted' }, d.includeVat ? ` (kundens betaling er ${formatKr(sample)} inkl. moms)` : ` (kundens betaling er ${formatKr(sample)} inkl. moms; ekskl. moms er grundlaget ${formatKr(base)})`)),
-      latest ? h('p', { class: 'muted' }, `På den seneste ordre betalt med ${rule.method} (nr. ${latest.number}, ${dayYear(latest.date)}): grundlag ${formatKr(feeBase(latest, rule))} (${basisText(rule)}), gebyr ${formatKr(feeOf(feeBase(latest, rule), rule))}.`)
+      latest ? h('p', { class: 'muted' }, `På den seneste ordre betalt med ${rule.method} (nr. ${latest.number}, ${dayYear(latest.date)}): grundlag ${formatKr(feeBase(latest, rule))} (${basisText(rule)}), gebyr ${formatKr(feeOf(feeBase(latest, rule), rule))}`)
         : h('p', { class: 'muted' }, `Ingen ordrer i eksempeldata er betalt med ${rule.method}, så reglen kan ikke afprøves på en rigtig ordre endnu.`),
       rule.basisConfirmed ? null : h('p', { class: 'cx-skoen' }, tag('Skøn', 'tag-demo'), ' Grundlaget er ikke bekræftet, så gebyrer efter denne regel mærkes som skøn.'),
       rule.currency !== 'DKK' ? h('p', { class: 'cx-skoen' }, tag('Bemærk', 'tag-missing'), ` Reglen er i ${rule.currency}. Eksempeldata er i danske kroner, så reglen bruges ikke på dem, og der regnes ikke automatisk om.`) : null].filter(isNode));
@@ -220,7 +220,7 @@ export function feeSection(context: Context, redraw: () => void): HTMLElement {
     ? h('p', { class: 'state', 'data-test': 'fee-empty' }, 'Ingen gebyrregler. Gebyrer, der ikke står i ordrerne, er ukendte og holdes ude af fortjenesten. Tilføj en regel for at skønne dem.')
     : h('table', { class: 'pc-table cardable cx-table', 'data-test': 'fee-rules' },
       h('caption', { class: 'hidden-text' }, 'Gebyrregler pr. betalingsmetode'),
-      h('thead', {}, h('tr', {}, ['Metode', 'Sats', 'Grundlag', 'Gælder', 'Status', 'Ordrer', ''].map((t) => h('th', { scope: 'col' }, t)))),
+      h('thead', {}, h('tr', {}, ['Metode', 'Sats', 'Grundlag', 'Gælder', 'Status', 'Ordrer', 'Handling'].map((t) => h('th', { scope: 'col' }, t === 'Handling' ? h('span', { class: 'hidden-text' }, t) : t)))),
       h('tbody', {}, rows.map((rule) => {
         const ended = rule.validTo !== null && rule.validTo < today;
         const hit = impactOf(orders, rule.method, rule.validFrom, rule.validTo);

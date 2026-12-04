@@ -82,3 +82,28 @@ table.cx-table tbody th, table.cx-table td { border: 0; vertical-align: middle; 
   body:not(.on-start) main button.link { min-height: 44px; display: inline-flex; align-items: center; }
   body:not(.on-start) .lib-item .button { min-height: 44px; }
 }
+
+/* Berøring (runde 3): ikoner og små knapper får et usynligt 44 px stort trykfelt uden at ændre layoutet; felter, resumeer og links får 44 px højde. */
+@media (max-width: 900px), (pointer: coarse) {
+  body:not(.on-start) .kc-info, body:not(.on-start) .explain, body:not(.on-start) .kc-more-link { position: relative; }
+  body:not(.on-start) .kc-info::after, body:not(.on-start) .explain::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  body:not(.on-start) .vb-trigger, body:not(.on-start) .ov-chip, body:not(.on-start) .vb-step, body:not(.on-start) .vb-actions .button { min-height: 44px; }
+  body:not(.on-start) .vb-step { min-width: 44px; }
+  body:not(.on-start) main select, body:not(.on-start) main input[type="search"], body:not(.on-start) main input[type="text"], body:not(.on-start) main input[type="date"], body:not(.on-start) main input[type="number"], body:not(.on-start) main input[type="file"] { min-height: 44px; }
+  body:not(.on-start) main summary { min-height: 44px; display: flex; align-items: center; }
+  body:not(.on-start) main a.more-link, body:not(.on-start) main .pd-links a, body:not(.on-start) main table a, body:not(.on-start) main .eco-tabs a, body:not(.on-start) main a.link { display: inline-flex; align-items: center; min-height: 44px; }
+  body:not(.on-start) [data-menu] a, body:not(.on-start) .menu-more a, body:not(.on-start) nav a { min-height: 44px; }
+  body:not(.on-start) .cx-table .link, body:not(.on-start) .cx-history .link { min-width: 44px; justify-content: center; }
+  body:not(.on-start) .cx-sort { min-width: 44px; }
+  .cx-hit { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -10px 0 -10px -10px; }
+  .cx-hit input { margin: 0; width: 22px; height: 22px; }
+  body:not(.on-start) main input[type="checkbox"], body:not(.on-start) main input[type="radio"] { min-height: 0; }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  :root, body:not(.on-start), body:not(.on-start) .app, body:not(.on-start) main { --ctl: 44px; }
+  body:not(.on-start) .q-go-link { min-height: 44px; }
+  body:not(.on-start) .cx-hit + * { min-width: 0; }
+}
+.cx-field .pc-field { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.cx-field .pc-field input { flex: 1 1 auto; min-width: 0; }
+.cx-field .pc-unit { flex: none; }
