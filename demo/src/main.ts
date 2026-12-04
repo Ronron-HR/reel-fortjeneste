@@ -7,6 +7,7 @@ import './om/overview.css';
 import './studio/studio.css';
 import './studio/pilot.css';
 import './app/system.css';
+import './app/f1.css';
 import './costs/costs.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
@@ -56,6 +57,7 @@ import { overview as appOverview } from './app/overview.ts';
 import { isEvent, resolveView } from './app/range.ts';
 import { view as globalView } from './app/view.ts';
 import { compareBar } from './app/viewBar.ts';
+import { closePopovers } from './app/popover.ts';
 import { resolve } from './pilot/shared.ts';
 import { barRows } from './app/charts.ts';
 import { wholeKr } from './app/metrics.ts';
@@ -162,6 +164,7 @@ function drawBanner() {
 
 function draw() {
   if (!source) return;
+  closePopovers();
   const { path, section, id, query } = route();
   // Gamle adresser flytter til deres nye sted; et bart "Alle nøgletal" er det nye Overblik.
   const MOVED: Record<string, string> = { sammenlign: '/okonomi?fane=resultat', udvikling: '/okonomi?fane=udvikling', rapporter: '/okonomi?fane=rapporter', planlaeg: '/likviditet?fane=planlaeg' };

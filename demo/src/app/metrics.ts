@@ -172,16 +172,16 @@ export function measure(m: Metric, ctx: Ctx, range: Range, grain: Grain = 'auto'
   const parts = buckets(range, g);
   const labels = parts.map((b) => bucketLabel(b, g));
   const partial = parts.map((b) => !isFull(b, g));
-  const dates = parts.map(bucketDates);
+  const smoothed = !!m.smooth && g === 'dag' && parts.length > 1;
+  // Glidende: hver dag regnes over de seneste 7 dage (aldrig før periodens start); datoerne er så vinduets, ikke dagens.
+  const window = (b: Range): Range => (smoothed ? { from: addDays(b.to, -6) < range.from ? range.from : addDays(b.to, -6), to: b.to } : b);
+  const dates = parts.map((b) => (smoothed ? `7 dages glidende: ${bucketDates(window(b))}` : bucketDates(b)));
   if (m.atDay) return { value: m.atDay(ctx, range.to), series: parts.map((b) => m.atDay!(ctx, b.to)), labels, dates, partial, smoothed: false, grain: g };
   const whole = repFor(ctx, range);
   if (!whole) return { value: null, series: [], labels, dates, partial, smoothed: false, grain: g };
   const days = buckets(range, 'dag');
   const shares = allocate(whole.report.fixed, days.map(() => 1));
   const fixedIn = (r: Range): number => days.reduce((sum, d, i) => (d.from >= r.from && d.from <= r.to ? sum + shares[i]! : sum), 0);
-  const smoothed = !!m.smooth && g === 'dag' && parts.length > 1;
-  // Glidende: hver dag regnes over de seneste 7 dage (aldrig før periodens start).
-  const window = (b: Range): Range => (smoothed ? { from: addDays(b.to, -6) < range.from ? range.from : addDays(b.to, -6), to: b.to } : b);
   const series = parts.map((b) => {
     const w = window(b);
     const r = repFor(ctx, w);

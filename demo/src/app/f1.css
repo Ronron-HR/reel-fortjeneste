@@ -1,0 +1,216 @@
+/*
+ * Kernen (F1, 4/12): periode og sammenligning, den fælles popover og informationsboksen. Ligger efter system.css og bruger
+ * dets tokens. Popoveren ligger i body og er fast placeret, så den aldrig påvirker sidens layout.
+ */
+
+/* ---------- Periode og sammenligning i sidehovedet ---------- */
+body:not(.on-start) .pv-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+body:not(.on-start) .pv-field { display: grid; gap: 3px; min-width: 0; }
+body:not(.on-start) .pv-cap { font-size: 11px; line-height: 14px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+body:not(.on-start) .pv-trigger {
+  display: inline-flex; align-items: center; gap: 8px; min-height: var(--ctl); max-width: 100%; padding: 0 10px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-button); background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--text); cursor: pointer; text-align: left;
+}
+body:not(.on-start) .pv-trigger:hover { border-color: #aab5af; }
+body:not(.on-start) .pv-trigger[aria-expanded="true"] { border-color: var(--accent); }
+body:not(.on-start) .pv-trigger:disabled { background: var(--surface-2); color: var(--text-secondary); cursor: default; }
+body:not(.on-start) .pv-trigger .icon { flex: none; width: 16px; height: 16px; color: var(--text-secondary); }
+body:not(.on-start) .pv-trigger .vb-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 24ch; }
+body:not(.on-start) .vb .pc-dates { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; flex: 1 0 100%; margin: 0; font-size: 12.5px; line-height: 18px; color: var(--text-secondary); width: auto; min-width: 100%; }
+body:not(.on-start) .vb .pc-dates strong { font-weight: 650; color: var(--text); }
+body:not(.on-start) .vb .pc-dates .pc-none { color: var(--negative-text, #9a2a1e); }
+body:not(.on-start) .pv-info {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer;
+}
+body:not(.on-start) .pv-info:hover, body:not(.on-start) .pv-info[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+body:not(.on-start) .pv-info .icon { width: 15px; height: 15px; }
+body:not(.on-start) .ov-head .vb { display: grid; gap: 4px; justify-items: end; }
+body:not(.on-start) .ov-head .vb .pc-dates { justify-content: flex-end; text-align: right; }
+@media (max-width: 640px) {
+  body:not(.on-start) .vb { display: grid; gap: 6px; width: 100%; }
+  body:not(.on-start) .pv-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  body:not(.on-start) .pv-fields:has(.pv-field:only-child) { grid-template-columns: minmax(0, 1fr); }
+  body:not(.on-start) .pv-trigger { width: 100%; min-height: 44px; }
+  body:not(.on-start) .pv-trigger .vb-trigger-text { flex: 1 1 0; width: 0; min-width: 0; max-width: none; }
+  body:not(.on-start) .ov-head .vb { justify-items: start; }
+  body:not(.on-start) .ov-head .vb .pc-dates { justify-content: flex-start; text-align: left; }
+}
+
+/* ---------- Den fælles popover (portal i body) ---------- */
+body:not(.on-start) .pop-layer { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+body:not(.on-start) .pop-backdrop { position: absolute; inset: 0; pointer-events: auto; background: transparent; }
+body:not(.on-start) .pop-layer.is-sheet .pop-backdrop { background: rgb(18 28 24 / 40%); }
+body:not(.on-start) .pop {
+  position: absolute; pointer-events: auto; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line-strong); border-radius: 12px;
+  box-shadow: var(--popover-shadow); overflow: hidden; color: var(--text); font-size: 13.5px; line-height: 19px;
+}
+body:not(.on-start) .pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line-soft); }
+body:not(.on-start) .pop-head strong { font-size: 14px; font-weight: 650; }
+body:not(.on-start) .pop-body { padding: 12px 14px 14px; overflow-y: auto; overscroll-behavior: contain; }
+body:not(.on-start) .pop-layer.is-sheet .pop { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 88vh; border-radius: 14px 14px 0 0; border-bottom: 0; }
+body:not(.on-start) .pop-layer.is-sheet .pop-body { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+
+/* Indhold i periodeboksene */
+body:not(.on-start) .pv-panel { display: grid; gap: 14px; }
+body:not(.on-start) .pv-sec h3 { margin: 0 0 6px; font-size: 11px; line-height: 14px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+body:not(.on-start) .pv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+body:not(.on-start) .pv-chip {
+  min-height: 32px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-button); background: #fff; font: inherit; font-size: 13px; font-weight: 550; color: var(--text); cursor: pointer;
+}
+body:not(.on-start) .pv-chip:hover:not(:disabled) { border-color: #aab5af; background: var(--surface-2); }
+body:not(.on-start) .pv-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 650; }
+body:not(.on-start) .pv-chip:disabled { color: #98a39d; background: var(--surface-2); border-style: dashed; cursor: not-allowed; }
+body:not(.on-start) .pv-m { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+body:not(.on-start) .pv-m .pv-chip, body:not(.on-start) .pv-q .pv-chip { padding: 0 6px; }
+body:not(.on-start) .pv-q { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body:not(.on-start) .pv-units { display: grid; gap: 10px; }
+body:not(.on-start) .pv-group { display: grid; gap: 4px; }
+body:not(.on-start) .pv-gl { font-size: 12.5px; font-weight: 650; color: var(--text); }
+body:not(.on-start) .pv-yearrow { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12.5px; font-weight: 650; }
+body:not(.on-start) .pv-step {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-button); background: #fff; cursor: pointer;
+}
+body:not(.on-start) .pv-step:disabled { opacity: .4; cursor: not-allowed; }
+body:not(.on-start) .pv-year { min-width: 46px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+body:not(.on-start) .pv-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+body:not(.on-start) .pv-date { display: grid; gap: 3px; font-size: 12px; font-weight: 600; }
+body:not(.on-start) .pv-date input { font-size: 13.5px; font-weight: 600; }
+body:not(.on-start) .pv-problem { flex: 1 0 100%; margin: 0; font-size: 12.5px; color: var(--negative-text, #9a2a1e); }
+body:not(.on-start) .pv-problem:empty { display: none; }
+body:not(.on-start) .pv-dates .button:disabled { opacity: .5; cursor: not-allowed; }
+body:not(.on-start) .pv-opts { display: grid; gap: 6px; }
+body:not(.on-start) .pv-opt {
+  display: grid; gap: 1px; justify-items: start; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-button); background: #fff; font: inherit; text-align: left; color: var(--text); cursor: pointer;
+}
+body:not(.on-start) .pv-opt:hover { border-color: #aab5af; background: var(--surface-2); }
+body:not(.on-start) .pv-opt[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+body:not(.on-start) .pv-opt-name { font-size: 13.5px; font-weight: 650; }
+body:not(.on-start) .pv-opt small, body:not(.on-start) .pv-opt-self small { font-size: 12.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+body:not(.on-start) .pv-self { display: grid; gap: 10px; padding: 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-button); }
+body:not(.on-start) .pv-self[data-selected="true"], body:not(.on-start) .pv-opt-self[data-selected="true"] { border-color: var(--accent); }
+body:not(.on-start) .pv-opt-self { display: grid; gap: 1px; }
+body:not(.on-start) .pv-modes { width: fit-content; max-width: 100%; }
+body:not(.on-start) .pv-about p { margin: 0 0 8px; }
+body:not(.on-start) .pv-about p:last-child { margin: 0; }
+@media (max-width: 640px) {
+  body:not(.on-start) .pv-chip { min-height: 40px; }
+  body:not(.on-start) .pv-step { width: 40px; height: 40px; }
+  body:not(.on-start) .pv-m { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  body:not(.on-start) .pv-dates .button { min-height: 40px; }
+}
+
+/* ---------- Hovedgrafen: samlet tal, sammenligning og forskel over kurven ---------- */
+body:not(.on-start) .tc-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; margin: 2px 0 6px; }
+body:not(.on-start) .tc-main, body:not(.on-start) .tc-vs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+body:not(.on-start) .tc-label { font-size: 12.5px; color: var(--text-secondary); }
+body:not(.on-start) .tc-value { font-size: 26px; line-height: 32px; font-weight: 650; letter-spacing: -.015em; }
+body:not(.on-start) .tc-vs strong { font-size: 16px; font-weight: 600; color: var(--text-secondary); }
+body:not(.on-start) .tc-delta { font-size: 13px; font-weight: 650; }
+body:not(.on-start) .tc-delta.gain { color: var(--positive-text, #0b6b43); }
+body:not(.on-start) .tc-delta.loss { color: var(--negative-text, #9a2a1e); }
+body:not(.on-start) .pop-menu .pop-body { padding: 6px; }
+body:not(.on-start) .pop-layer.is-sheet .pop-menu .pop-body { padding: 8px 8px calc(10px + env(safe-area-inset-bottom, 0px)); }
+
+/* ---------- Nøgletalskort: kompakte, ens og uden forklaringstekst (den ligger bag ⓘ) ---------- */
+body:not(.on-start) .ov-cards { display: grid; gap: 10px; }
+body:not(.on-start) .kc-grid, body:not(.on-start) .kc-grid.editing, body:not(.on-start) .kc-grid.compact {
+  display: grid; grid-template-columns: repeat(var(--kc-cols, 6), minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; align-items: stretch; grid-auto-rows: 1fr;
+}
+body:not(.on-start) .kc, body:not(.on-start) .kc.compact { padding: 10px 12px 8px; min-height: 0; }
+body:not(.on-start) .kc.wide { grid-column: span 2; }
+body:not(.on-start) .kc-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+body:not(.on-start) .kc-top { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0; min-height: 24px; }
+body:not(.on-start) .kc-top .kc-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body:not(.on-start) .kc-top .kc-info, body:not(.on-start) .kc-top .kc-menu { position: static; flex: none; margin: 0 -4px 0 0; }
+body:not(.on-start) .kc-body { display: flex; flex-direction: column; gap: 3px; flex: 1; align-items: flex-start; }
+body:not(.on-start) .kc-value { font-size: 22px; line-height: 28px; }
+body:not(.on-start) .kc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
+body:not(.on-start) .kc-short, body:not(.on-start) .kc-more-link { display: none; }
+body:not(.on-start) .kc .ac-spark { height: 26px; width: 100%; margin-top: auto; padding-top: 4px; box-sizing: content-box; }
+body:not(.on-start) .kc.compact .kc-body .ac-spark { display: none; }
+body:not(.on-start) .kc-status { min-height: 18px; padding: 1px 7px; font-size: 11.5px; }
+body:not(.on-start) .kc-pin { display: inline-flex; color: var(--accent-text); flex: none; }
+body:not(.on-start) .kc-pin .icon { width: 13px; height: 13px; }
+body:not(.on-start) .kc.pinned::after { content: none; }
+body:not(.on-start) .kc.open, body:not(.on-start) .kc-grid:has(.kc.open) { grid-column: auto; }
+@media (max-width: 640px) {
+  body:not(.on-start) .kc-grid, body:not(.on-start) .kc-grid.editing, body:not(.on-start) .kc-grid.compact { gap: 8px; grid-template-columns: repeat(var(--kc-cols, 2), minmax(0, 1fr)); }
+  body:not(.on-start) .kc, body:not(.on-start) .kc.compact { padding: 8px 10px 6px; }
+  body:not(.on-start) .kc .ac-spark { display: none; }
+}
+
+/* Tilpas: samme kompakte kort; ét trækhåndtag og ⋯ i toppen. Kun håndtaget fanger berøring, så siden stadig kan rulles. */
+body:not(.on-start) .kc-grid.editing .kc { border-style: dashed; border-color: #9fb3aa; }
+body:not(.on-start) .kc-grip, body:not(.on-start) .kc-menu {
+  display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+body:not(.on-start) .kc-grip { cursor: grab; touch-action: none; margin-left: -6px; }
+body:not(.on-start) .kc-grip:active { cursor: grabbing; }
+body:not(.on-start) .kc-grip:hover, body:not(.on-start) .kc-menu:hover, body:not(.on-start) .kc-menu[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+body:not(.on-start) .kc-grip .icon, body:not(.on-start) .kc-menu .icon { width: 15px; height: 15px; }
+@media (max-width: 640px), (pointer: coarse) {
+  body:not(.on-start) .kc-grip, body:not(.on-start) .kc-menu { width: 36px; height: 36px; }
+  body:not(.on-start) .kc-grid.editing { grid-template-columns: repeat(var(--kc-cols, 2), minmax(0, 1fr)); }
+  body:not(.on-start) .kc-grid.editing .kc .ac-spark { display: none; }
+}
+
+/* Menuen ved ⋯ */
+body:not(.on-start) .pm { display: grid; gap: 1px; }
+body:not(.on-start) .pm-item {
+  display: flex; align-items: center; min-height: 36px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; font: inherit; font-size: 13.5px; font-weight: 550; color: var(--text); text-align: left; cursor: pointer;
+}
+body:not(.on-start) .pm-item:hover:not(:disabled), body:not(.on-start) .pm-item:focus-visible { background: var(--surface-2); }
+body:not(.on-start) .pm-item:disabled { color: #98a39d; cursor: default; }
+@media (max-width: 640px) { body:not(.on-start) .pm-item { min-height: 46px; } }
+
+/* Informationsboksen */
+body:not(.on-start) .ki { display: grid; gap: 10px; }
+body:not(.on-start) .ki-meaning { margin: 0; font-size: 14px; line-height: 20px; font-weight: 550; }
+body:not(.on-start) .ki-sec h4 { margin: 0 0 2px; font-size: 11px; line-height: 14px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+body:not(.on-start) .ki-sec p, body:not(.on-start) .ki-versus { margin: 0; font-size: 13.5px; line-height: 19px; }
+body:not(.on-start) .ki-versus { color: var(--text-secondary); }
+body:not(.on-start) .ki-warn { padding: 8px 10px; border-radius: 8px; background: var(--warning-soft, #fbf1d9); }
+body:not(.on-start) .ki-warn h4 { color: var(--warning-text, #6e4d05); }
+body:not(.on-start) .ki-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 2px; }
+body:not(.on-start) .pop .kc-defs { margin: 0; }
+/* Hver knap i kortets top har sit eget felt: ingen overlappende trykflader */
+body:not(.on-start) .kc-info::after { content: none; }
+body:not(.on-start) .kc-top .kc-info, body:not(.on-start) .kc-top .kc-menu { margin: 0; }
+body:not(.on-start) .kc-top { gap: 2px; }
+
+/* ---------- Finansbro (vandfald) ---------- */
+body:not(.on-start) .fb-list { list-style: none; margin: 0; padding: 0; display: grid; }
+body:not(.on-start) .fb-row { display: block; border-top: 1px solid var(--line-soft); }
+body:not(.on-start) .fb-row:first-child { border-top: 0; }
+body:not(.on-start) .fb-open {
+  display: grid; grid-template-columns: minmax(130px, 220px) minmax(0, 1fr) minmax(74px, auto); align-items: center; gap: 4px 14px; width: 100%; min-height: 40px; padding: 6px 4px; border: 0; background: none; font: inherit; color: inherit; text-align: left;
+}
+body:not(.on-start) button.fb-open { cursor: pointer; border-radius: 6px; }
+body:not(.on-start) button.fb-open:hover { background: var(--surface-2); }
+body:not(.on-start) .fb-total .fb-open, body:not(.on-start) .fb-total { padding: 0; }
+body:not(.on-start) .fb-total { display: grid; grid-template-columns: minmax(130px, 220px) minmax(0, 1fr) minmax(74px, auto); align-items: center; gap: 4px 14px; min-height: 46px; padding: 6px 4px; }
+body:not(.on-start) .fb-label { display: grid; gap: 0; font-size: 13.5px; line-height: 18px; font-weight: 550; min-width: 0; }
+body:not(.on-start) .fb-label small { font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+body:not(.on-start) .fb-track { position: relative; display: block; height: 18px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+body:not(.on-start) .fb-zero { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-strong); }
+body:not(.on-start) .fb-bar { position: absolute; top: 3px; height: 12px; border-radius: 3px; }
+body:not(.on-start) .fb-bar.sum { background: #2b3a34; }
+body:not(.on-start) .fb-bar.neg { background: #a4301f; }
+body:not(.on-start) .fb-bar.up { background: #1f9a6a; }
+body:not(.on-start) .fb-bar.down { background: #d0503c; }
+body:not(.on-start) .fb-conn { position: absolute; top: 0; height: 50%; width: 0; border-left: 1px dotted #8b9892; }
+body:not(.on-start) .fb-tick { position: absolute; top: 6px; height: 6px; width: 2px; background: #8b9892; }
+body:not(.on-start) .fb-value { font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
+body:not(.on-start) .fb-value.gain { color: var(--positive-text, #0b6b43); }
+body:not(.on-start) .fb-value.loss { color: var(--negative-text, #9a2a1e); }
+body:not(.on-start) .fb-step.flat .fb-label, body:not(.on-start) .fb-step.flat .fb-value { color: var(--text-secondary); }
+body:not(.on-start) .fb-end { background: var(--surface-2); border-radius: 8px; border-top: 0; margin-top: 4px; }
+body:not(.on-start) .fb-end .fb-label strong { font-size: 15px; }
+body:not(.on-start) .fb-end .fb-value { font-size: 18px; }
+body:not(.on-start) .fb-end .fb-track { background: #fff; height: 22px; }
+body:not(.on-start) .fb-end .fb-bar { height: 16px; top: 3px; }
+body:not(.on-start) .fb-note { margin: 8px 0 0; }
+@media (max-width: 640px) {
+  body:not(.on-start) .fb-open, body:not(.on-start) .fb-total { grid-template-columns: minmax(0, 1fr) auto; }
+  body:not(.on-start) .fb-open .fb-track, body:not(.on-start) .fb-total .fb-track { grid-column: 1 / -1; grid-row: 2; }
+}

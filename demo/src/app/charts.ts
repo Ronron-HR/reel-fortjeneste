@@ -56,6 +56,8 @@ export function sparkline(values: Point[], label: string, tone: 'gain' | 'loss' 
 
 export interface LineSeries {
   name: string; values: Point[]; labels: string[];
+  /** Teksten i signaturforklaringen, fx med periodens datoer. Uden den vises navnet. */
+  legend?: string;
   /** Sammenligningen: lysere og stiplet. */
   dashed?: boolean;
   /** Forventning frem i tiden: samme farve som linjen, stiplet. */
@@ -82,7 +84,8 @@ export function lineChart(options: {
   const unit = options.axis ? options.unit : (options.unit ?? 'kr.');
   const count = Math.max(...series.map((x) => x.values.length));
   const all = series.flatMap((x) => x.values).filter((v): v is number => v !== null);
-  const box = h('div', { class: `ac-chart${bars ? ' bars' : ''}`, 'data-test': 'line-chart' });
+  // De tegnede værdier som tekst, så tests og hjælpemidler kan læse præcis det, der er tegnet (null: ingen data).
+  const box = h('div', { class: `ac-chart${bars ? ' bars' : ''}`, 'data-test': 'line-chart', 'data-points': JSON.stringify(series.map((x) => x.values)) });
   const read = h('p', { class: 'ac-read', role: 'status', 'aria-live': 'polite' });
   const tip = h('div', { class: 'ac-tip', 'aria-hidden': 'true' });
   // Aflæsningen starter ved det seneste punkt, der har et tal i første serie.
@@ -199,7 +202,7 @@ export function lineChart(options: {
   new ResizeObserver(() => requestAnimationFrame(() => { if (box.clientWidth && Math.abs(box.clientWidth - width) > 8) draw(); })).observe(box);
   queueMicrotask(draw);
   return h('div', { class: `ac-wrap${bars ? ' bars' : ''}` },
-    h('p', { class: 'ac-legend' }, series.map((x, i) => h('span', { class: `ac-key k${i}${x.forecast ? ' fc' : ''}` }, x.name))), box, read,
+    h('p', { class: 'ac-legend' }, series.map((x, i) => h('span', { class: `ac-key k${i}${x.forecast ? ' fc' : ''}` }, x.legend ?? x.name))), box, read,
     h('p', { class: 'ac-hint hidden-text' }, 'Peg eller brug piletaster for at se dag for dag.'));
 }
 

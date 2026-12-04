@@ -42,8 +42,8 @@ describe('periode og sammenligning', () => {
     expect(today.a).toEqual({ from: TODAY, to: TODAY });
     expect(today.b).toEqual({ from: '2026-11-21', to: '2026-11-21' });
   });
-  it('forrige måned kun for måneder; ellers forrige tilsvarende periode', () => {
-    expect(resolveView(v({ period: '7', compare: 'forrige-maaned' }), TODAY).b).toEqual({ from: '2026-11-09', to: '2026-11-15' });
+  it('forrige tilsvarende periode for en uge er de syv dage før', () => {
+    expect(resolveView(v({ period: '7', compare: 'forrige' }), TODAY).b).toEqual({ from: '2026-11-09', to: '2026-11-15' });
   });
 });
 

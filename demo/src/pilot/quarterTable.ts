@@ -38,14 +38,14 @@ export function quarterSection(ctx: Ctx, period: PeriodContext, redraw: () => vo
   ];
   const setQuarter = (cell: QuarterCell) => {
     dropPeriodFromAddress();
-    setView((v) => { v.period = 'kvartal'; v.year = cell.year; v.quarter = cell.quarter; v.compare = 'samme-kvartal'; });
+    setView((v) => { v.period = 'kvartal'; v.year = cell.year; v.quarter = cell.quarter; v.compare = 'sidste-aar'; });
   };
   const goLinks = (c: QuarterCell): HTMLElement | null => c.state === 'not-started' ? null
     : h('span', { class: 'q-go', role: 'group', 'aria-label': `Gå videre med Q${c.quarter} ${c.year}` },
       GO.map((g) => h('a', { class: 'q-go-link', href: g.href, title: g.title, 'data-go': g.href.slice(2), onclick: () => setQuarter(c) }, g.text)));
   const pick = (cell: QuarterCell) => {
     dropPeriodFromAddress();
-    setView((v) => { v.period = 'kvartal'; v.year = cell.year; v.quarter = cell.quarter; v.compare = 'samme-kvartal'; });
+    setView((v) => { v.period = 'kvartal'; v.year = cell.year; v.quarter = cell.quarter; v.compare = 'sidste-aar'; });
     redraw();
     window.scrollTo({ top: 0 });
   };
@@ -79,9 +79,9 @@ export function quarterSection(ctx: Ctx, period: PeriodContext, redraw: () => vo
       h('div', {}, h('h2', { id: 'q-title' }, 'Kvartaler'),
         h('p', { class: 'muted' }, `Q1–Q4 ${year} mod ${year - 1}. Klik på et kvartal for at bruge det som periode på alle sider. Et kvartal uden data vises som –, ikke som 0.`)),
       h('div', { class: 'q-years', role: 'group', 'aria-label': 'Vælg år' },
-        h('button', { type: 'button', class: 'vb-step', 'aria-label': 'Forrige år', disabled: year <= firstYear, onclick: () => step(-1) }, icon('prev')),
-        h('output', { class: 'vb-year', 'aria-live': 'polite' }, `${year} mod ${year - 1}`),
-        h('button', { type: 'button', class: 'vb-step', 'aria-label': 'Næste år', disabled: year >= lastYear, onclick: () => step(1) }, icon('next')))),
+        h('button', { type: 'button', class: 'pv-step', 'aria-label': 'Forrige år', disabled: year <= firstYear, onclick: () => step(-1) }, icon('prev')),
+        h('output', { class: 'pv-year', 'aria-live': 'polite' }, `${year} mod ${year - 1}`),
+        h('button', { type: 'button', class: 'pv-step', 'aria-label': 'Næste år', disabled: year >= lastYear, onclick: () => step(1) }, icon('next')))),
     sameQuarter(rows, year),
     h('details', { class: 'q-all', open: !window.matchMedia('(max-width: 640px)').matches }, h('summary', {}, 'Alle tal pr. kvartal (alle nøgletal)'),
     h('p', { class: 'muted q-swipe' }, 'Stryg til siden for at se flere tal.'),

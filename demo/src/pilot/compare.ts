@@ -8,14 +8,17 @@ import { planFor } from './cash.ts';
 import { pilot } from './state.ts';
 import { formatRatio } from '../app/format.ts';
 import { formatKr, formatTenths, marginTenths, type PeriodReport } from '@reel/engine';
-import { contribution, figures, leads, periodProfit, productMoves, refundStatus, signedKr, verdict } from '@reel/screens';
+import { contribution, figures, periodProfit, productMoves, signedKr } from '@reel/screens';
 import { figureButton, showBreakdown } from '@reel/screens/dom';
 import { h, type Child } from '../dom.ts';
 import { both, currentOrder } from '../views/comparisonPage.ts';
 import { type Context } from '../ui.ts';
 import { delta } from './delta.ts';
 import { compareBar } from '../app/viewBar.ts';
-import { leadList, periodStatus, resolve, short, trustLine, why } from './shared.ts';
+import { observations } from '../app/observations.ts';
+import { bridgeVerdict, financeBridge } from '../app/bridge.ts';
+import { wholeKr } from '../app/metrics.ts';
+import { observationList, periodStatus, resolve, short, trustLine, why } from './shared.ts';
 import { quarterSection } from './quarterTable.ts';
 
 export function comparePage(context: Context, redraw: () => void): Child {
@@ -39,12 +42,10 @@ export function comparePage(context: Context, redraw: () => void): Child {
     h('dd', {}, delta(value(ra), value(rb))));
   const moves = productMoves(ra, rb).slice(0, 6);
   const [fa, fb] = [figures(ra), figures(rb)];
-  const refunds = refundStatus(a.found!.computed, a.range, context.file.today);
-  const found = leads(ra, rb, { a: r.names[0], b: r.names[1] }, refunds.open);
   const ratio = formatRatio;
   return h('div', { class: 'pd' }, head,
     h('section', { class: 'pd-q' },
-      h('p', { class: 'pd-verdict', 'data-answer': true }, verdict(ra, rb, r.names[1]), ' ', h('span', { class: 'muted' }, `${short(a.range)} mod ${short(b.range)}.`)),
+      h('p', { class: 'pd-verdict', 'data-answer': true }, bridgeVerdict(financeBridge(ra, rb), r.names[1], wholeKr), ' ', h('span', { class: 'muted' }, `${short(a.range)} mod ${short(b.range)}.`)),
       h('dl', { class: 'pd-figures three' },
         figure('Omsætning (ekskl. moms)', 'cmp-sales', 'sales', (rep) => rep.totals.net),
         figure('Dækningsbidrag', 'cmp-contribution', 'result', contribution),
@@ -70,7 +71,7 @@ export function comparePage(context: Context, redraw: () => void): Child {
         h('div', {}, h('dt', {}, 'Salg pr. annoncekrone (MER)'), h('dd', {}, ratio(fa.mer), ' mod ', ratio(fb.mer))),
         h('div', {}, h('dt', {}, 'Annoncer som andel af salget'), h('dd', {}, formatTenths(marginTenths(ra.adsTotal, ra.totals.net)), ' mod ', formatTenths(marginTenths(rb.adsTotal, rb.totals.net))))),
       h('p', {}, h('a', { class: 'more-link', href: '#/meta' }, 'Se kampagnerne i Meta →'))),
-    h('section', { class: 'pd-q' }, h('h2', {}, 'Hvad bør jeg undersøge?'), leadList(found)),
+    h('section', { class: 'pd-q' }, h('h2', {}, 'Hvad bør jeg undersøge?'), observationList(observations({ now: ra, before: rb, names: [r.names[0], r.names[1]] }))),
     h('p', { class: 'pd-links' },
       h('a', { class: 'more-link', href: `#/sammenligning?valg=egen&a-fra=${a.range.from}&a-til=${a.range.to}&b-fra=${b.range.from}&b-til=${b.range.to}` }, 'Dag for dag og vare for vare →'), ' ',
       h('a', { class: 'more-link', href: '#/kampagne' }, 'Kampagneforløbet, trin for trin →')));

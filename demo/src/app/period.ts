@@ -25,6 +25,7 @@ export type PeriodSpec =
   | { kind: 'this-quarter' }
   | { kind: 'last-quarter' }
   | { kind: 'quarter'; year: number; quarter: Quarter }
+  | { kind: 'month'; year: number; month: number }
   | { kind: 'ytd' }
   | { kind: 'calendar-year'; year: number }
   | { kind: 'last-year' }
@@ -37,6 +38,10 @@ export type CompareSpec =
   | { kind: 'last-month' }
   | { kind: 'last-quarter' }
   | { kind: 'same-quarter-last-year' }
+  /** Selvvalgt kalenderenhed, uafhængig af perioden (fx Q3 2026 mod Q2 2025). */
+  | { kind: 'quarter'; year: number; quarter: Quarter }
+  | { kind: 'month'; year: number; month: number }
+  | { kind: 'year'; year: number }
   | { kind: 'custom'; from: IsoDate; to: IsoDate }
   | { kind: 'none' };
 
@@ -204,6 +209,7 @@ function baseOf(spec: PeriodSpec, today: IsoDate): Base {
       return baseOf(q === 1 ? { kind: 'quarter', year: now.year - 1, quarter: 4 } : { kind: 'quarter', year: now.year, quarter: q === 2 ? 1 : q === 3 ? 2 : 3 }, today);
     }
     case 'quarter': return { unit: { kind: 'quarter', year: spec.year, quarter: spec.quarter }, full: quarterRange(spec.year, spec.quarter), label: quarterName(spec.year, spec.quarter), problem: null };
+    case 'month': { const full = monthRange(spec.year, spec.month); return { unit: { kind: 'month', year: spec.year, month: spec.month }, full, label: monthName(full.from), problem: null }; }
     case 'ytd': return { unit: { kind: 'year', year: now.year }, full: yearRange(now.year), label: String(now.year), problem: null };
     case 'calendar-year': return { unit: { kind: 'year', year: spec.year }, full: yearRange(spec.year), label: String(spec.year), problem: null };
     case 'last-year': return { unit: { kind: 'year', year: now.year - 1 }, full: yearRange(now.year - 1), label: String(now.year - 1), problem: null };
@@ -225,7 +231,7 @@ const earlier = (year: number, month: number): [number, number] => (month === 1 
 /** Den kalenderenhed, valget består af, bruges til at afgøre, hvilke sammenligninger der giver mening. */
 export function unitKind(spec: PeriodSpec): Unit['kind'] {
   switch (spec.kind) {
-    case 'this-month': case 'last-month': return 'month';
+    case 'this-month': case 'last-month': case 'month': return 'month';
     case 'this-quarter': case 'last-quarter': case 'quarter': return 'quarter';
     case 'ytd': case 'calendar-year': case 'last-year': return 'year';
     case 'black-friday': case 'black-week': case 'cyber-monday': return 'event';
@@ -288,6 +294,17 @@ const failure = (base: Pick<Base, 'label'>, problem: string): Resolution => ({
   explanation: problem, notes: [], problem, applied: 'none',
 });
 
+/** Det valgte sammenligningsår, kvartal eller måned som hele kalenderperioden, med navn. */
+function chosenRange(compare: Extract<CompareSpec, { kind: 'quarter' | 'month' | 'year' }>): { full: Range; label: string; unit: Unit['kind'] } | null {
+  if (compare.kind === 'quarter') return compare.quarter >= 1 && compare.quarter <= 4 ? { full: quarterRange(compare.year, compare.quarter), label: quarterName(compare.year, compare.quarter), unit: 'quarter' } : null;
+  if (compare.kind === 'month') {
+    if (compare.month < 1 || compare.month > 12) return null;
+    const full = monthRange(compare.year, compare.month);
+    return { full, label: monthName(full.from), unit: 'month' };
+  }
+  return { full: yearRange(compare.year), label: String(compare.year), unit: 'year' };
+}
+
 /** Det eneste indgangspunkt: periode og sammenligning ind, faktiske datoer, dækning og forklaring ud. */
 export function resolvePeriod(period: PeriodSpec, compare: CompareSpec, context: PeriodContext): Resolution {
   const { today } = context;
@@ -341,8 +358,35 @@ export function resolvePeriod(period: PeriodSpec, compare: CompareSpec, context:
       if (compare.from > compare.to) return failure(base, 'Sammenligningens fra-dato skal være før eller samme dag som til-datoen.');
       return finish({ range: { from: compare.from, to: compare.to }, label: 'sammenligningsperioden', notes: [], adjusted: false });
     }
+    case 'quarter': case 'month': case 'year': {
+      if (compare.kind !== 'quarter' && compare.kind !== 'month' && compare.kind !== 'year') return finish(null);
+      const choice = chosenRange(compare);
+      if (!choice) return failure(base, 'Sammenligningens valg er ugyldigt.');
+      if (choice.full.from > today) return failure(base, `${capital(choice.label)} begynder ${formatRange({ from: choice.full.from, to: choice.full.from })}, efter den sidste dag med data. Vælg en periode, der er begyndt.`);
+      // Samme slags enhed som en igangværende periode (kvartal mod kvartal) tælles over lige så mange forløbne dage.
+      const sameKind = elapsed !== null && choice.unit === base.unit.kind;
+      const cut = sameKind ? Math.min(elapsed, lengthOf(choice.full)) : lengthOf(choice.full);
+      const clipped = sameKind ? { from: choice.full.from, to: addDays(choice.full.from, cut - 1) } : choice.full;
+      const range = clipped.to > today ? { from: clipped.from, to: today } : clipped;
+      const extra = clipped.to > today ? [`${capital(choice.label)} er ikke slut; kun dagene til og med ${formatRange({ from: today, to: today })} er med.`] : [];
+      return finish({ range, label: choice.label, notes: extra, adjusted: sameKind });
+    }
     case 'same-last-year': return finish(sameLastYear(base.unit, shown, elapsed));
     case 'same-quarter-last-year': return finish(sameLastYear(base.unit, shown, elapsed));
     default: return finish(previousUnit(base.unit, shown, elapsed));
   }
 }
+
+/** "1. jan. – 22. nov." (uden år) eller "1. jan. – 22. nov. 2026"; samme udseende i sidehoved, graf og tooltip. */
+export function formatSpan(range: Range, withYear = true): string {
+  const [from, to] = [ymd(range.from), ymd(range.to)];
+  const year = (date: IsoDate): string => (withYear ? ` ${date.slice(0, 4)}` : '');
+  const full = (date: IsoDate): string => `${dayMonth.format(at(date))} ${date.slice(0, 4)}`;
+  if (range.from === range.to) return `${dayMonth.format(at(range.to))}${year(range.to)}`;
+  if (from.year === to.year && from.month === to.month) return `${from.day}.–${dayMonth.format(at(range.to))}${year(range.to)}`;
+  if (from.year === to.year) return `${dayMonth.format(at(range.from))} – ${dayMonth.format(at(range.to))}${year(range.to)}`;
+  return `${full(range.from)} – ${full(range.to)}`;
+}
+
+/** Ligger sammenligningen på de samme datoer ét år tidligere? Så kan datoerne stå én gang med "i begge år". */
+export const sameDatesLastYear = (period: Range, compare: Range): boolean => compare.from === yearBefore(period.from) && compare.to === yearBefore(period.to);

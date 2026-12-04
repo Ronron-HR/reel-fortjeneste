@@ -10,7 +10,8 @@ import type { Resolved } from '../pilot/shared.ts';
 import { pointTip } from './chartTip.ts';
 import { lineChart } from './charts.ts';
 import type { ChartKind } from './dictionary.ts';
-import { autoGrain, dayCount, format, GRAIN_NAMES, GRAIN_ORDER, measure, METRICS, metric, type Ctx, type FixedGrain, type Metric } from './metrics.ts';
+import { autoGrain, changeOf, dayCount, format, GRAIN_NAMES, GRAIN_ORDER, measure, METRICS, metric, type Ctx, type FixedGrain, type Measured, type Metric } from './metrics.ts';
+import { formatSpan } from './period.ts';
 import { refocus, select } from './select.ts';
 import { layout, setLayout } from './view.ts';
 
@@ -39,6 +40,25 @@ export const kindReason = (m: Metric, kind: ChartKind): string | null =>
 /** Den diagramtype, der bruges: den valgte, hvis den passer til nøgletallet, ellers linje. */
 export const pickKind = (m: Metric, wanted: ChartKind | undefined): ChartKind => (wanted && m.kinds.includes(wanted) ? wanted : 'line');
 
+const UNIT_TEXT: Record<FixedGrain, string> = {
+  dag: 'Hvert punkt er en dag.', uge: 'Hvert punkt er en uge på 7 dage, regnet fra periodens første dag.',
+  maaned: 'Hvert punkt er en kalendermåned.', kvartal: 'Hvert punkt er et kalenderkvartal.',
+};
+
+/** Hvad et punkt er, og hvordan punkterne hænger sammen med tallet øverst. Rene tekster, så de kan testes. */
+export function unitNote(m: Metric, grain: FixedGrain, smoothed: boolean): string {
+  const unit = smoothed ? 'Hvert punkt er en dag, vist som 7 dages glidende tal (enkelte dage har for lidt salg til et forhold).' : UNIT_TEXT[grain];
+  if (m.aggregation === 'ratio' && m.ratio) return `${unit} ${m.name} er ${m.ratio.numerator.toLowerCase()} ÷ ${m.ratio.denominator.toLowerCase()} af de samlede tal, ikke et gennemsnit af procenter.`;
+  if (m.aggregation === 'stock') return `${unit} Tallet er standen på dagen.`;
+  return `${unit} Punkterne lægges sammen til tallet øverst.`;
+}
+
+/** De punkter, der kun dækker en del af intervallet, med de faktiske datoer (ikke et nul eller et helt interval). */
+export const partialNote = (measured: Measured): string | null => {
+  const dates = measured.dates.filter((_, i) => measured.partial[i]);
+  return dates.length && measured.grain !== 'dag' ? `Delvist interval (mærket «hidtil»): ${dates.join('; ')}.` : null;
+};
+
 export function trendCard(options: { r: Resolved; ctx: Ctx; ids: string[]; redraw: () => void; testId?: string; heading?: string }): HTMLElement {
   const { r, ctx, redraw } = options;
   const a = r.cmp.a;
@@ -53,12 +73,16 @@ export function trendCard(options: { r: Resolved; ctx: Ctx; ids: string[]; redra
   const beforeM = b ? measure(chosen, ctx, b, grain) : null;
   const names = [r.names[0] || 'Perioden', r.names[1] || 'Sammenligning'] as const;
   const hasBefore = !!(b && beforeM && beforeM.series.length > 1);
+  const legend = (side: 'now' | 'before'): string => {
+    const range = side === 'now' ? a : b;
+    return range ? `${side === 'now' ? names[0] : names[1]} (${formatSpan(range)})` : names[side === 'now' ? 0 : 1];
+  };
   const chart = nowM && a && nowM.series.length > 1
     ? lineChart({
       question: `Hvordan udvikler ${chosen.name.toLowerCase()} sig i perioden?`,
       label: `${chosen.name} pr. ${GRAIN_NAMES[grain].toLowerCase()}`,
-      series: [{ name: names[0], values: nowM.series, labels: nowM.labels },
-        ...(hasBefore ? [{ name: names[1], values: beforeM!.series, labels: beforeM!.labels, dashed: true }] : [])],
+      series: [{ name: names[0], legend: legend('now'), values: nowM.series, labels: nowM.labels },
+        ...(hasBefore ? [{ name: names[1], legend: legend('before'), values: beforeM!.series, labels: beforeM!.labels, dashed: true }] : [])],
       format: (n) => format(chosen, n), axis: chosen.unit === 'kr' ? undefined : (n) => format(chosen, n),
       kind,
       tooltip: (i) => pointTip(chosen,
@@ -67,6 +91,16 @@ export function trendCard(options: { r: Resolved; ctx: Ctx; ids: string[]; redra
         r.adjusted),
     })
     : h('p', { class: 'state' }, a && days <= 1 ? 'En enkelt dag har ingen kurve. Vælg en længere periode for at se udviklingen.' : 'Der er ingen data i perioden.');
+  const change = nowM && beforeM ? changeOf(chosen, nowM.value, beforeM.value) : null;
+  const summary = h('div', { class: 'tc-sum', 'data-test': 'chart-summary' },
+    h('div', { class: 'tc-main' },
+      h('span', { class: 'tc-label' }, `${chosen.name} · ${names[0]}`),
+      h('strong', { class: 'tc-value', 'data-test': 'chart-total' }, nowM ? format(chosen, nowM.value) : '–')),
+    b ? h('div', { class: 'tc-vs', 'data-test': 'chart-compare' },
+      h('span', { class: 'tc-label' }, `mod ${names[1]}`),
+      h('strong', {}, beforeM ? format(chosen, beforeM.value) : '–'),
+      change ? h('span', { class: `tc-delta ${change.tone}`, 'data-test': 'chart-delta' }, change.text)
+        : h('span', { class: 'tc-delta' }, 'Ingen data at sammenligne med')) : null);
   const picker = select({
     label: 'Nøgletal i grafen', value: chosen.id, className: 'kc-pick', test: 'chart-metric',
     options: pickable.map((m) => ({ value: m.id, label: m.name })),
@@ -89,9 +123,8 @@ export function trendCard(options: { r: Resolved; ctx: Ctx; ids: string[]; redra
   }));
   return h('section', { class: 'card ov-chart', 'aria-labelledby': 'k2', 'data-test': options.testId ?? 'q-trend' },
     h('div', { class: 'ov-chart-head' }, h('h2', { id: 'k2', class: 'hidden-text' }, options.heading ?? 'Udvikling'), picker, h('div', { class: 'ov-chart-tools' }, kinds, interval)),
-    nowM?.partial.some(Boolean) ? h('p', { class: 'muted ac-hint', 'data-test': 'partial-note' }, 'Første eller sidste punkt dækker kun en del af intervallet.') : null,
-    !chosen.kinds.includes('bar') ? h('p', { class: 'muted ac-hint', 'data-test': 'kind-note' }, 'Søjler vises kun for beløb og antal, ikke for forholdstal og beholdninger.') : null,
-    nowM?.smoothed ? h('p', { class: 'muted ac-hint', 'data-test': 'smoothed-note' }, '7 dages glidende tal (enkelte dage har for lidt salg til et forhold). Kortets tal gælder hele perioden.') : null,
+    summary,
+    nowM ? h('p', { class: 'muted ac-hint', 'data-test': 'unit-note' }, unitNote(chosen, grain, nowM.smoothed), nowM.partial.some(Boolean) && partialNote(nowM) ? ` ${partialNote(nowM)}` : '') : null,
     hasBefore && r.adjusted ? h('p', { class: 'muted ac-hint', 'data-test': 'adjusted-note' }, r.adjusted) : null,
     chart);
 }

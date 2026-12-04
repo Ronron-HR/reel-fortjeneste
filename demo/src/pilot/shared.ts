@@ -3,18 +3,20 @@
  * trådene og tillidslinjen. Tal kommer fra tidslinjen (world.ts) og motorens rapporter; her regnes intet om.
  */
 import { formatKr, type PeriodReport, type Range } from '@reel/engine';
+import { bridgeChart } from '../app/bridgeChart.ts';
+import { financeBridge, type BridgeKind } from '../app/bridge.ts';
+import { type Observation } from '../app/observations.ts';
 import {
-  campaignResult, comparison, gapSentence, rangeText, signedKr, trust,
-  type CampaignResult, type Comparison, type Lead, type ModeId, type BridgeKey,
+  comparison, rangeText, signedKr, trust,
+  type Comparison, type Lead, type ModeId, type BridgeKey,
 } from '@reel/screens';
 import { figureButton, showBreakdown } from '@reel/screens/dom';
 import { CAMPAIGN_PERIODS } from '../../data/pilot.ts';
 import { h, type Child } from '../dom.ts';
 import { tag, type Context } from '../ui.ts';
 import { both, currentOrder, STEP_AMOUNT, status, type Side } from '../views/comparisonPage.ts';
-import { waterfall } from '../app/charts.ts';
 import { definition } from '../app/dictionary.ts';
-import { roundAmounts, wholeKr } from '../app/metrics.ts';
+import { roundAmounts } from '../app/metrics.ts';
 import { lengthOf } from '../app/period.ts';
 import { isEvent, resolveView } from '../app/range.ts';
 import { effectiveView } from '../app/view.ts';
@@ -94,44 +96,36 @@ export function trustLine(report: PeriodReport, href = '#/omkostninger'): HTMLEl
       h('a', { href }, t.level === 'complete' ? 'Se omkostninger' : 'Ret og udfyld')));
 }
 
-const stepLabel = (result: CampaignResult, key: BridgeKey): string =>
-  key === 'sales' ? (result.sales.change > 0 ? 'Mersalg' : 'Mindre salg') : result.costs.find((s) => s.key === key)!.label;
+const AMOUNT_KEY: Partial<Record<BridgeKind, BridgeKey>> = { sales: 'sales', cogs: 'cogs', shipping: 'shipping', ads: 'ads', missing: 'heldOut' };
 
 /**
- * Hvorfor ændrede tallet sig? Salget og dækningsbidraget, forskellen som tråde, og posterne bag, så de
- * summerer til forskellen. Siger kun, hvad der er sket i tallene, aldrig hvorfor kunderne handlede.
+ * Hvad ændrede sig? Resultat før skat fra forrige periode til nuværende som vandfald (bridge.ts), og posterne bag i en tabel,
+ * der summerer til forskellen til øre. Siger kun, hvad der er sket i tallene, aldrig hvorfor kunderne handlede.
  */
 export function why(context: Context, r: Resolved, options: { fold?: boolean; compact?: boolean } = {}): HTMLElement {
-  const foldable = (table: HTMLElement): HTMLElement => (options.fold ? h('details', { class: 'pd-more' }, h('summary', {}, 'Vis regnestykket'), table) : table);
+  const foldable = (table: HTMLElement): HTMLElement => (options.fold ? h('details', { class: 'pd-more' }, h('summary', {}, 'Vis regnestykket med øre'), table) : table);
   if (!r.a || !r.b) return h('p', { class: 'state' }, r.cmp.note ?? 'Der er ingen sammenligning at vise.');
   const [a, b] = [r.a, r.b];
-  const result = campaignResult(a.found!.report, b.found!.report);
-  const sentence = gapSentence(result);
+  const bridge = financeBridge(a.found!.report, b.found!.report);
   const href = currentOrder(context);
-  const open = (key: BridgeKey) => showBreakdown(both(stepLabel(result, key), key, a, b, STEP_AMOUNT[key], r.names), href);
-  const detail = (key: BridgeKey) => `nu ${formatKr(STEP_AMOUNT[key](a.found!.report))}, før ${formatKr(STEP_AMOUNT[key](b.found!.report))}`;
-  const rows = [...(result.sales.change === 0 ? [] : [{ key: 'sales' as const, effect: result.sales.change }]), ...result.costs];
+  const open = (kind: BridgeKind): void => {
+    const key = AMOUNT_KEY[kind];
+    if (key) showBreakdown(both(bridge.rows.find((row) => row.kind === kind)?.label ?? kind, key, a, b, STEP_AMOUNT[key], r.names), href);
+  };
+  const preliminary = trust(a.found!.report).level === 'preliminary';
   return h('div', { class: 'pc-why', 'data-test': 'why' },
-    options.compact ? null : h('p', { class: 'pc-gap' }, h('span', {}, roundAmounts(sentence.happened)), ' ', h('strong', {}, roundAmounts(sentence.open))),
-    waterfall({
-      label: `Fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}`,
-      start: { label: `Dækningsbidrag ${r.names[1]}`, value: result.contribution.before, note: short(b.range) },
-      steps: rows.map((row) => ({ label: stepLabel(result, row.key), value: row.effect, note: roundAmounts(detail(row.key)) })),
-      end: { label: `Dækningsbidrag ${r.names[0]}`, value: result.contribution.now, note: short(a.range) },
-      onOpen: (i) => open(rows[i]!.key),
-      format: wholeKr,
-    }),
-    foldable(h('table', { class: 's-gap-table' },
-      h('caption', {}, `Fra dækningsbidraget i ${r.names[1]} til ${r.names[0]}`),
+    bridgeChart({ bridge, names: [r.names[0], r.names[1]], dates: [short(a.range), short(b.range)], onOpen: open, preliminary }),
+    foldable(h('table', { class: 's-gap-table', 'data-test': 'bridge-table' },
+      h('caption', {}, `Fra Resultat før skat i ${r.names[1]} til ${r.names[0]}`),
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Post'), h('th', { scope: 'col' }, 'Virkning'))),
       h('tbody', {},
-        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, `Dækningsbidrag før`, h('small', {}, r.names[1])), h('td', { 'data-ore': String(result.contribution.before) }, formatKr(result.contribution.before))),
-        rows.map((row) => h('tr', { 'data-key': row.key },
-          h('th', { scope: 'row' }, stepLabel(result, row.key), h('small', {}, detail(row.key))),
-          h('td', { class: row.effect > 0 ? 'gain' : 'loss', 'data-ore': String(row.effect) },
-            figureButton(signedKr(row.effect), stepLabel(result, row.key).toLowerCase(), () => open(row.key))))),
-        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, `Dækningsbidrag nu`, h('small', {}, r.names[0])), h('td', { 'data-ore': String(result.contribution.now) }, formatKr(result.contribution.now)))))),
-    options.compact ? null : h('p', { class: 'muted' }, `Dækningsbidrag: ${definition('contribution').meaning} En sammenhæng i tallene er ikke en årsag.`));
+        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, 'Resultat før skat, før', h('small', {}, r.names[1])), h('td', { 'data-ore': String(bridge.before) }, formatKr(bridge.before))),
+        bridge.rows.map((row) => h('tr', { 'data-key': row.kind },
+          h('th', { scope: 'row' }, row.label, h('small', {}, `nu ${formatKr(row.after)}, før ${formatKr(row.before)}`)),
+          h('td', { class: row.effect > 0 ? 'gain' : row.effect < 0 ? 'loss' : '', 'data-ore': String(row.effect) },
+            row.effect !== 0 && AMOUNT_KEY[row.kind] ? figureButton(signedKr(row.effect), row.label.toLowerCase(), () => open(row.kind)) : signedKr(row.effect)))),
+        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, 'Resultat før skat, nu', h('small', {}, r.names[0])), h('td', { 'data-ore': String(bridge.after) }, formatKr(bridge.after)))))),
+    options.compact ? null : h('p', { class: 'muted' }, `Resultat før skat: ${definition('profit').meaning} Dækningsbidrag: ${definition('contribution').meaning}`));
 }
 
 /** Refunderinger og perioder, der ikke er færdige, i klar tekst. */
@@ -141,6 +135,18 @@ export const periodStatus = (context: Context, r: Resolved): Child =>
 export { tag };
 
 /** Det, tallene peger på, den største først. Hver har et link til stedet, hvor det kan undersøges. */
+/** Anbefalingerne som tre-trins iagttagelser (hvad skete der, hvorfor betyder det noget, hvad kan jeg undersøge). */
+export function observationList(list: Observation[]): HTMLElement {
+  if (!list.length) return h('p', { class: 'state' }, 'Intet skiller sig ud i denne sammenligning.');
+  return h('ol', { class: 'pd-leads', 'data-test': 'observations' }, list.map((o, i) => h('li', { class: 'pd-lead', 'data-kind': o.id.split('-')[0] },
+    h('span', { class: 'pd-n' }, String(i + 1)),
+    h('div', {},
+      h('p', { class: 'pd-obs' }, h('strong', {}, 'Hvad skete der? '), o.what),
+      h('p', { class: 'pd-obs' }, h('strong', {}, 'Hvorfor betyder det noget? '), o.why),
+      h('p', { class: 'pd-obs muted' }, h('strong', {}, 'Hvad kan du undersøge? '), o.check),
+      h('p', {}, h('a', { class: 'more-link', href: o.href }, `${o.action} →`))))));
+}
+
 export function leadList(found: Lead[]): HTMLElement {
   if (!found.length) return h('p', { class: 'state' }, 'Intet skiller sig ud i denne sammenligning.');
   return h('ol', { class: 'pd-leads' }, found.map((l, i) => h('li', { class: `pd-lead ${l.kind}`, 'data-kind': l.kind },
