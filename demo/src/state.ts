@@ -3,6 +3,7 @@ import { isIsoDate, rulesFromValues, rulesToValues, type CostRules, type Ore, ty
 import { LEVELS, type Level } from '@reel/screens';
 import { CARRIERS, type Carrier } from '../data/carriers.ts';
 import { DATA_RANGE, FACIT_RANGE, LAST_7_DAYS } from '../data/periods.ts';
+import { keyPrefix } from './shops.ts';
 import { DEFAULT_WARNINGS, WARNING_KEYS, type WarningRules } from './analysis.ts';
 
 export type PeriodKey = '7' | '30' | 'facit' | 'egen';
@@ -53,21 +54,25 @@ const KEYS: Record<Kind, string> = {
   fragt: 'reel-fortjeneste:fragtscenarie',
   kostpris: 'reel-fortjeneste:kostprisscenarie',
 };
-const memory: Partial<Record<Kind, Scenario>> = {};
+/** Hver butik har sine egne simuleringer og regler. */
+const scoped = (key: string): string => key.replace('reel-fortjeneste:', `reel-fortjeneste:${keyPrefix()}`);
+const memory = new Map<string, Scenario>();
 
 export function readScenario(kind: Kind): Scenario {
-  const cached = memory[kind];
+  const slot = scoped(KEYS[kind]);
+  const cached = memory.get(slot);
   if (cached) return cached;
   let loaded: Scenario = {};
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(KEYS[kind]) ?? '{}');
+    const stored: unknown = JSON.parse(localStorage.getItem(slot) ?? '{}');
     loaded = Object.fromEntries(
       Object.entries(stored ?? {}).filter(([, ore]) => Number.isSafeInteger(ore) && ore >= 0 && ore <= 100_000_000),
     ) as Scenario;
   } catch {
     // Ulæselig eller blokeret lagring: start uden scenarie.
   }
-  return (memory[kind] = loaded);
+  memory.set(slot, loaded);
+  return loaded;
 }
 
 export function setScenario(kind: Kind, id: string, ore: Ore | null): void {
@@ -78,28 +83,31 @@ export function setScenario(kind: Kind, id: string, ore: Ore | null): void {
 }
 
 const RULES_KEY = 'reel-fortjeneste:regler';
-/** undefined = ikke læst endnu; null = demoens regler. */
-let ownRules: CostRules | null | undefined;
+/** Pr. butik: undefined = ikke læst endnu; null = demoens regler. */
+const ownRules = new Map<string, CostRules | null>();
 
 /** Brugerens egne omkostningsregler. null = demoens. */
 export function readRules(): CostRules | null {
-  if (ownRules !== undefined) return ownRules;
-  ownRules = null;
+  const slot = scoped(RULES_KEY);
+  const known = ownRules.get(slot);
+  if (known !== undefined) return known;
+  let rules: CostRules | null = null;
   try {
-    const stored = JSON.parse(localStorage.getItem(RULES_KEY) ?? 'null') as RuleValues | null;
+    const stored = JSON.parse(localStorage.getItem(slot) ?? 'null') as RuleValues | null;
     const parsed = stored && rulesFromValues(stored);
-    if (parsed && parsed.ok) ownRules = parsed.rules;
+    if (parsed && parsed.ok) rules = parsed.rules;
   } catch {
     // Ulæselig eller blokeret lagring: brug demoens regler.
   }
-  return ownRules;
+  ownRules.set(slot, rules);
+  return rules;
 }
 
 export function saveRules(rules: CostRules | null): void {
-  ownRules = rules;
+  ownRules.set(scoped(RULES_KEY), rules);
   try {
-    if (rules) localStorage.setItem(RULES_KEY, JSON.stringify(rulesToValues(rules)));
-    else localStorage.removeItem(RULES_KEY);
+    if (rules) localStorage.setItem(scoped(RULES_KEY), JSON.stringify(rulesToValues(rules)));
+    else localStorage.removeItem(scoped(RULES_KEY));
   } catch {
     // Uden lagring virker reglerne stadig, indtil siden lukkes.
   }
@@ -111,9 +119,9 @@ export function clearScenarios(): void {
 }
 
 function save(kind: Kind, next: Scenario): void {
-  memory[kind] = next;
+  memory.set(scoped(KEYS[kind]), next);
   try {
-    localStorage.setItem(KEYS[kind], JSON.stringify(next));
+    localStorage.setItem(scoped(KEYS[kind]), JSON.stringify(next));
   } catch {
     // Uden lagring virker scenariet stadig, indtil siden lukkes.
   }
@@ -121,24 +129,28 @@ function save(kind: Kind, next: Scenario): void {
 
 /** Et valg, der kun gemmes i brugerens browser. Virker også uden lagring, indtil siden lukkes. */
 export function saved<T>(name: string, fallback: T, valid: (value: unknown) => value is T) {
-  const key = `reel-fortjeneste:${name}`;
-  let cached: T | undefined;
+  // Pr. butik: en anden butik ser aldrig den førstes valg. Den første butik bruger de gamle nøgler uændret.
+  const keyOf = (): string => `reel-fortjeneste:${keyPrefix()}${name}`;
+  const cache = new Map<string, T>();
   return {
     read(): T {
-      if (cached !== undefined) return cached;
-      cached = fallback;
+      const key = keyOf();
+      const known = cache.get(key);
+      if (known !== undefined) return known;
+      let value = fallback;
       try {
         const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');
-        if (valid(stored)) cached = stored;
+        if (valid(stored)) value = stored;
       } catch {
         // Ulæselig eller blokeret lagring: brug udgangspunktet.
       }
-      return cached;
+      cache.set(key, value);
+      return value;
     },
     write(value: T): void {
-      cached = value;
+      cache.set(keyOf(), value);
       try {
-        localStorage.setItem(key, JSON.stringify(value));
+        localStorage.setItem(keyOf(), JSON.stringify(value));
       } catch {
         // Uden lagring gælder valget, til siden lukkes.
       }

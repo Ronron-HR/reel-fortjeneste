@@ -8,6 +8,8 @@
 import type { Order } from '@reel/engine';
 import type { Attribution, ChannelDescriptor } from '@reel/screens';
 import { buildAttribution } from '../data/attribution.ts';
+import { settingsFor, type SettingsStore } from './settings.ts';
+import { activeShop, selectShop, SHOPS, type ShopInfo } from './shops.ts';
 
 export interface DataSource {
   readonly id: string;
@@ -19,6 +21,12 @@ export interface DataSource {
   attribution(orders: readonly Order[]): Attribution;
   /** Kanalerne i attributionstabellen, i den rækkefølge de vises. */
   channels(state: { metaConnected: boolean }): ChannelDescriptor[];
+  /** Butikkerne kontoen har, og den valgte. */
+  shops(): readonly ShopInfo[];
+  activeShop(): ShopInfo;
+  selectShop(id: string): void;
+  /** Den valgte butiks indstillinger: gebyrregler, kostpriser, øvrige regler og dashboard. Alle nye læse-/skrivehandlinger går herigennem. */
+  settings(): SettingsStore;
 }
 
 export const syntheticSource: DataSource = {
@@ -31,6 +39,10 @@ export const syntheticSource: DataSource = {
     { key: 'Google', label: 'Google Ads', kind: 'paid', connected: true, note: 'Eksempeldata: Google er ikke en rigtig forbindelse endnu.' },
     { key: 'Klaviyo', label: 'E-mail (Klaviyo)', kind: 'owned', connected: false, note: 'Klaviyo er ikke forbundet. E-mail har intet annonceforbrug; ROAS er ikke relevant.' },
   ],
+  shops: () => SHOPS,
+  activeShop,
+  selectShop,
+  settings: () => settingsFor(),
 };
 
 let current: DataSource = syntheticSource;

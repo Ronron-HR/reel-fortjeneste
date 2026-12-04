@@ -13,6 +13,27 @@ export interface CostEntry {
   before?: Ore | 'same';
   /** Datoen, prisen gælder fra, som butiksejeren har skrevet. Vises ved varen; ændrer ikke, hvilke ordrer prisen rammer. */
   since?: string;
+  /**
+   * Prishistorik: hver ændring gælder fra sin dato, til den næste tager over. Ordrer før den første ændring regnes uændret
+   * (aldrig med en senere pris). En ændring markeret som skøn er et godkendt estimat for ukendt historik.
+   */
+  history?: PriceChange[];
+}
+
+export interface PriceChange {
+  /** Første dag, prisen gælder. */
+  from: IsoDate;
+  /** Kostpris ekskl. moms pr. stk. */
+  ore: Ore;
+  /** Godkendt estimat: butiksejeren har sagt, at prisen også gjaldt før (mærkes som skøn). */
+  estimate?: boolean;
+}
+
+/** Prisændringen, der gælder på datoen: den seneste med from <= datoen. */
+export function changeOn(history: readonly PriceChange[] | undefined, date: IsoDate): PriceChange | null {
+  let found: PriceChange | null = null;
+  for (const c of history ?? []) if (c.from <= date && (!found || c.from > found.from)) found = c;
+  return found;
 }
 
 export interface CostBook {
@@ -29,6 +50,11 @@ export const COST_YEAR_START: IsoDate = '2026-01-01';
 function costFor(line: OrderLine, date: IsoDate, book: CostBook): Known {
   const entry = book.entries[line.productId];
   const lacking = book.missing.includes(line.productId);
+  const dated = changeOn(entry?.history, date);
+  if (dated) {
+    if (dated.estimate) return { ore: dated.ore, source: 'Skøn: nuværende kostpris' };
+    return dated.ore === line.unitCost.ore ? line.unitCost : { ore: dated.ore, source: 'Simuleret' };
+  }
   // Prisen gælder fra "since" (som standard fra årets start). Ordrer før den dato beholder den tidligere pris og
   // omskrives aldrig tavst: den, butiksejeren selv har skrevet som tidligere pris, ellers datafilens egen, ellers ukendt.
   const since = entry?.now !== undefined && entry.since && entry.since > COST_YEAR_START ? entry.since : COST_YEAR_START;

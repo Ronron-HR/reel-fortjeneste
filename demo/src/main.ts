@@ -11,8 +11,8 @@ import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingSce
 import { h, type Child } from './dom.ts';
 import { DATA_RANGE, FULL_RANGE } from '../data/periods.ts';
 import type { DemoFile } from '../data/file.ts';
-import { DEMO_RULES, withRules } from '../data/rules.ts';
-import { applyCostBook, applyExtras } from '@reel/screens';
+import { applyExtras } from '@reel/screens';
+import { applyModel, currentModel } from './costModel.ts';
 import { pilot } from './pilot/state.ts';
 import { worldFor } from './pilot/world.ts';
 import { byCarrier } from './model.ts';
@@ -90,8 +90,8 @@ const INDEPENDENT: Record<string, string> = {
 function contextFor(query: URLSearchParams): Context {
   // Først reglerne på det, data mangler; derefter brugerens simuleringer.
   const own = pilot();
-  const rules = readRules() ?? DEMO_RULES;
-  const base = applyExtras(applyCostBook(withRules(source!, rules), own.costs), own.expenses.extras, FULL_RANGE);
+  const model = currentModel();
+  const base = applyExtras(applyModel(source!, model, own.costs, FULL_RANGE), own.expenses.extras, FULL_RANGE);
   const data = withCostScenario(withShippingScenario(base, readScenario('fragt')), readScenario('kostpris'));
   const computed = computeDataset(data);
   const report: Context['report'] = (range, carrier) => markSimulated(
@@ -103,13 +103,13 @@ function contextFor(query: URLSearchParams): Context {
     if (within(range, file!.covered.current)) return { report: report(range), data, computed };
     if (!within(range, file!.covered.lastYear)) return null;
     if (!before) {
-      const earlier = applyExtras(applyCostBook(withRules(file!.lastYear, rules, file!.covered.lastYear), own.costs), own.expenses.extras, file!.covered.lastYear);
+      const earlier = applyExtras(applyModel(file!.lastYear, model, own.costs, file!.covered.lastYear), own.expenses.extras, file!.covered.lastYear);
       before = { data: earlier, computed: computeDataset(earlier) };
     }
     return { report: buildReport(before.computed, range, before.data), ...before };
   };
   const world = () => worldFor({
-    file: file!, source: source!, rules, book: own.costs, extras: own.expenses.extras, shipping: readScenario('fragt'), costs: readScenario('kostpris'),
+    file: file!, source: source!, model, book: own.costs, extras: own.expenses.extras, shipping: readScenario('fragt'), costs: readScenario('kostpris'),
   });
   let period = periodFrom(query);
   periodNote = null;

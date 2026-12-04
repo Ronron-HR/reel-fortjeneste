@@ -5,12 +5,12 @@
  * lægges på på samme måde som på de øvrige skærme.
  */
 import {
-  buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Computed, type CostRules, type Dataset, type PeriodReport, type Range,
+  buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Computed, type Dataset, type PeriodReport, type Range,
 } from '@reel/engine';
-import { applyCostBook, applyExtras, type Attribution, type CostBook, type ExtraExpenses } from '@reel/screens';
+import { applyExtras, type Attribution, type CostBook, type ExtraExpenses } from '@reel/screens';
 import type { DemoFile } from '../../data/file.ts';
-import { withRules } from '../../data/rules.ts';
 import { buildEarlierHistory, TIMELINE } from '../../data/timeline.ts';
+import { applyModel, type CostModel } from '../costModel.ts';
 import { markSimulated, withCostScenario } from '../scenario.ts';
 import { source } from '../source.ts';
 import type { Covered } from '../ui.ts';
@@ -30,7 +30,7 @@ export interface WorldInput {
   file: DemoFile;
   /** Datafilens ordrer i år, uden regler. */
   source: Dataset;
-  rules: CostRules;
+  model: CostModel;
   book: CostBook;
   extras: ExtraExpenses;
   shipping: Record<string, number>;
@@ -41,11 +41,11 @@ let earlier: Dataset | null = null;
 let memo: { key: string; world: World } | null = null;
 
 export function worldFor(input: WorldInput): World {
-  const key = JSON.stringify([input.rules, input.book, input.extras, input.shipping, input.costs]);
+  const key = JSON.stringify([source().settings().shop.id, input.model, input.book, input.extras, input.shipping, input.costs]);
   if (memo?.key === key) return memo.world;
   earlier ??= buildEarlierHistory();
   const merged = mergeImport(mergeImport(mergeImport(emptyDataset(), earlier), input.file.lastYear), input.source);
-  const filled = applyExtras(applyCostBook(withRules(merged, input.rules, TIMELINE), input.book), input.extras, TIMELINE);
+  const filled = applyExtras(applyModel(merged, input.model, input.book, TIMELINE), input.extras, TIMELINE);
   const data = withCostScenario(withShippingScenario(filled, input.shipping), input.costs);
   const computed = computeDataset(data);
   const report = (range: Range) => markSimulated(buildReport(computed, range, data));

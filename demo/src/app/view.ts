@@ -1,6 +1,8 @@
 /** Det, brugeren selv har valgt i appen: periode, sammenligning og nøgletalskort. Gemmes kun lokalt i denne browser. */
 import { FACIT_RANGE } from '../../data/periods.ts';
 import { saved } from '../state.ts';
+import type { Layout } from '../settings.ts';
+import { source } from '../source.ts';
 import { confirmSaved } from './saved.ts';
 import { COMPARE_NAMES, defaultView, PERIOD_NAMES, type View } from './range.ts';
 
@@ -42,22 +44,20 @@ export function setView(change: (draft: View) => void): View {
   return next;
 }
 
-/** Nøgletalskort: rækkefølge, fastgjorte og størrelse. */
-export interface Layout { ids: string[]; pinned: string[]; wide: string[]; chart?: string; grain?: 'dag' | 'uge' | 'maaned' | 'kvartal'; kind?: 'line' | 'bar' }
-export const DEFAULT_LAYOUT: Layout = { ids: ['sales', 'profit', 'contribution', 'margin', 'ads', 'orders'], pinned: [], wide: [] };
-const validLayout = (v: unknown): v is Layout => {
-  const x = v as Layout;
-  return typeof x === 'object' && x !== null && Array.isArray(x.ids) && x.ids.every((i) => typeof i === 'string') && Array.isArray(x.pinned) && Array.isArray(x.wide);
-};
-const layoutStore = saved<Layout>('kort', structuredClone(DEFAULT_LAYOUT), validLayout);
-export const layout = (): Layout => layoutStore.read();
+/** Nøgletalskort: rækkefølge, fastgjorte, brede og skjulte. Gemmes pr. butik via datakilden (se settings.ts). */
+export type { Layout } from '../settings.ts';
+export { DEFAULT_LAYOUT } from '../settings.ts';
+export const layout = (): Layout => source().settings().get('dashboard');
 export function setLayout(change: (draft: Layout) => void): Layout {
-  const next = structuredClone(layoutStore.read());
+  const next = structuredClone(layout());
   change(next);
   // Fastgjorte kort står altid først, i den rækkefølge de er valgt.
   next.ids = [...next.ids.filter((i) => next.pinned.includes(i)), ...next.ids.filter((i) => !next.pinned.includes(i))];
-  layoutStore.write(next);
-  confirmSaved('Dit dashboard er gemt i denne browser');
+  const where = source().settings().where === 'browser' ? 'i denne browser' : 'på din konto';
+  void source().settings().put('dashboard', next).then((result) => {
+    if (result.ok) confirmSaved(`Dit dashboard er gemt ${where}`);
+    else confirmSaved(result.message);
+  });
   return next;
 }
-export const resetLayout = (): void => layoutStore.write(structuredClone(DEFAULT_LAYOUT));
+export const resetLayout = (): void => { void source().settings().reset('dashboard'); };
