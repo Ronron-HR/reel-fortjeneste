@@ -24,7 +24,7 @@ export function sources(model: Model): void {
   const ads = (channel: string) => data.adSpend.filter((a) => a.channel === channel && a.date >= report.from && a.date <= report.to)
     .reduce((sum, a) => sum + a.ore, 0);
   const list: Source[] = [
-    { name: 'Shopify', status: 'Bygget · afventer test', line: 'Salg uden moms', ore: t.net, key: 'sales', how: 'Det kunderne betalte efter rabat og refusion, minus 25 % moms.' },
+    { name: 'Shopify', status: 'Bygget · afventer test', line: 'Omsætning (ekskl. moms)', ore: t.net, key: 'sales', how: 'Det kunderne betalte efter rabat og refusion, minus 25 % moms.' },
     { name: 'Kostpriser', status: 'Demodata', line: 'Varekøb', ore: -t.cogs, key: 'cogs', how: 'Kostprisen på ordredatoen pr. vare. Varer retur på lager trækkes fra igen.' },
     { name: 'GLS · PostNord · DAO', status: 'Planlagt', line: 'Fragt', ore: -t.shipping, key: 'shipping', how: 'Butikkens fragtomkostning pr. pakke og eventuel returfragt. Priserne er opdigtede.' },
     { name: 'MobilePay · kort · Klarna', status: 'Opdigtede satser', line: 'Betalingsgebyrer', ore: -t.paymentFee, key: 'paymentFee', how: 'Gebyret pr. ordre efter betalingsmåde. Hvor gebyret mangler, regnes et skøn, der er mærket.' },

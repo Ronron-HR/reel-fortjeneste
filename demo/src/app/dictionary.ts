@@ -57,7 +57,7 @@ export const DEFINITIONS: Record<MetricId, MetricDefinition> = {
   sales: {
     id: 'sales', name: 'Omsætning',
     short: 'Det kunderne har betalt, uden moms og efter refusioner.',
-    meaning: 'Butikkens salg uden moms i perioden, efter rabat og refusioner.',
+    meaning: 'Butikkens omsætning ekskl. moms i perioden, efter rabat og refusioner.',
     calculation: 'Kunderne betalte − refunderet − moms. Metas tilskrevne værdi er ikke med.',
     costs: 'Ingen omkostninger trækkes fra. Ekskl. moms.',
     source: ORDERS, period: PERIOD,

@@ -44,7 +44,7 @@ export function costTable(context: Context, redraw: () => void, options: CostTab
   const w = context.world();
   const yoy = { from: DATA_RANGE.from.replace('2026', '2025'), to: DATA_RANGE.to.replace('2026', '2025') };
   const affected = new Map<string, MissingProduct>(missingProducts([w.data], DATA_RANGE, yoy).map((m) => [m.productId, m]));
-  // Salg uden moms pr. vare de seneste 30 dage, også for varer med pris.
+  // Omsætning (ekskl. moms) pr. vare de seneste 30 dage, også for varer med pris.
   const sales = new Map(w.report(DATA_RANGE).products.map((p) => [p.productId, p.net]));
   const rows = CATALOG.filter((c) => !options.onlyMissing || own.missing.includes(c.productId) || affected.has(c.productId))
     .sort((a, b) => options.onlyMissing

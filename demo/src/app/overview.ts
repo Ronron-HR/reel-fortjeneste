@@ -160,7 +160,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       h('strong', { class: `kc-value${longValue > 14 ? ' kc-xlong' : longValue > 11 ? ' kc-long' : ''}`, 'data-precise': now ? format(m, now.value, true) : '', title: now && m.unit === 'kr' ? `Præcist: ${format(m, now.value, true)}` : undefined }, now ? format(m, now.value) : 'Ingen data'),
       deltaChip,
       compact ? null : h('span', { class: 'kc-short' }, m.short),
-      status ? h('span', { class: `kc-status ${status.level}`, 'data-status': status.level }, status.text) : null,
+      status ? h('span', { class: `kc-status ${status.level}`, 'data-status': status.level, title: status.detail }, status.text, status.detail !== status.text ? h('span', { class: 'hidden-text' }, ` (${status.detail})`) : null) : null,
       now && now.series.length > 1 && !compact ? sparkline(now.smoothed ? now.series : calm(now.series), `${m.name}, forløb i perioden${now.smoothed || now.series.length >= 21 ? ' (7 dages glidende)' : ''}`, change?.tone ?? '') : null,
     ];
     // Resultat før skat åbner opstillingen, når man trykker på tallet.

@@ -23,7 +23,7 @@ const saleNet = (orders: readonly PeriodOrder[]) => total(orders.filter((o) => o
 export interface AdRow {
   spend: Ore;
   orders: number;
-  /** Salg uden moms ved købet på de tilskrevne ordrer. */
+  /** Omsætning (ekskl. moms) ved købet på de tilskrevne ordrer. */
   sales: Ore;
   /** Bidrag før annoncer på de samme ordrer, inkl. periodens refusioner. */
   contribution: Ore;
@@ -210,7 +210,7 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 /** Hver posts virkning på fortjenesten. Summen er præcis ændringen. */
 export function profitEffects(now: PeriodReport, before: PeriodReport) {
   const posts: [label: string, name: string, value: (r: PeriodReport) => Ore, sign: 1 | -1][] = [
-    ['Salg uden moms', 'salget uden moms', (r) => r.totals.net, 1],
+    ['Omsætning (ekskl. moms)', 'omsætningen ekskl. moms', (r) => r.totals.net, 1],
     ['Varekøb', 'varekøbet', (r) => r.totals.cogs, -1],
     ['Fragt', 'fragten', (r) => r.totals.shipping, -1],
     ['Gebyrer, emballage, pluk/pak', 'udgiften til gebyrer og pakning', (r) => r.totals.paymentFee + r.totals.packaging + r.totals.pickPack, -1],
@@ -344,9 +344,9 @@ function whereMoney({ report }: Facts): Reply {
   const share = sales > 0 ? ` (${formatTenths(marginTenths(value, sales))} af salget)` : '';
   return {
     text: value <= 0 ? 'Der er ingen udgifter i perioden.'
-      : end(`Af ${formatKr(sales)} salg uden moms gik ${formatKr(expenses)} til udgifter. Den største post er ${label.toLowerCase()}: ${formatKr(value)}${share}`),
+      : end(`Af ${formatKr(sales)} omsætning ekskl. moms gik ${formatKr(expenses)} til udgifter. Den største post er ${label.toLowerCase()}: ${formatKr(value)}${share}`),
     rows: [
-      ['Salg uden moms', formatKr(sales)],
+      ['Omsætning (ekskl. moms)', formatKr(sales)],
       ...posts.filter(([, ore]) => ore !== 0).map(([name, ore]): [string, string] => [name, formatKr(0 - ore)]),
       ...(excluded ? [['Salg uden kendte omkostninger, ikke regnet med', formatKr(0 - excluded)] as [string, string]] : []),
       ['Resultat før skat', formatKr(profit)],
@@ -363,7 +363,7 @@ function adsPayback({ report }: Facts): Reply {
     text: lead + found.text,
     rows: [
       ['Annonceudgift', formatKr(report.adsTotal)],
-      ['Salg uden moms pr. annoncekrone', ratio(found.mer)],
+      ['Omsætning (ekskl. moms) pr. annoncekrone', ratio(found.mer)],
       ['Grænsen, hvor annoncerne går i nul', ratio(found.breakEven)],
       ['Tilbage efter annoncer, før faste udgifter', formatKr(report.result)],
     ],
@@ -430,7 +430,7 @@ export function daySummary(report: PeriodReport, day: Day) {
   const unknown = incompleteOrders(report).length;
   const worst = losses[0] ?? null;
   const headline = orders === 0 ? end(`Ingen salg. Resultat før skat ${formatKr(day.profit)}`)
-    : `${formatKr(day.profit)} resultat før skat af ${formatKr(day.sales)} salg uden moms`;
+    : `${formatKr(day.profit)} resultat før skat af ${formatKr(day.sales)} omsætning ekskl. moms`;
   const status = [
     orders > 0 && (losses.length ? `${count(losses.length, 'ordre', 'ordrer')} gav tab.` : 'Ingen af de vurderede ordrer gav tab.'),
     unknown > 0 && `${count(unknown, 'ordre mangler', 'ordrer mangler')} omkostninger.`,

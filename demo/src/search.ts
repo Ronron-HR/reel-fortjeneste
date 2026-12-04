@@ -38,7 +38,7 @@ export function searchIndex(context: Context): Hit[] {
     })),
     figure('Resultat før skat', 'overskud tilbage', () => explainKpi('profit', report)),
     figure('Fortjenstmargin', 'dækning procent', () => explainKpi('margin', report)),
-    figure('Salg uden moms', 'omsætning', () => explainKpi('sales', report)),
+    figure('Omsætning (ekskl. moms)', 'omsætning', () => explainKpi('sales', report)),
     figure('Udgifter i alt', 'omkostninger', () => explainKpi('expenses', report)),
     ...(minimum ? [figure('Mindste ordre med overskud', 'break-even nulpunkt', () => explainMinimum(minimum))] : []),
     figure('Hvad annoncerne giver', 'mer roas annoncekrone', () => explainAds(report)),

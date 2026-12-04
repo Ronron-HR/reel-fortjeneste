@@ -82,7 +82,7 @@ function figures(context: Context, range: Range): { content: Child } {
         minimumCard(report), adsCard(report, query), feeCard(report), dataCard(report))),
     h('section', { class: 'card fall-card', 'data-tour': 'fald' },
       h('h2', {}, 'Fra salg til fortjeneste', report.simulated && [' ', simTag()]),
-      waterfallChart(periodWaterfall(report), { label: 'Fra salg uden moms til resultat før skat' }),
+      waterfallChart(periodWaterfall(report), { label: 'Fra omsætning ekskl. moms til resultat før skat' }),
       stepFigures(context, report),
       vatNote(report)),
     h('section', { class: 'statements', 'aria-label': 'Regnestykke, kilder, sammenligning og eksport' },
@@ -140,7 +140,7 @@ function stepFigures(context: Context, report: PeriodReport): HTMLElement {
 }
 
 const FIGURE_NAMES: Record<ChannelFigure, string> = {
-  spend: 'annoncer', sales: 'salg uden moms', profit: 'fortjeneste efter annoncer', perKrone: 'fortjeneste pr. annoncekrone', roas: 'salg pr. annoncekrone',
+  spend: 'annoncer', sales: 'omsætning ekskl. moms', profit: 'fortjeneste efter annoncer', perKrone: 'fortjeneste pr. annoncekrone', roas: 'salg pr. annoncekrone',
 };
 
 /** Kanalerne i kort form. Koblingen mellem ordre og kanal er opdigtet. */
@@ -151,7 +151,7 @@ function channelCard(context: Context, report: PeriodReport): Child {
   return h('section', { class: 'card channels-card', 'data-test': 'overview-channels' },
     h('h2', {}, 'Kanaler', report.simulated && [' ', simTag()]),
     h('p', { class: 'muted' }, `${rangeText(report)}. En kortere periode kan vise et andet billede.`),
-    dataTable('channel-short', ['Kanal', 'Annoncer', 'Salg uden moms', 'Fortjeneste efter annoncer', 'Pr. annoncekrone'],
+    dataTable('channel-short', ['Kanal', 'Annoncer', 'Omsætning (ekskl. moms)', 'Fortjeneste efter annoncer', 'Pr. annoncekrone'],
       [...rows, none].map((row) => ({
         head: row.label,
         cells: [figure(row, 'spend', formatKr(row.spend)), figure(row, 'sales', formatKr(row.sales)),
@@ -216,7 +216,7 @@ export function minimumCard(report: PeriodReport): Child {
     explainLink('mindste ordre med overskud', () => explainMinimum(found)));
 }
 
-/** Annoncekortet: MER (salg uden moms pr. annoncekrone) mod den grænse, hvor annoncerne koster mere end bidraget. */
+/** Annoncekortet: MER (omsætning ekskl. moms pr. annoncekrone) mod den grænse, hvor annoncerne koster mere end bidraget. */
 function adsCard(report: PeriodReport, query: URLSearchParams): Child {
   const ads = adEfficiency(report);
   const verdict = {
@@ -322,7 +322,7 @@ function fullStatement(report: PeriodReport, open: boolean): Child {
       row('Kunden betalte (inkl. moms)', money(t.paidGross)),
       t.refundGross > 0 && cost('Refunderet, bogført på refusionsdatoen', t.refundGross),
       cost('Moms (25 %)', t.vat),
-      row('Nettoomsætning (salg uden moms)', money(t.net), 'sum'),
+      row('Nettoomsætning (omsætning ekskl. moms)', money(t.net), 'sum'),
       t.heldOut > 0 && cost('Salg med manglende omkostning, ikke regnet med', t.heldOut, sim),
       cost(t.refundGross > 0 ? 'Kostpris (minus returvarer)' : 'Kostpris', t.cogs, sim),
       cost(estimated('shipping', returnFreight ? 'Butikkens fragtomkostning inkl. returfragt' : 'Butikkens fragtomkostning'), t.shipping, sim),
@@ -336,7 +336,7 @@ function fullStatement(report: PeriodReport, open: boolean): Child {
       row('Tilbage efter annoncer', marked(result(report.result), sim), 'sum', 'result'),
       cost('Faste udgifter', report.fixed),
       row('Efter faste udgifter (resultat før skat)', marked(result(report.afterFixed), sim), 'sum total'),
-      row('Fortjenstmargin (resultat før skat / salg uden moms)', marked(marginValue(kpis(report).margin), sim)))),
+      row('Fortjenstmargin (resultat før skat / omsætning ekskl. moms)', marked(marginValue(kpis(report).margin), sim)))),
     report.unallocatedDays.length > 0 && h('p', { class: 'muted' }, 'Dage med annoncer og uden salg: ',
       report.unallocatedDays.map((d) => `${day(d.date)} ${formatKr(d.ore)}`).join(', ')));
 }

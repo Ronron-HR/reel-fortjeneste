@@ -59,6 +59,6 @@ function monthlyMail(context: Context): HTMLElement {
   return h('article', { class: 'card mail', 'aria-label': 'Forhåndsvisning af månedsrapporten', 'data-test': 'monthly-mail' },
     h('header', {}, h('p', { class: 'muted' }, 'Fra: OviaMetric'), h('h2', {}, `Din måned til nu, ${short(mom.a!.range)}`)),
     h('dl', { class: 'facts mail-facts' },
-      line('Salg uden moms', (r) => r.totals.net), line('Dækningsbidrag', contribution), line('Resultat før skat', periodProfit)),
+      line('Omsætning (ekskl. moms)', (r) => r.totals.net), line('Dækningsbidrag', contribution), line('Resultat før skat', periodProfit)),
     h('p', { class: 'muted' }, tag('Eksempel'), ' Månedsrapporten sammenligner med forrige måned og samme måned sidste år. Den sendes ikke i demoen.'));
 }

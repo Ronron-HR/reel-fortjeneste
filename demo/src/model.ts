@@ -9,7 +9,7 @@ import { shipmentOf, type Carrier } from '../data/carriers.ts';
 import { methodOf, METHODS, type Method } from '../data/payments.ts';
 
 export interface Kpis {
-  /** Salg uden moms = nettoomsætning efter rabat og refusion. */
+  /** Omsætning (ekskl. moms) = nettoomsætning efter rabat og refusion. */
   sales: Ore;
   /** Varekøb, fragt, gebyrer, emballage, pluk/pak, annoncer og faste udgifter. */
   expenses: Ore;

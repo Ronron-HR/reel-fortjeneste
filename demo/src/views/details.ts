@@ -43,7 +43,7 @@ function comparisonTable(context: Context, report: PeriodReport): HTMLElement {
       return h('label', {}, label, input);
     };
     const rows: [string, (r: PeriodReport) => number | null, (v: number | null) => string, boolean][] = [
-      ['Salg uden moms', (r) => r.totals.net, krText, true],
+      ['Omsætning (ekskl. moms)', (r) => r.totals.net, krText, true],
       ['Resultat før skat', (r) => kpis(r).profit, krText, true],
       ['Fortjenstmargin', (r) => kpis(r).margin, formatTenths, false],
       ['Ordrer', (r) => metrics(r).orders, String, true],

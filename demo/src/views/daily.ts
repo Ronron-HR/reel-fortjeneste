@@ -62,7 +62,7 @@ export function daily(context: Context, redraw: () => void): Child {
           h('p', { class: 'muted' }, tag('Eksempel'), ' Dagsrapport'),
           h('h2', {}, `${dayYear(date)}: ${formatKr(found.profit)} tilbage`)),
         h('dl', { class: 'facts mail-facts' },
-          line('Salg uden moms', amount('sales', found.sales)),
+          line('Omsætning (ekskl. moms)', amount('sales', found.sales)),
           line('Udgifter i alt', amount('expenses', found.expenses)),
           found.excluded !== 0 && line('Ikke regnet med', amount('excluded', found.excluded)),
           line('Resultat før skat', h('span', { 'data-test': 'day-profit' }, result(found.profit))),

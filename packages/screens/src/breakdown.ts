@@ -70,7 +70,7 @@ const AMOUNT_LIST = {
   paid: { label: 'Kunderne betalte (inkl. moms)', order: total('paidGross') },
   refund: { label: 'Refunderet (inkl. moms)', order: total('refundGross') },
   vat: { label: 'Moms', order: total('vat') },
-  sales: { label: 'Salg uden moms', order: total('net') },
+  sales: { label: 'Omsætning (ekskl. moms)', order: total('net') },
   saleNet: { label: 'Salg ved købet, uden moms', order: (o) => (o.hasSale ? o.result.events[0]!.totals.net : 0) },
   heldOut: { label: 'Salg, der ikke er regnet med', order: total('heldOut') },
   cogs: { label: 'Varekøb', order: total('cogs') },
@@ -128,7 +128,7 @@ export function countParts(title: string, orders: readonly PeriodOrder[]): Parts
 }
 
 export const PRODUCT_LABEL = {
-  units: 'Solgt', returned: 'Retur', net: 'Salg uden moms', cogs: 'Varekøb', pool: 'Fragt, gebyr og pakning',
+  units: 'Solgt', returned: 'Retur', net: 'Omsætning (ekskl. moms)', cogs: 'Varekøb', pool: 'Fragt, gebyr og pakning',
   ads: 'Annoncer', heldOut: 'Salg, der ikke er regnet med', after: 'Fortjeneste efter returer',
   refundEffect: 'Virkning af returer og refusioner', beforeReturns: 'Fortjeneste før returer',
 } as const;

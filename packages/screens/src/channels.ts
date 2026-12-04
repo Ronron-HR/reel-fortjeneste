@@ -50,7 +50,7 @@ export interface ChannelRow {
   /** Annonceudgiftens poster pr. dag. */
   ads: AdSpend[];
   spend: Ore;
-  /** Salg uden moms efter rabat og refusion. */
+  /** Omsætning (ekskl. moms) efter rabat og refusion. */
   sales: Ore;
   /** Fortjeneste før annoncer på de samme ordrer. */
   before: Ore;
@@ -58,7 +58,7 @@ export interface ChannelRow {
   profit: Ore;
   /** Fortjeneste før annoncer pr. annoncekrone i hundrededele. null uden udgift. */
   perKrone: number | null;
-  /** Salg uden moms pr. annoncekrone i hundrededele. null uden udgift. */
+  /** Omsætning (ekskl. moms) pr. annoncekrone i hundrededele. null uden udgift. */
   roas: number | null;
 }
 
@@ -114,7 +114,7 @@ export function channelBreakdown(row: ChannelRow, figure: ChannelFigure, isCampa
   const parts = (title: string, label: string, items: Item[], ore: Ore) =>
     ({ title, items, total: { label, ore, value: formatKr(ore), total: true } });
   const before = parts('Fortjeneste før annoncer, ordre for ordre', 'Før annoncer', orderItems(row.orders, (o) => o.totals.before), row.before);
-  const sales = parts('Salg uden moms, ordre for ordre', 'Salg uden moms', orderItems(row.orders, (o) => o.totals.net), row.sales);
+  const sales = parts('Omsætning (ekskl. moms), ordre for ordre', 'Omsætning (ekskl. moms)', orderItems(row.orders, (o) => o.totals.net), row.sales);
   const ads = parts('Annoncer dag for dag', 'Annoncer',
     row.ads.map((a) => ({ label: `${a.channel}, ${day(a.date)}`, ore: a.ore, value: formatKr(a.ore) })), row.ads.reduce((a, x) => a + x.ore, 0));
   const spendNote = isCampaign
@@ -126,12 +126,12 @@ export function channelBreakdown(row: ChannelRow, figure: ChannelFigure, isCampa
       rows: [money('Annoncer', row.spend, true)], parts: isCampaign ? [] : [ads] };
   }
   if (figure === 'sales') {
-    return { ...common, title: `Salg uden moms: ${row.label}`, meaning: 'Salget på ordrerne, uden moms og efter refusioner.',
-      rows: [money('Salg uden moms', row.sales, true)], parts: [sales] };
+    return { ...common, title: `Omsætning (ekskl. moms): ${row.label}`, meaning: 'Salget på ordrerne, uden moms og efter refusioner.',
+      rows: [money('Omsætning (ekskl. moms)', row.sales, true)], parts: [sales] };
   }
   if (figure === 'roas') {
     return { ...common, title: `Salg pr. annoncekrone: ${row.label}`, meaning: 'Kroner solgt uden moms for hver krone i annoncer. Siger intet om fortjenesten.',
-      rows: [money('Salg uden moms', row.sales), money('Delt med annoncer', row.spend),
+      rows: [money('Omsætning (ekskl. moms)', row.sales), money('Delt med annoncer', row.spend),
         { label: 'Salg pr. annoncekrone', value: perKroneText(row.roas), total: true }], parts: [sales] };
   }
   if (figure === 'perKrone') {

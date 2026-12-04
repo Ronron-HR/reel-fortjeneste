@@ -80,7 +80,7 @@ export function trendsPage(context: Context, redraw: () => void): Child {
         h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Periode'), METRICS.map(([, label]) => h('th', { scope: 'col' }, label)))),
         h('tbody', {}, summary('År til dato 2026', y.now, y.same), summary('Samme datoer 2025', y.same), summary('Hele 2025', y.last))),
       h('p', { class: 'muted' }, 'Hele 2024 findes ikke i data, så 2025 kan ikke sammenlignes med et helt år før. Se ', h('a', { href: '#/sammenlign' }, 'Sammenlign'), ' for måned mod måned.'),
-      h('p', { class: 'muted' }, `${definition('contribution').name}: ${definition('contribution').short} ${definition('profit').name}: ${definition('profit').short} MER ${y.now.figures.mer === null ? '–' : (y.now.figures.mer / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 })} i år, ${y.same.figures.mer === null ? '–' : (y.same.figures.mer / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 })} samme datoer i 2025 (salg uden moms pr. annoncekrone).`)),
+      h('p', { class: 'muted' }, `${definition('contribution').name}: ${definition('contribution').short} ${definition('profit').name}: ${definition('profit').short} MER ${y.now.figures.mer === null ? '–' : (y.now.figures.mer / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 })} i år, ${y.same.figures.mer === null ? '–' : (y.same.figures.mer / 100).toLocaleString('da-DK', { minimumFractionDigits: 2 })} samme datoer i 2025 (omsætning ekskl. moms pr. annoncekrone).`)),
     h('details', { class: 'pd-more' },
       h('summary', {}, 'Alle måneder i tal'),
       h('table', { class: 'pc-table cardable' },
@@ -93,7 +93,7 @@ export function trendsPage(context: Context, redraw: () => void): Child {
     h('section', { class: 'pd-q', 'aria-labelledby': 'fo', 'data-test': 'forecast' },
       h('h2', { id: 'fo' }, 'Prognose ', tag('Koncept', 'tag-concept')),
       found ? h('div', {},
-        h('p', { class: 'pd-verdict', 'data-test': 'forecast-range' }, `Salg uden moms i ${LONG[found.month - 1]} ${found.year}: ${formatKr(found.low)} til ${formatKr(found.high)}`),
+        h('p', { class: 'pd-verdict', 'data-test': 'forecast-range' }, `Omsætning (ekskl. moms) i ${LONG[found.month - 1]} ${found.year}: ${formatKr(found.low)} til ${formatKr(found.high)}`),
         h('p', {}, `Skønnet er ${LONG[found.month - 1]} ${found.year - 1} (${formatKr(found.lastYear)}) gange årets vækst indtil nu (${found.growth > 0 ? '+' : ''}${formatTenths(found.growth)}), med ${Math.round(FORECAST_SPREAD * 100)} % spænd hver vej.`),
         h('p', { class: 'muted' }, 'Det er et skøn, ikke et løfte. Det kender ikke dine kampagner, lager eller priser, og demoens data er opdigtede. En rigtig prognose kræver mindst to års ordrer og din egen vurdering.'))
         : h('p', { class: 'state' }, 'Der er ikke historik nok til et skøn.'),

@@ -847,11 +847,10 @@ body:not(.on-start) .vb-fold > summary:focus-visible { outline: 2px solid var(--
 body:not(.on-start) .vb-fold-body { padding: 2px 0 10px; }
 body:not(.on-start) .vb-compare > .vb-row-opt { padding: 6px 4px; }
 @media (max-width: 640px) { body:not(.on-start) .vb-fold > summary { min-height: 44px; } }
-body:not(.on-start) .attr-mer th, body:not(.on-start) .attr-mer td { border-top: 1px dashed var(--line); font-weight: 600; text-align: left; }
-body:not(.on-start) .attr-mer-val { font-size: 1.1em; font-variant-numeric: tabular-nums; margin-right: 8px; }
+body:not(.on-start) .attr-mer th, body:not(.on-start) .attr-mer td { border-top: 1px dashed var(--line); font-weight: 600; background: #fff; }
 @media (max-width: 820px) {
   body:not(.on-start) .attr-table tr.attr-mer { background: #fff; border: 1px dashed var(--line); }
-  body:not(.on-start) .attr-table tr.attr-mer td { grid-column: 1 / -1; }
+  body:not(.on-start) .attr-table tr.attr-mer td.attr-void { display: none; }
 }
 body:not(.on-start) .pc-until { color: var(--text-secondary); font-weight: 400; white-space: nowrap; }
 /* Tilpas på mobil: ét kort pr. række med en enkelt kompakt værktøjsrække, og "Færdig" svæver over bundmenuen, så man ikke skal rulle tilbage. */

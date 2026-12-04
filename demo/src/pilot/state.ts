@@ -35,7 +35,7 @@ export interface PlanChoice {
   reserve: number;
   /** Medregn kun udbetalinger, der er på vej, eller også forventet salg. */
   incoming: 'paa-vej' | 'forventet';
-  /** Forventet salg uden moms pr. annoncekrone; null = seneste 30 dage. */
+  /** Forventet omsætning ekskl. moms pr. annoncekrone; null = seneste 30 dage. */
   salesPerKr: number | null;
   /** Dagen varekøbet betales (til laveste saldo); null = om en uge. */
   inventoryDate: string | null;

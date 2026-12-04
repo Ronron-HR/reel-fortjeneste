@@ -313,7 +313,7 @@ function card(
   const old = previous ? kpiValue(key, previous) : null;
   const m = metrics(report);
   const text = {
-    mer: 'Salg uden moms pr. krone i annoncer',
+    mer: 'Omsætning (ekskl. moms) pr. krone i annoncer',
     breakeven: 'Under dette taber annoncerne penge',
     cm1: share(m.cm1, report),
     cm2: share(m.cm2, report),

@@ -117,8 +117,7 @@ body:not(.on-start) .attr-child-label.attr-ad { font-size: 13px; }
   body:not(.on-start) .attr-table tr.attr-child[data-level="ad"] { margin-left: 48px; }
   body:not(.on-start) .attr-child-label.attr-adset .attr-name, body:not(.on-start) .attr-child-label.attr-ad .attr-name { padding-left: 0; }
 }
-.cx-adtree > details, .cx-adsets > details { margin-top: 8px; }
-.cx-adsets { padding-left: 16px; display: grid; gap: 4px; }
-.cx-fig { display: inline-flex; flex-wrap: wrap; gap: 2px 14px; font-variant-numeric: tabular-nums; }
-.cx-fig small { color: var(--text-secondary); }
 .pc-status[data-test="email-connect"] { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+@media (max-width: 820px) { body:not(.on-start) .attr-meta thead { display: none; } }
+body:not(.on-start) .attr-meta thead th:first-child { padding: 0 12px; text-align: left; vertical-align: middle; }
+@media (min-width: 821px) { body:not(.on-start) .cx-sorter[data-test="meta-sorter"] { display: none; } }

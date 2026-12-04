@@ -193,14 +193,14 @@ function tiles(context: Context, a: Side, b: Side): HTMLElement {
     }, orderHref);
   const list: Row[] = [
     { label: 'Resultat før skat', name: 'profit', value: periodProfit, show: kr, goodWhenUp: true, open: open('Resultat før skat', 'profit', periodProfit) },
-    { label: 'Salg uden moms', name: 'sales', value: (r) => r.totals.net, show: kr, goodWhenUp: true, open: open('Salg uden moms', 'sales', (r) => r.totals.net) },
+    { label: 'Omsætning (ekskl. moms)', name: 'sales', value: (r) => r.totals.net, show: kr, goodWhenUp: true, open: open('Omsætning (ekskl. moms)', 'sales', (r) => r.totals.net) },
     {
       label: 'Fortjenstmargin', name: 'margin', value: margin, show: formatTenths, goodWhenUp: true, points: true,
       open: () => showBreakdown({
-        title: 'Fortjenstmargin', meaning: 'Resultat før skat delt med salg uden moms.',
+        title: 'Fortjenstmargin', meaning: 'Resultat før skat delt med omsætning ekskl. moms.',
         rows: [a, b].flatMap((s, i) => (s.found ? [
           { label: `Periode ${'AB'[i]}: resultat før skat`, value: formatKr(periodProfit(s.found.report)) },
-          { label: `Periode ${'AB'[i]}: salg uden moms`, value: formatKr(s.found.report.totals.net) },
+          { label: `Periode ${'AB'[i]}: omsætning ekskl. moms`, value: formatKr(s.found.report.totals.net) },
           { label: `Periode ${'AB'[i]}: margin`, value: formatTenths(margin(s.found.report)), total: true },
         ] : [{ label: `Periode ${'AB'[i]}`, value: missingText(s) }])),
       }),
@@ -392,7 +392,7 @@ function yearChart(context: Context): HTMLElement {
 function exportCsv(a: Side, b: Side): void {
   const [now, before] = reports(a, b);
   const rows: [string, (r: PeriodReport) => number | null, (v: number) => string][] = [
-    ['Resultat før skat', periodProfit, formatKr], ['Salg uden moms', (r) => r.totals.net, formatKr], ['Fortjenstmargin', margin, (v) => formatTenths(v)],
+    ['Resultat før skat', periodProfit, formatKr], ['Omsætning (ekskl. moms)', (r) => r.totals.net, formatKr], ['Fortjenstmargin', margin, (v) => formatTenths(v)],
     ['Ordrer', (r) => sold(r).length, String], ['Rabat givet (inkl. moms)', discount, formatKr], ['Annoncer', (r) => r.adsTotal, formatKr],
     ['Varekøb', (r) => r.totals.cogs, formatKr], ['Fragt', (r) => r.totals.shipping, formatKr], ['Faste udgifter', (r) => r.fixed, formatKr],
   ];

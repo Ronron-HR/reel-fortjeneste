@@ -107,7 +107,7 @@ function reach(t: Tracking): HTMLElement {
 }
 
 const NAMES: Record<ChannelFigure, string> = {
-  spend: 'annoncer', sales: 'salg uden moms', profit: 'fortjeneste efter annoncer', perKrone: 'fortjeneste pr. annoncekrone', roas: 'salg pr. annoncekrone',
+  spend: 'annoncer', sales: 'omsætning ekskl. moms', profit: 'fortjeneste efter annoncer', perKrone: 'fortjeneste pr. annoncekrone', roas: 'salg pr. annoncekrone',
 };
 
 const sold = (row: ChannelRow) => row.orders.filter((o) => o.hasSale).length;
@@ -123,7 +123,7 @@ function channelTable(context: Context, report: PeriodReport): HTMLElement {
   const draw = (mode: Mode) => {
     const column = mode === 'perKrone' ? 'Fortj. pr. annoncekr.' : 'Salg pr. annoncekr.';
     body.replaceChildren(
-      dataTable('channel-full', ['Kanal', 'Annoncer', 'Køb', 'Salg uden moms', column, 'Fortjeneste efter annoncer'],
+      dataTable('channel-full', ['Kanal', 'Annoncer', 'Køb', 'Omsætning (ekskl. moms)', column, 'Fortjeneste efter annoncer'],
         [...rows, none, total].map((row) => ({
           head: row.label, kind: row === total ? 'sum' : '',
           cells: [money(context, row, 'spend'), String(sold(row)), money(context, row, 'sales'),
@@ -131,7 +131,7 @@ function channelTable(context: Context, report: PeriodReport): HTMLElement {
         }))),
       h('p', { class: 'muted' }, mode === 'perKrone'
         ? 'Fortjeneste før annoncer delt med annonceudgiften. Under 1,00 taber kanalen penge.'
-        : 'Salg uden moms pr. annoncekrone, efter vores egen fordeling på kanalen. Ikke Metas ROAS. Siger intet om fortjenesten.'),
+        : 'Omsætning (ekskl. moms) pr. annoncekrone, efter vores egen fordeling på kanalen. Ikke Metas ROAS. Siger intet om fortjenesten.'),
       h('p', { class: 'muted' }, `"I alt" er det samme som "Tilbage efter annoncer" på overblikket. Faste udgifter på ${formatKr(report.fixed)} er ikke trukket fra.`));
   };
   draw('perKrone');

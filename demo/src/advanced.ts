@@ -180,7 +180,7 @@ export function statementRows(report: PeriodReport): [string, Ore, string][] {
   const cost = (key: (typeof COST_KEYS)[number]) => kind((o) => [o.result.order.costs[key]]);
   return [
     ['Kunden betalte', t.paidGross, 'faktisk'], ['Refunderet', 0 - t.refundGross, 'faktisk'], ['Moms', 0 - t.vat, 'beregnet'],
-    ['Salg uden moms', t.net, 'beregnet'], ['Salg ikke regnet med', 0 - t.heldOut, 'beregnet'],
+    ['Omsætning (ekskl. moms)', t.net, 'beregnet'], ['Salg ikke regnet med', 0 - t.heldOut, 'beregnet'],
     ['Kostpris', 0 - t.cogs, kind((o) => o.result.order.lines.map((l) => l.unitCost))],
     ['Fragt', 0 - t.shipping, cost('shipping')], ['Betalingsgebyrer', 0 - t.paymentFee, cost('paymentFee')],
     ['Emballage', 0 - t.packaging, cost('packaging')], ['Pluk/pak', 0 - t.pickPack, cost('pickPack')],

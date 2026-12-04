@@ -169,6 +169,7 @@ table { background: transparent; border-width: 1px 0; border-color: var(--ink); 
 .s-art .s-rule { stroke: var(--ink); }
 .s-tags { position: absolute; inset: 0; pointer-events: none; }
 .s-tag { position: absolute; margin: 0; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.s-tag.s-in { white-space: normal; max-width: 12em; }
 .s-tags p.s-tag + p.s-tag { margin: 0; }
 .s-tag > span, .s-tag > b, .s-tag > small { display: block; }
 .s-tag > b { font-stretch: 72%; font-weight: 650; letter-spacing: -.01em; }

@@ -119,7 +119,7 @@ function productList(context: Context, report: PeriodReport): Child {
       choosableList(context, report, columns, rows)),
     returnsCard(context, report),
     h('p', { class: 'note-line' }, 'Åbn en vare for at se ordrerne bag tallet.'),
-    h('p', { class: 'muted' }, 'Margin er fortjeneste i forhold til salg uden moms. Returandel er den del af de solgte varer, der er kommet retur på lager.',
+    h('p', { class: 'muted' }, 'Margin er fortjeneste i forhold til omsætning ekskl. moms. Returandel er den del af de solgte varer, der er kommet retur på lager.',
       report.adsUnallocated > 0
         ? ` Annoncer på dage uden salg (${formatKr(report.adsUnallocated)}) hører ikke til et produkt.`
         : ''),
@@ -208,7 +208,7 @@ export function productDetail(id: string, context: Context): Child {
     report && !row && empty('Ingen salg i perioden', 'Vælg en anden periode i toppen.'),
     report && row && [
       answer([`${row.title} ${row.after < 0 ? 'tabte' : 'tjente'} `, marked(formatKr(Math.abs(row.after)), row.simulated)], [
-        `Fortjeneste efter returer · margin ${formatTenths(marginTenths(row.after, row.net))} · ${row.units} solgt${row.returnedUnits ? ` (${row.returnedUnits} retur)` : ''} · returandel ${formatTenths(returnsByProduct(report).get(id)?.share ?? null)} · salg uden moms ${formatKr(row.net)}`,
+        `Fortjeneste efter returer · margin ${formatTenths(marginTenths(row.after, row.net))} · ${row.units} solgt${row.returnedUnits ? ` (${row.returnedUnits} retur)` : ''} · returandel ${formatTenths(returnsByProduct(report).get(id)?.share ?? null)} · omsætning ekskl. moms ${formatKr(row.net)}`,
         row.perUnit === null ? '' : ` · ${formatKr(row.perUnit)} pr. stk.`, ` · ${rangeText(report)}`,
       ]),
       explainLink(row.title, () => explainProduct(row)),

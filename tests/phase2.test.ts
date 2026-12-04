@@ -41,7 +41,7 @@ describe('hvad ændrede sig', () => {
   it('sætningen siger retningen og det største bidrag i samme retning', () => {
     const text = changeSentence(now(DATA_RANGE), then(before), 'samme dage 2025');
     expect(text).toContain('989,00 kr. lavere end samme dage 2025');
-    expect(text).toContain('Største bidrag: mindre salg uden moms');
+    expect(text).toContain('Største bidrag: mindre omsætning ekskl. moms');
     expect(changeSentence(now(DATA_RANGE), now(DATA_RANGE), 'sidst')).toBe('Fortjenesten er den samme som sidst.');
   });
 });

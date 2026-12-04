@@ -55,7 +55,7 @@ export function whyLoss(result: OrderResult): string | null {
       : `Annoncerne den dag kostede ${formatKr(ads)} på ordren, og der var intet tilbage efter ${spent} til at betale dem.`;
   }
   const net = sale.net;
-  if (net <= 0) return 'Ordren gav intet salg uden moms, så alle omkostninger blev til tab.';
+  if (net <= 0) return 'Ordren gav ingen omsætning ekskl. moms, så alle omkostninger blev til tab.';
   if (costs <= 0) return `Varen kostede ${formatKr(sale.cogs)}, mere end ordren solgte for uden moms (${formatKr(net)}).`;
   const share = costs * 2 > net ? 'over halvdelen' : `${Math.floor((costs * 100) / net)} %`;
   return `Ordren er for lille: fragt, pakning og gebyr (${formatKr(costs)}) æder ${share} af salget på ${formatKr(net)} uden moms.`;
@@ -106,7 +106,7 @@ export function whyOrder(result: OrderResult): Why {
   const short = largest ? `Størst udgift: ${largest[0]} ${formatKr(largest[1])}` : 'Ingen udgifter';
   // Beløb ender på "kr.", så der sættes ikke et punktum mere.
   const end = (text: string) => (text.endsWith('.') ? text : `${text}.`);
-  const sales = `Salget uden moms på ${formatKr(totals.net)}${refunded}`;
+  const sales = `Omsætningen ekskl. moms på ${formatKr(totals.net)}${refunded}`;
   return totals.after === 0
     ? { kind: 'zero', question: 'Hvorfor i nul?', short, text: end(`${sales} gik lige op med udgifterne: ${spent}`) }
     : { kind: 'profit', question: 'Hvorfor overskud?', short, text: end(`${sales} dækkede ${spent}`) };

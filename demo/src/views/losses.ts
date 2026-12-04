@@ -101,7 +101,7 @@ function unknownCard(orders: PeriodOrder[], report: PeriodReport, query: URLSear
   return h('section', { class: 'card group-card unknown', 'data-group': 'mangler' },
     h('div', { class: 'group-head' }, h('h2', {}, 'Manglende data'), tag('Ikke talt med i tabet', 'tag-missing')),
     h('p', { class: 'muted' }, `${plural(orders.length, 'ordre kan', 'ordrer kan')} ikke vurderes. `,
-      `${formatKr(report.totals.heldOut)} salg uden moms er ikke regnet med.`),
+      `${formatKr(report.totals.heldOut)} omsætning ekskl. moms er ikke regnet med.`),
     h('p', { class: 'advice' }, tag('Forslag', 'tag-advice'), ' ',
       onlyCost ? 'Tilføj den manglende kostpris, så ordren kan vurderes. ' : 'Udfyld de manglende beløb under Omkostninger eller på ordren. ',
       h('a', { href: onlyCost ? first : '#/indstillinger' }, onlyCost ? 'Tilføj kostpris' : 'Se omkostningsreglerne')),

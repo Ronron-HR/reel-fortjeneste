@@ -72,7 +72,7 @@ export function compare(model: Model): void {
     const change = h('span', {});
     return { value, change, element: h('p', { class: `sq-label ${kind}` }, h('span', {}, name), value, change) };
   };
-  const [salesLabel, profitLabel] = [label('sales', 'Salg uden moms'), label('profit', 'Fortjeneste')];
+  const [salesLabel, profitLabel] = [label('sales', 'Omsætning (ekskl. moms)'), label('profit', 'Fortjeneste')];
   $('#cmp-squares').replaceChildren(
     h('div', { class: 'sq-box' }, boxes.salesA, boxes.salesB, boxes.profitA, boxes.profitB, salesLabel.element, profitLabel.element),
     h('p', { class: 'note' }, 'Arealet af hvert kvadrat svarer til beløbet. Fyldt er fortjeneste i A; stiplet er periode B.'));

@@ -118,11 +118,12 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
   const merRow = (): HTMLElement => {
     const was = priorRow(table.total);
     const t = table.total;
+    const void_ = (label: string) => h('td', { class: 'attr-void', 'data-label': label, 'aria-hidden': 'true' });
     return h('tr', { class: 'attr-row attr-mer', 'data-key': 'mer', 'data-test': 'attr-mer' },
       h('th', { scope: 'row' }, h('span', { class: 'attr-name' }, h('span', {}, 'Blended ROAS (MER), ekskl. moms'))),
-      h('td', { colspan: String(COLUMNS.length), 'data-label': 'Blended ROAS (MER)', title: `MER: ${definition('mer').short}` },
-        t.roas === null ? h('span', { class: 'attr-muted' }, '–') : h('span', { class: 'attr-mer-val' }, ratioText(t.roas), delta(t.roas, was?.roas ?? null, true)),
-        h('small', { class: 'attr-note' }, t.roas === null ? 'Intet annonceforbrug i perioden, så MER er ukendt.' : `Shopify-omsætning uden moms ${wholeKr(t.shopify ?? 0)} ÷ ${wholeKr(t.spend ?? 0)} i alle annoncer. Kanalernes ROAS er platformens tal inkl. moms og kan ikke sammenlignes direkte med MER.`)));
+      ...COLUMNS.map((c) => c.key !== 'roas' ? void_(c.text)
+        : h('td', { 'data-label': 'Blended ROAS (MER)', class: t.roas === null ? 'attr-muted' : '', title: `MER: ${definition('mer').short}` },
+          t.roas === null ? '–' : ratioText(t.roas), t.roas === null ? null : delta(t.roas, was?.roas ?? null, true))));
   };
 
   const sortable = (c: (typeof COLUMNS)[number]) => {
@@ -148,7 +149,7 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
         h('tbody', {}, ...order(table.rows).flatMap((row) => line(row))),
         h('tfoot', {}, ...line(table.total), merRow()))),
     h('p', { class: 'muted attr-foot' },
-      `${table.total.note} Fold kanalen ud til kampagner, annoncesæt og annoncer; hvert niveau summerer til niveauet over. E-mail har intet annonceforbrug, så ROAS er ikke relevant. `,
+      `${table.total.note} MER = ${table.total.roas === null ? 'ukendt, når der intet annonceforbrug er' : `Shopify-omsætning uden moms ${wholeKr(table.total.shopify ?? 0)} ÷ ${wholeKr(table.total.spend ?? 0)} i alle annoncer`}. Fold kanalen ud til kampagner, annoncesæt og annoncer; hvert niveau summerer til niveauet over. E-mail har intet annonceforbrug, så ROAS er ikke relevant. `,
       src.synthetic ? 'Eksempeldata: kampagner, annoncesæt, annoncer og e-mailomsætning er opdigtede og afledt af ordrerne; rigtige platformstal kan afvige og overlappe. ' : '',
       h('a', { href: '#/meta' }, 'Se Meta-annoncer →')));
   return section;

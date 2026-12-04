@@ -68,7 +68,7 @@ function hero(context: Context): HTMLElement {
       post('heldOut', 'Ikke med', excluded, 'kostpris mangler'),
     ],
     profit: { ore: profit, label: `Fortjeneste ${rangeText(DATA_RANGE)}`, open: () => showBreakdown(explainKpi('profit', report), orderLink(context)) },
-    label: `Salg uden moms ${formatKr(t.net)} delt i varekøb ${formatKr(t.cogs)}, fragt ${formatKr(t.shipping)}, gebyrer og pakning ${formatKr(t.paymentFee + t.packaging + t.pickPack)}, annoncer ${formatKr(report.adsTotal)}, faste udgifter ${formatKr(report.fixed)}, ikke regnet med ${formatKr(excluded)} og fortjeneste ${formatKr(profit)}.`,
+    label: `Omsætning (ekskl. moms) ${formatKr(t.net)} delt i varekøb ${formatKr(t.cogs)}, fragt ${formatKr(t.shipping)}, gebyrer og pakning ${formatKr(t.paymentFee + t.packaging + t.pickPack)}, annoncer ${formatKr(report.adsTotal)}, faste udgifter ${formatKr(report.fixed)}, ikke regnet med ${formatKr(excluded)} og fortjeneste ${formatKr(profit)}.`,
   });
   return h('section', { class: 's-hero', 'aria-labelledby': 's-title' },
     h('div', { class: 's-hero-head' },
@@ -137,7 +137,7 @@ function campaignSections(context: Context): Child {
         h('p', {}, `${profitAnswer(result)} ${sentence.happened}`)),
       h('dl', { class: 's-readout' },
         h('div', { class: 's-period' }, h('dt', {}, CAMPAIGN_NAMES[found.key]), h('dd', {}, `${dates(a.range)} mod ${dates(b.range)}`)),
-        measure('Salg uden moms', '', result.sales.now, result.sales.before),
+        measure('Omsætning (ekskl. moms)', '', result.sales.now, result.sales.before),
         // Annoncer er en udgift; fortjenestens farve følger fortegnet.
         measure('Annoncer', 'cost', now.adsTotal, before.adsTotal),
         measure('Fortjeneste', result.profit.change < 0 ? 'loss' : 'gain', result.profit.now, result.profit.before)),
@@ -187,7 +187,7 @@ function orderSection(context: Context): Child {
       h('h2', { id: 's-order-title' }, 'Hver ordre bliver til en linje, du kan læse.'),
       h('p', {}, `Her er ordre #${ORDER}. Du kan se, hvilke tal der kommer fra data, hvilke der er skøn, og hvilke der er fordelt.`)),
     weaveFigure({
-      total: { key: 'sales', label: 'Salg uden moms', ore: t.net, source: `Ordre #${ORDER}, ${day(order.date)}`, mark: 'demodata' },
+      total: { key: 'sales', label: 'Omsætning (ekskl. moms)', ore: t.net, source: `Ordre #${ORDER}, ${day(order.date)}`, mark: 'demodata' },
       rows, name: names[0]!, extra: names.slice(1).join(', '),
       label: `Ordre ${ORDER}: salg ${formatKr(t.net)}, ${rows.map((r) => `${r.label.toLowerCase()} ${formatKr(r.ore)}`).join(', ')}.`,
     }),

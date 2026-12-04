@@ -349,7 +349,7 @@ function allocation(found: OrderResult, open: boolean): HTMLElement | null {
   return h('details', { class: 'more', open },
     h('summary', {}, 'Se fordelingen på varer'),
     h('p', { class: 'muted' },
-      'Fragt fra kunden, fælles udgifter og annoncer fordeles hver for sig efter varens salg uden moms, og overskydende øre går til den største brøkdel.',
+      'Fragt fra kunden, fælles udgifter og annoncer fordeles hver for sig efter varens omsætning ekskl. moms, og overskydende øre går til den største brøkdel.',
       found.events.length > 1 ? ' Tabellen viser salget før refusion.' : ''),
     h('table', { class: 'allocation' },
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Vare'), columns.map(([label]) => h('th', { scope: 'col' }, label)))),

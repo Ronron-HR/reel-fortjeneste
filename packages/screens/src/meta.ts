@@ -23,7 +23,7 @@ export interface MetaPeriod {
   purchases: number;
   value: Ore;
   roas: number | null;
-  /** Butikkens salg uden moms pr. krone brugt på alle annoncer. */
+  /** Butikkens omsætning ekskl. moms pr. krone brugt på alle annoncer. */
   mer: number | null;
   storeSales: Ore;
   allAds: Ore;

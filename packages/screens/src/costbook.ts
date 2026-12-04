@@ -90,13 +90,13 @@ export function applyCostBook(data: Dataset, book: CostBook): Dataset {
 export interface MissingProduct {
   productId: string;
   title: string;
-  /** Salg uden moms på linjer uden kostpris i hver periode. */
+  /** Omsætning (ekskl. moms) på linjer uden kostpris i hver periode. */
   now: Ore;
   before: Ore;
   units: number;
 }
 
-/** Salg inkl. moms på linjen gjort til salg uden moms, rundet ned. Kun til rangering. */
+/** Salg inkl. moms på linjen gjort til omsætning ekskl. moms, rundet ned. Kun til rangering. */
 const netOf = (line: OrderLine) => Math.floor((line.listGross - line.discountGross) * 0.8);
 
 /** Varer uden kostpris, størst påvirket salg først. */

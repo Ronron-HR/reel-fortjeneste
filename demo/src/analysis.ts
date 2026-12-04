@@ -62,7 +62,7 @@ export function otherReasons(result: OrderResult, typical: number): Contribution
 export const MIN_ORDERS = 5;
 
 export interface BreakEven {
-  /** Salg uden moms, en gennemsnitlig ordre mindst skal have for at give overskud. */
+  /** Omsætning (ekskl. moms), en gennemsnitlig ordre mindst skal have for at give overskud. */
   minimum: Ore;
   /** Samme beløb med 25 % moms. */
   gross: Ore;

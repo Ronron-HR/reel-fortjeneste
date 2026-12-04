@@ -115,7 +115,7 @@ test('overblik: nøgletal, regnestykke, datagrundlag, kilder og valgfrie nøglet
     await open(page, '/noegletal', query, 'kilder=1');
     const sources = await cells(page.locator('table.sources'));
     const amounts = sources.map((row) => ore(row[1]!));
-    const sales = sources.findIndex((row) => row[0] === 'Salg uden moms');
+    const sales = sources.findIndex((row) => row[0] === 'Omsætning (ekskl. moms)');
     expect(sum(amounts.slice(0, sales)), `kilder moms ${query}`).toBe(amounts[sales]);
     expect(sum(amounts.slice(sales, -1)), `kilder fortjeneste ${query}`).toBe(amounts.at(-1));
     expect(amounts.at(-1)).toBe(s.profit);
@@ -212,7 +212,7 @@ test('hvert produkt: ordrerne bag tallet summerer til produktets tal', async ({ 
       const head = await text(page.locator('.answer'));
       const profit = ore(head) * (head.includes(' tabte ') ? -1 : 1);
       expect(sum(await column(table, 'Fortjeneste')), `${id} ${query}`).toBe(profit);
-      expect(sum(await column(table, 'Omsætning')), `${id} salg ${query}`).toBe(ore(/salg uden moms (.*)/.exec(head)![1]!));
+      expect(sum(await column(table, 'Omsætning')), `${id} salg ${query}`).toBe(ore(/omsætning ekskl. moms (.*)/.exec(head)![1]!));
     }
   }
 });

@@ -9,7 +9,7 @@ import { monthEnd } from './comparisons.ts';
 import { yearBefore } from './compare.ts';
 
 export interface Figures {
-  /** Salg uden moms. */
+  /** Omsætning (ekskl. moms). */
   sales: Ore;
   /** Dækningsbidrag: efter variable udgifter og annoncer, før faste udgifter. */
   contribution: Ore;
@@ -18,10 +18,10 @@ export interface Figures {
   /** Alle registrerede udgifter. */
   costs: Ore;
   ads: Ore;
-  /** Salg uden moms pr. annoncekrone i hundrededele. */
+  /** Omsætning (ekskl. moms) pr. annoncekrone i hundrededele. */
   mer: number | null;
   orders: number;
-  /** Gennemsnitligt salg uden moms pr. ordre. */
+  /** Gennemsnitligt omsætning ekskl. moms pr. ordre. */
   orderValue: Ore | null;
   margin: number | null;
   heldOut: Ore;
@@ -117,7 +117,7 @@ export function seasons(months: readonly Month[], year: number): Season[] {
 export interface Forecast {
   month: number;
   year: number;
-  /** Salg uden moms samme måned sidste år. */
+  /** Omsætning (ekskl. moms) samme måned sidste år. */
   lastYear: Ore;
   /** Årets vækst i salget til og med seneste hele måned, i tiendedele procent. */
   growth: number;

@@ -138,7 +138,7 @@ export const MARGIN_FLOOR = -100;
 export type ChartMode = 'kr' | 'margin';
 
 /**
- * "Salg og fortjeneste pr. dag" med den fælles LineChart: søjler for salg uden moms, fortjenesten som linje
+ * "Salg og fortjeneste pr. dag" med den fælles LineChart: søjler for omsætning ekskl. moms, fortjenesten som linje
  * (grøn over nul, rød under) og de samme dage året før stiplet. I margin-visningen får linjen sit eget felt
  * over søjlerne, så de to skalaer aldrig deler akse.
  */

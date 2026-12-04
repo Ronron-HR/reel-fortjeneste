@@ -6,7 +6,6 @@ import { formatRatio } from '../app/format.ts';
 import { type Ore } from '@reel/engine';
 import { attributionTable, metaPeriod } from '@reel/screens';
 import { source } from '../source.ts';
-import { adSetBlock } from './metaAds.ts';
 import { META_SYNCED } from '../../data/pilot.ts';
 import { h, type Child } from '../dom.ts';
 import { day, dayYear, tag, type Context } from '../ui.ts';
@@ -55,7 +54,7 @@ export function metaPage(context: Context, redraw: () => void): Child {
           h('h2', {}, 'Det butikken ser'),
           h('p', { class: 'muted' }, 'Shopifys ordrer uden moms og efter refusioner. Det er butikkens salg.'),
           h('dl', { class: 'pd-figures' },
-            pair('Salg uden moms', total(pa.storeSales), total(pb.storeSales)),
+            pair('Omsætning (ekskl. moms)', total(pa.storeSales), total(pb.storeSales)),
             pair('Annoncer i alt (alle kanaler)', total(pa.allAds), total(pb.allAds)),
             pair('MER: salg pr. annoncekrone', ratio(pa.mer), ratio(pb.mer), better(pa.mer ?? 0, pb.mer ?? 0))))),
       h('p', { class: 'pc-rule' }, 'Annonceudgiften er trukket fra én gang, i dækningsbidraget. ROAS og MER trækker intet fra og er kun forholdstal. Metas værdi lægges aldrig oven i butikkens salg.')),
@@ -71,20 +70,13 @@ export function metaPage(context: Context, redraw: () => void): Child {
     h('section', { class: 'pd-q', 'data-test': 'meta-campaigns' },
       h('h2', {}, 'Kampagner'),
       pa.campaigns.length ? [barRows({ rows: pa.campaigns.map((c) => ({ label: c.name, now: c.spend, before: bySpend.get(c.id)?.spend ?? null })), nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', label: 'Forbrug pr. kampagne', format: wholeKr }),
-        campaignTable({ campaigns: pa.campaigns, before: pb.campaigns, nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', totalSpend: pa.spend })] : h('p', { class: 'state' }, 'Ingen kampagner i perioden.'),
+        campaignTable({ campaigns: pa.campaigns, before: pb.campaigns, nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', totalSpend: pa.spend, tree: new Map(tree.map((t) => [t.key, t])) })] : h('p', { class: 'state' }, 'Ingen kampagner i perioden.'),
       h('p', { class: 'muted' }, 'Fordelingen af forbruget på kampagner og koblingen mellem køb og kampagne er opdigtet, ligesom på siden Annoncer og sporing. ',
         h('a', { href: '#/kanaler' }, 'Se fortjeneste pr. kanal og kampagne'))),
-    adSetBlock(tree),
     h('section', { class: 'pd-q' },
       h('details', { class: 'pd-more' },
         h('summary', {}, 'Sådan tæller Meta'),
         h('p', {}, 'Attributionsvinduet afgør, hvor længe efter et klik eller en visning Meta tæller et køb med. Det er en indstilling i din Meta-konto, og demoen kan ikke se den. Demoen viser tal, som om den var 7 dage efter klik og 1 dag efter visning. Meta har ændret, hvilke vinduer der findes i 2026, så tjek indstillingen i din egen konto.'),
         h('p', {}, 'Meta og Google kan begge tælle det samme køb, og Meta tæller brutto. Derfor kan Metas værdi være højere end butikkens salg, og derfor bruger appen butikkens ordrer som facit.'))),
-    h('section', { class: 'pd-q', 'data-test': 'meta-missing' },
-      h('h2', {}, 'Det demoen ikke kan vise'),
-      h('ul', { class: 'pc-plain' },
-        h('li', {}, tag('Ikke tilgængeligt', 'tag-planned'), ' Visninger, klik, CTR og frekvens. Kræver Metas API.'),
-        h('li', {}, tag('Ikke tilgængeligt', 'tag-planned'), ' Kreativer (billede/video) pr. annonce. Kræver Metas API.'),
-        h('li', {}, tag('Foreløbigt', 'tag-sim'), ` Dagens tal for ${dayYear(META_SYNCED.date)} er ikke endelige, før Meta har gjort dagen op.`),
-        h('li', {}, tag('Skøn', 'tag-demo'), ' Koblingen mellem køb og kampagne er opdigtet.'))));
+    h('p', { class: 'muted', 'data-test': 'meta-missing' }, tag('Ikke tilgængeligt', 'tag-planned'), ` Visninger, klik, CTR, frekvens og kreativer pr. annonce kræver Metas API. Dagens tal for ${dayYear(META_SYNCED.date)} er foreløbige, til Meta har gjort dagen op.`));
 }

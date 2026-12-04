@@ -31,7 +31,7 @@ export function customers(context: Context): Child {
     h('dl', {},
       pair('Kunder', String(found.customers)),
       pair('Ordrer', String(found.orders)),
-      pair('Salg uden moms', money(found.sales)),
+      pair('Omsætning (ekskl. moms)', money(found.sales)),
       pair('Fortjeneste pr. kunde', found.customers ? money(Math.round(found.profit / found.customers)) : '–')),
     h('p', { class: 'muted' }, note));
 

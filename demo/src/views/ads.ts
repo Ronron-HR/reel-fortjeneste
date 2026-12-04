@@ -37,7 +37,7 @@ function channels(context: Context, report: PeriodReport): Child[] {
       h('dl', {},
         pair('Før annoncer', money(row.contribution)),
         pair('Annoncer', money(row.spend)),
-        pair('Salg uden moms', money(row.sales)),
+        pair('Omsætning (ekskl. moms)', money(row.sales)),
         pair('Salg pr. annoncekrone', ratio(row.roas))),
       h('p', { class: 'muted' }, note));
   const rows = [
@@ -57,7 +57,7 @@ function channels(context: Context, report: PeriodReport): Child[] {
         h('p', {}, tag('Ikke koblet på · planlagt', 'tag-planned')))),
     h('dl', { class: 'metrics' },
       stat('Annonceudgift', formatKr(report.adsTotal), 'Alle kanaler i perioden'),
-      stat('Salg pr. annoncekrone (MER)', ratio(all.mer), 'Alt salg uden moms delt med alle annoncekroner'),
+      stat('Salg pr. annoncekrone (MER)', ratio(all.mer), 'Hele omsætningen ekskl. moms delt med alle annoncekroner'),
       stat('Grænsen', ratio(all.breakEven), 'Under dette salg pr. krone taber annoncerne penge'),
       stat('Efter annoncer', formatKr(report.result), 'Før faste udgifter')),
     h('section', { class: 'card block', 'data-test': 'channel-table' },
@@ -67,7 +67,7 @@ function channels(context: Context, report: PeriodReport): Child[] {
           head: name, kind,
           cells: [String(row.orders), money(row.contribution), money(0 - row.spend), result(row.profit)],
         }))),
-      h('p', { class: 'muted' }, `"Før annoncer" er salg uden moms minus varekøb, fragt, gebyrer, pakning og refusioner. "I alt" er det samme som "Tilbage efter annoncer" på overblikket. Trækkes faste udgifter på ${formatKr(report.fixed)} fra, får man den reelle fortjeneste: ${formatKr(report.afterFixed)}`),
+      h('p', { class: 'muted' }, `"Før annoncer" er omsætning ekskl. moms minus varekøb, fragt, gebyrer, pakning og refusioner. "I alt" er det samme som "Tilbage efter annoncer" på overblikket. Trækkes faste udgifter på ${formatKr(report.fixed)} fra, får man den reelle fortjeneste: ${formatKr(report.afterFixed)}`),
       report.totals.heldOut > 0 && h('p', { class: 'muted' },
         `Salg for ${formatKr(report.totals.heldOut)} mangler omkostninger og er ikke regnet med.`)),
   ];
@@ -104,10 +104,10 @@ function campaigns(context: Context, report: PeriodReport): Child {
     h('p', {}, `Bedst: ${name(best)} med ${formatKr(best.profit)} efter annoncer.${rows.length > 1 ? ` Dårligst: ${name(worst)} med ${formatKr(worst.profit)}` : ''}`),
     worst.profit < 0 && h('p', { class: 'advice', 'data-test': 'campaign-advice' }, tag('Forslag', 'tag-advice'), ' ',
       `Se på ${name(worst)} først: dens ordrer gav ikke nok til at betale annoncerne i perioden.`),
-    dataTable('campaign-table', ['Kampagne', 'Salg uden moms', 'Salg pr. annoncekrone', 'Før annoncer', 'Annoncer', 'Efter annoncer'],
+    dataTable('campaign-table', ['Kampagne', 'Omsætning (ekskl. moms)', 'Salg pr. annoncekrone', 'Før annoncer', 'Annoncer', 'Efter annoncer'],
       rows.map((r, i) => ({
         head: [name(r), mark(i)],
         cells: [money(r.sales), ratio(r.roas), money(r.contribution), money(r.spend), result(r.profit)],
       }))),
-    h('p', { class: 'muted' }, 'Salg pr. annoncekrone er butikkens salg uden moms på kampagnen (efter vores egen kobling) delt med kampagnens annoncer. Det er ikke Metas ROAS, som er den værdi, Meta selv tilskriver (se Annoncer). Kampagnerne og deres andel af kanalens udgift er opdigtede; de summerer til kanalens beløb.'));
+    h('p', { class: 'muted' }, 'Salg pr. annoncekrone er butikkens omsætning ekskl. moms på kampagnen (efter vores egen kobling) delt med kampagnens annoncer. Det er ikke Metas ROAS, som er den værdi, Meta selv tilskriver (se Annoncer). Kampagnerne og deres andel af kanalens udgift er opdigtede; de summerer til kanalens beløb.'));
 }

@@ -63,18 +63,18 @@ export function fundsFlow(start: Ore, leaves: { key: BridgeKey; ore: Ore }[], mo
 }
 
 export interface AdsMargin {
-  /** Andelen af salget uden moms, der er tilbage efter varekøb, fragt og gebyrer, men før annoncer (0 til 1). */
+  /** Andelen af omsætningen ekskl. moms, der er tilbage efter varekøb, fragt og gebyrer, men før annoncer (0 til 1). */
   margin: number;
-  /** Så mange kroner salg uden moms skal hver annoncekrone mindst give for at dække sig selv. */
+  /** Så mange kroner omsætning ekskl. moms skal hver annoncekrone mindst give for at dække sig selv. */
   breakEven: number;
 }
 
-/** Ud fra en periodes salg uden moms, dækningsbidrag (efter annoncer) og annoncer. null, når der ikke er noget at regne på. */
+/** Ud fra en periodes omsætning ekskl. moms, dækningsbidrag (efter annoncer) og annoncer. null, når der ikke er noget at regne på. */
 export function adsMargin(net: Ore, contributionAfterAds: Ore, ads: Ore): AdsMargin | null {
   if (net <= 0) return null;
   const margin = (contributionAfterAds + ads) / net;
   return margin > 0 ? { margin, breakEven: 1 / margin } : null;
 }
 
-/** Forventet virkning på dækningsbidraget af ekstra annoncer, hvis hver krone giver `salesPerKr` kr. salg uden moms. */
+/** Forventet virkning på dækningsbidraget af ekstra annoncer, hvis hver krone giver `salesPerKr` kr. omsætning ekskl. moms. */
 export const adsEffect = (extraAds: Ore, salesPerKr: number, margin: number): Ore => Math.round(extraAds * (salesPerKr * margin - 1));

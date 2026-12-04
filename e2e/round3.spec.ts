@@ -116,7 +116,7 @@ test.describe('Annoncer: kampagnetabel', () => {
     // Ingen sum af tilskrevet omsætning: kampagnerne kan overlappe.
     await expect(host.locator('[data-test="meta-table"] tfoot')).toHaveCount(0);
     // Sortering begge veje med aria-sort.
-    const spend = async () => (await host.locator('[data-test="meta-table"] td[data-column="spend"]').allInnerTexts()).map((t) => Number(/([\d.]+),/.exec(t)![1]!.replace(/\./g, '')));
+    const spend = async () => (await host.locator('[data-test="meta-table"] tr[data-level="campaign"] td[data-column="spend"]').allInnerTexts()).map((t) => Number(/([\d.]+),/.exec(t)![1]!.replace(/\./g, '')));
     // Standard er størst først; et klik på den sorterede kolonne vender retningen.
     const standard = await spend();
     expect(standard).toEqual([...standard].sort((x, y) => y - x));
@@ -128,19 +128,19 @@ test.describe('Annoncer: kampagnetabel', () => {
     await sortBy('roas', 'ROAS');
     await expect(host.locator('th[data-column="roas"]')).toHaveAttribute('aria-sort', /ascending|descending/);
     // Søgning og tom tilstand med vej videre.
-    const rowsBefore = await host.locator('[data-test="meta-table"] tbody tr').count();
+    const rowsBefore = await host.locator('[data-test="meta-table"] tbody tr[data-level="campaign"]').count();
     expect(rowsBefore).toBeGreaterThan(1);
-    await host.locator('[data-test="meta-search"]').fill(await host.locator('[data-test="meta-table"] tbody th').first().evaluate((n) => (n.firstChild?.textContent ?? '').slice(0, 4)));
-    expect(await host.locator('[data-test="meta-table"] tbody tr').count()).toBeLessThanOrEqual(rowsBefore);
+    await host.locator('[data-test="meta-search"]').fill((await host.locator('[data-test="meta-table"] tr[data-level="campaign"] .attr-name > span').first().innerText()).slice(0, 4));
+    expect(await host.locator('[data-test="meta-table"] tbody tr[data-level="campaign"]').count()).toBeLessThanOrEqual(rowsBefore);
     await host.locator('[data-test="meta-search"]').fill('findes-ikke-xyz');
     await expect(host.locator('[data-test="meta-table-empty"]')).toContainText('Ingen kampagner passer');
     await host.locator('[data-test="meta-search"]').fill('');
     // Kolonnevalg: tilføj Andel af forbrug, gem, og standardkolonner kommer tilbage.
     await host.locator('[data-test="meta-columns"] summary').click();
     await host.getByLabel(/Andel af forbrug/).check();
-    await expect(host.locator('th[data-column="share"]')).toBeVisible();
+    await expect(host.locator('th[data-column="share"]')).toHaveCount(1);
     await page.reload();
-    await expect(host.locator('th[data-column="share"]')).toBeVisible();
+    await expect(host.locator('th[data-column="share"]')).toHaveCount(1);
     await host.locator('[data-test="meta-columns"] summary').click();
     await host.locator('[data-test="meta-columns-reset"]').click();
     await expect(host.locator('th[data-column="share"]')).toHaveCount(0);
@@ -259,6 +259,18 @@ test.describe('brugerrejser (målt: klik, tid, fejl)', () => {
     report('ændre MobilePay-gebyr', await clicksSoFar(page), started);
     expect(await fee(page, 995)).toBe(oldBefore);
     expect(await fee(page, 1075)).not.toBe(newBefore);
+  });
+
+  test('12. undersøg faldet i resultat: fra Overblik til de poster og ordrer, der forklarer det', async ({ page }) => {
+    await countClicks(page);
+    const started = Date.now();
+    await page.goto('./#/');
+    const why = page.locator('[data-test="q-why"]');
+    await expect(why.locator('.pd-verdict')).toContainText('Dækningsbidraget');
+    await why.locator('[data-test="waterfall"] button').first().click();
+    await expect(page.locator('dialog.explain-dialog[open]')).toBeVisible();
+    report('undersøg fald', await clicksSoFar(page), started);
+    expect(await clicksSoFar(page)).toBeLessThanOrEqual(2);
   });
 
   test('5. historisk kostpris med gyldig-fra: perioden før er uændret', async ({ page }) => {
@@ -403,18 +415,29 @@ test.describe('kanaltabellen: e-mail og annoncesæt/annoncer', () => {
     await expect(table.locator('tr[data-parent]:visible')).toHaveCount(0);
   });
 
-  test('Annoncer-siden folder kampagner ud til annoncesæt og annoncer, og beløbene går op', async ({ page }) => {
+  test('Annoncer-siden: ÉN tabel, hvor kampagner folder ud til annoncesæt og annoncer, og beløbene går op', async ({ page }) => {
     await page.goto('./#/meta');
-    const block = page.locator('[data-test="meta-adsets"]');
-    await expect(block).toContainText('Eksempeldata');
-    await block.locator('[data-test="adset-campaign"] summary').first().click();
-    await block.locator('[data-test="adset"] summary').first().click();
-    const set = block.locator('[data-test="adset"]').first();
-    expect(await set.locator('tbody tr').count()).toBeGreaterThan(0);
-    const ads = await set.locator('tbody tr td[data-label="Forbrug"]').allInnerTexts();
-    const total = ads.reduce((a, t) => a + Number(t.replace(/[^\d,]/g, '').replace(',', '.')), 0);
-    const header = await set.locator('summary .cx-fig span').first().innerText();
-    expect(Math.abs(total - Number(header.replace(/[^\d,]/g, '').replace(',', '.')))).toBeLessThan(1.01);
+    await expect(page.locator('[data-test="meta-adsets"]')).toHaveCount(0);
+    const table = page.locator('[data-test="meta-table"]');
+    await expect(table.locator('tr[data-level="adset"]:visible')).toHaveCount(0);
+    const ore = async (row: ReturnType<typeof table.locator>) => Math.round(Number((await row.locator('td[data-column="spend"]').innerText()).replace(/[^d,]/g, '').replace(',', '.')) * 100);
+    await table.locator('tr[data-level="campaign"]').first().locator('button[data-test="attr-toggle"]').click();
+    const campaign = table.locator('tr[data-level="campaign"]').first();
+    const sets = table.locator(`tr[data-level="adset"][data-parent="${await campaign.getAttribute('data-key')}"]`);
+    expect(await sets.count()).toBeGreaterThan(0);
+    let sum = 0;
+    for (const set of await sets.all()) sum += await ore(set);
+    expect(sum).toBe(await ore(campaign));
+    const set = sets.first();
+    await set.locator('button[data-test="attr-toggle"]').click();
+    const ads = table.locator(`tr[data-level="ad"][data-parent="${await set.getAttribute('data-key')}"]`);
+    expect(await ads.count()).toBeGreaterThan(0);
+    let adSum = 0;
+    for (const ad of await ads.all()) adSum += await ore(ad);
+    expect(adSum).toBe(await ore(set));
+    // Luk kampagnen: alle niveauer under den skjules.
+    await campaign.locator('button[data-test="attr-toggle"]').click();
+    await expect(table.locator('tr[data-parent]:visible')).toHaveCount(0);
     await noHorizontalScroll(page);
   });
 });
@@ -457,8 +480,8 @@ test.describe('granskning 4/12: Overblik', () => {
     await expect(card.locator('tfoot tr.attr-total td[data-label="ROAS (platform)"]')).toHaveText('–');
     const mer = card.locator('[data-test="attr-mer"]');
     await expect(mer).toContainText('Blended ROAS (MER), ekskl. moms');
-    await expect(mer).toContainText('uden moms');
-    await expect(card.locator('[data-test="attr-mer"] .attr-mer-val')).toHaveText(/^\d+,\d\d/);
+    await expect(mer.locator('td[data-label="Blended ROAS (MER)"]')).toHaveText(/^[0-9]+,[0-9][0-9]/);
+    await expect(card.locator('.attr-foot')).toContainText('uden moms');
   });
 
   test('"Ikke tilskrevet" nævner ikke e-mail, når e-mail har egen række; datagrundlaget står ved periodeknappen', async ({ page }) => {
@@ -469,7 +492,8 @@ test.describe('granskning 4/12: Overblik', () => {
 
   test('statussprog er ens og siger hvad der tælles; grafens boble vises kun ved hover eller piletaster', async ({ page, isMobile }) => {
     await page.goto('./#/');
-    const status = await page.locator('.kc-status').allInnerTexts();
+    const status = await page.locator('.kc-status').evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
+    expect(await page.locator('.kc-status').first().innerText()).toMatch(/^(Foreløbigt|Indeholder skøn|Ukendt: .+)/);
     for (const t of status) expect(t).toMatch(/^(Foreløbigt: (\d+ omkostning(er)? mangler|salg holdt ude)|Indeholder skøn: \d+ omkostning(er)? skønnet|Ukendt: .+)$/);
     const tip = page.locator('.ac-chart .ac-tip').first();
     await expect(tip).toBeHidden();

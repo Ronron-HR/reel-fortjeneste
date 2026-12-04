@@ -42,7 +42,7 @@ interface Metric {
 }
 
 export const METRICS: Record<MetricKey, Metric> = {
-  sales: { label: 'Salg uden moms', unit: 'kr', good: 'up', of: (r) => r.totals.net },
+  sales: { label: 'Omsætning (ekskl. moms)', unit: 'kr', good: 'up', of: (r) => r.totals.net },
   orders: { label: 'Ordrer', unit: 'antal', good: 'up', of: (r) => metrics(r).orders },
   aov: { label: 'Gennemsnitlig ordre', unit: 'kr', good: 'up', of: (r) => metrics(r).orderValue },
   cogs: { label: 'Varekøb', unit: 'kr', good: 'down', of: (r) => r.totals.cogs },

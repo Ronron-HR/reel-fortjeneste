@@ -21,7 +21,7 @@ const AMOUNT: Record<BridgeKey, (r: PeriodReport) => number> = {
   heldOut: (r) => r.totals.heldOut,
 };
 const WHAT: Record<BridgeKey, string> = {
-  sales: 'Salg uden moms', cogs: 'Varekøb', shipping: 'Fragt', fees: 'Gebyrer, emballage og pluk/pak', ads: 'Annoncer',
+  sales: 'Omsætning (ekskl. moms)', cogs: 'Varekøb', shipping: 'Fragt', fees: 'Gebyrer, emballage og pluk/pak', ads: 'Annoncer',
   fixed: 'Faste udgifter', heldOut: 'Salg uden kendt kostpris',
 };
 
@@ -94,10 +94,10 @@ export function channels(model: Model): void {
     buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
     const figure = (name: string, value: string, tone = '') => h('div', {}, h('dt', {}, name), h('dd', { class: tone || undefined }, value));
     detail.replaceChildren(
-      h('dl', {}, figure(`${row.label} · annonceudgift`, formatKr(row.spend)), figure('Tilskrevet salg uden moms', formatKr(row.sales)),
+      h('dl', {}, figure(`${row.label} · annonceudgift`, formatKr(row.spend)), figure('Tilskrevet omsætning ekskl. moms', formatKr(row.sales)),
         figure('Dækningsbidrag efter annoncer', formatKr(row.profit), toneClass(row.profit))),
       h('p', { class: 'ratio-sentence' },
-        `Hver annoncekrone gav ${perKroneText(row.roas)} kr. i salg uden moms, men ${perKroneText(row.perKrone)} kr. i dækningsbidrag. `
+        `Hver annoncekrone gav ${perKroneText(row.roas)} kr. i omsætning ekskl. moms, men ${perKroneText(row.perKrone)} kr. i dækningsbidrag. `
         + (row.profit < 0 ? 'Annoncerne kostede mere end bidraget.' : 'Annoncerne er betalt hjem.')),
       h('p', { class: 'note' }, `Perioden betyder noget: i de seneste 30 dage (${shortRange(current(model).report)}) er ${row.label} `
         + `efter annoncer ${signedKr(longer.profit)}`));
@@ -167,13 +167,13 @@ export function products(model: Model): void {
         type: 'button', onclick: () => focus(index), onfocus: () => focus(index), onmouseenter: () => focus(index), onblur: () => focus(null),
       }, h('span', { class: 'rank-number' }, String(item[side] + 1)), ' ', h('span', { class: 'rank-name' }, item.p.title), ' ',
       h('span', { class: `rank-value ${side === 'profit' && value < 0 ? 'loss' : ''}` }, formatKr(value)),
-      h('span', { class: 'hidden-text' }, side === 'sales' ? ' i salg uden moms' : ' i fortjeneste'));
+      h('span', { class: 'hidden-text' }, side === 'sales' ? ' i omsætning ekskl. moms' : ' i fortjeneste'));
       cells[index]!.push(button);
       return h('li', {}, button);
     })));
   };
   const chart = h('div', { class: 'rank', onmouseleave: () => focus(null) },
-    column('sales', 'Salg uden moms'),
+    column('sales', 'Omsætning (ekskl. moms)'),
     h('div', { class: 'rank-lines' }, s('svg', { viewBox: `0 0 100 ${height}`, preserveAspectRatio: 'none', height, 'aria-hidden': 'true' }, lines)),
     column('profit', 'Fortjeneste efter annoncer'));
   $('#produkter-body').replaceChildren(chart, note,
@@ -200,7 +200,7 @@ const sumBy = <T>(rows: readonly T[], name: (row: T) => string, value: (row: T) 
 const inRange = (found: Found) => (row: { date: string }) => row.date >= found.report.from && row.date <= found.report.to;
 
 const LINES: Line[] = [
-  { label: 'Salg uden moms', of: (f) => f.report.totals.net,
+  { label: 'Omsætning (ekskl. moms)', of: (f) => f.report.totals.net,
     parts: ({ report: { totals: t } }) => [['Kunderne betalte, inkl. moms', t.paidGross], ['Betalt tilbage', -t.refundGross], ['Moms 25 %', -t.vat]] },
   { label: 'Varekøb', of: (f) => -f.report.totals.cogs,
     parts: ({ report }) => report.products.map((p): [string, number] =>

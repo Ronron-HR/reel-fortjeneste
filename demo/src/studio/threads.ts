@@ -213,7 +213,7 @@ export function flowFigure(options: {
     });
     const tags: HTMLElement[] = [h('p', {
       class: 's-tag s-in', style: upright ? at(v0 + used + 14, 8) : at(Math.max(16, W * 0.042), 0),
-    }, h('span', {}, 'Salg uden moms'), h('b', {}, kr(total)))];
+    }, h('span', {}, 'Omsætning (ekskl. moms)'), h('b', {}, kr(total)))];
     for (const span of spans) {
       const middle = (span.start + radius + span.start + span.width) / 2;
       const { post } = span;

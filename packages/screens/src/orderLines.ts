@@ -29,17 +29,17 @@ export function explainCost(found: OrderResult, lineId: string): Breakdown {
   };
 }
 
-/** Annoncer: dagens udgift fordeles på dagens ordrer efter salg uden moms. */
+/** Annoncer: dagens udgift fordeles på dagens ordrer efter omsætning ekskl. moms. */
 export function explainAdShare(found: OrderResult, sameDay: readonly OrderResult[], daySpend: Ore): Breakdown {
   const own = found.events[0]!.totals.ads;
   const sales = sameDay.reduce((a, o) => a + o.events[0]!.totals.net, 0);
   return {
     title: `Annoncer på ordre #${found.order.number}`,
-    meaning: `Dagens annonceudgift ${dayYear(found.order.date)} fordeles på dagens ordrer efter deres salg uden moms.`,
+    meaning: `Dagens annonceudgift ${dayYear(found.order.date)} fordeles på dagens ordrer efter deres omsætning ekskl. moms.`,
     rows: [
       { label: 'Dagens annonceudgift', value: formatKr(daySpend) },
-      { label: 'Ordrens salg uden moms', value: formatKr(found.events[0]!.totals.net) },
-      { label: 'Dagens salg uden moms', value: formatKr(sales) },
+      { label: 'Ordrens omsætning ekskl. moms', value: formatKr(found.events[0]!.totals.net) },
+      { label: 'Dagens omsætning ekskl. moms', value: formatKr(sales) },
       line('Ordrens andel', own, true),
     ],
     parts: [{

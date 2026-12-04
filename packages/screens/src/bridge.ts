@@ -4,7 +4,7 @@
  */
 import { formatKr, type Ore, type PeriodReport } from '@reel/engine';
 
-/** Resultat før skat = salg uden moms − vare og ordreomkostninger − annoncer − faste udgifter − salg holdt ude. */
+/** Resultat før skat = omsætning ekskl. moms − vare og ordreomkostninger − annoncer − faste udgifter − salg holdt ude. */
 export const periodProfit = (report: PeriodReport): Ore =>
   report.totals.net - report.totals.variable - report.adsTotal - report.fixed - report.totals.heldOut;
 
@@ -20,7 +20,7 @@ export interface BridgeStep {
 
 const PARTS: [BridgeKey, (r: PeriodReport) => Ore, 1 | -1, string, string][] = [
   // [nøgle, beløb, fortegn i fortjenesten, tekst når beløbet er steget, tekst når det er faldet]
-  ['sales', (r) => r.totals.net, 1, 'Mere salg uden moms', 'Mindre salg uden moms'],
+  ['sales', (r) => r.totals.net, 1, 'Mere omsætning ekskl. moms', 'Mindre omsætning ekskl. moms'],
   ['cogs', (r) => r.totals.cogs, -1, 'Højere varekøb', 'Lavere varekøb'],
   ['shipping', (r) => r.totals.shipping, -1, 'Dyrere fragt', 'Billigere fragt'],
   ['fees', (r) => r.totals.paymentFee + r.totals.packaging + r.totals.pickPack, -1,

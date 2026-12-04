@@ -54,7 +54,7 @@ export function hero(model: Model): void {
     const [part, whole] = [valueOf(side, 'contribution'), valueOf(side, 'sales')];
     return part === null || whole === null ? null : marginTenths(part, whole);
   };
-  const names = { sales: 'Salg uden moms', contribution: 'Dækningsbidrag', rate: 'Dækningsgrad', ads: 'Annoncer', orders: 'Ordrer' };
+  const names = { sales: 'Omsætning (ekskl. moms)', contribution: 'Dækningsbidrag', rate: 'Dækningsgrad', ads: 'Annoncer', orders: 'Ordrer' };
   const fields = KPIS.map((key) => {
     const value = h('dd', { class: 'kpi-value' });
     const change = h('span', { class: 'kpi-change' });

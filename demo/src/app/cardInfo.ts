@@ -7,15 +7,16 @@ import { dayYear, trust } from '@reel/screens';
 import { toneText } from './dictionary.ts';
 import type { Change, Metric, Rep } from './metrics.ts';
 
-export type CardStatus = { level: 'preliminary' | 'estimated' | 'unknown'; text: string } | null;
+/** text: kort mærke på kortet; detail: hvad der tælles, som forklaring i tooltip og for skærmlæsere (og under ⓘ). */
+export type CardStatus = { level: 'preliminary' | 'estimated' | 'unknown'; text: string; detail: string } | null;
 
 /** Status til kortet: ukendt (ingen data), foreløbigt (omkostninger mangler) eller skøn. null: intet at sige. */
 export function statusOf(m: Metric, rep: Rep | null, value: number | null): CardStatus {
-  if (!rep || value === null) return { level: 'unknown', text: m.aggregation === 'ratio' && rep ? 'Ukendt: ingen nævner i perioden' : 'Ukendt: ingen data for perioden' };
+  if (!rep || value === null) { const text = m.aggregation === 'ratio' && rep ? 'Ukendt: ingen nævner i perioden' : 'Ukendt: ingen data for perioden'; return { level: 'unknown', text, detail: text }; }
   if (!m.needsCosts) return null;
   const t = trust(rep.report);
-  if (t.level === 'preliminary') return { level: 'preliminary', text: t.missing > 0 ? `Foreløbigt: ${t.missing} ${t.missing === 1 ? 'omkostning' : 'omkostninger'} mangler` : 'Foreløbigt: salg holdt ude' };
-  if (t.level === 'estimated') return { level: 'estimated', text: `Indeholder skøn: ${t.estimated} ${t.estimated === 1 ? 'omkostning' : 'omkostninger'} skønnet` };
+  if (t.level === 'preliminary') return { level: 'preliminary', text: 'Foreløbigt', detail: t.missing > 0 ? `Foreløbigt: ${t.missing} ${t.missing === 1 ? 'omkostning' : 'omkostninger'} mangler` : 'Foreløbigt: salg holdt ude' };
+  if (t.level === 'estimated') return { level: 'estimated', text: 'Indeholder skøn', detail: `Indeholder skøn: ${t.estimated} ${t.estimated === 1 ? 'omkostning' : 'omkostninger'} skønnet` };
   return null;
 }
 

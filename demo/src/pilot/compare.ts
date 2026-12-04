@@ -46,7 +46,7 @@ export function comparePage(context: Context, redraw: () => void): Child {
     h('section', { class: 'pd-q' },
       h('p', { class: 'pd-verdict', 'data-answer': true }, verdict(ra, rb, r.names[1]), ' ', h('span', { class: 'muted' }, `${short(a.range)} mod ${short(b.range)}.`)),
       h('dl', { class: 'pd-figures three' },
-        figure('Salg uden moms', 'cmp-sales', 'sales', (rep) => rep.totals.net),
+        figure('Omsætning (ekskl. moms)', 'cmp-sales', 'sales', (rep) => rep.totals.net),
         figure('Dækningsbidrag', 'cmp-contribution', 'result', contribution),
         figure('Resultat før skat', 'cmp-profit', 'profit', periodProfit)),
       h('details', { class: 'pd-more' }, h('summary', {}, 'Datagrundlag og vilkår for sammenligningen'), trustLine(ra), periodStatus(context, r))),

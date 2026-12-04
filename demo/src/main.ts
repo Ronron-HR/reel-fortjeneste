@@ -129,12 +129,12 @@ function contextFor(query: URLSearchParams): Context {
   return { data, raw: source!, source: base, computed, query, period, report, file: file!, covered, world };
 }
 
-/** Salg uden moms pr. vare i den valgte periode som almindelige søjler, over tabellen. */
+/** Omsætning (ekskl. moms) pr. vare i den valgte periode som almindelige søjler, over tabellen. */
 function productBars(context: Context): Child {
   const found = context.period.range ? context.covered(context.period.range) : null;
   if (!found) return null;
   const rows = found.report.products.filter((p) => p.net > 0).sort((a, b) => b.net - a.net).map((p) => ({ label: p.title, now: p.net }));
-  return rows.length ? h('section', { class: 'pd-q', 'data-test': 'product-bars' }, h('h2', {}, 'Salg pr. vare'), barRows({ rows, label: 'Salg uden moms pr. vare', nowName: 'Salg uden moms', format: wholeKr })) : null;
+  return rows.length ? h('section', { class: 'pd-q', 'data-test': 'product-bars' }, h('h2', {}, 'Salg pr. vare'), barRows({ rows, label: 'Omsætning (ekskl. moms) pr. vare', nowName: 'Omsætning (ekskl. moms)', format: wholeKr })) : null;
 }
 
 function route() {

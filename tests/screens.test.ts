@@ -115,7 +115,7 @@ describe('hvorfor', () => {
 
   it('#1042: salget dækkede varen, fragten og annoncerne', () => {
     const why = whyOrder(computed.orders.find((o) => o.order.number === 1042)!);
-    expect(why.text).toBe('Salget uden moms på 300,00 kr. dækkede varen 72,00 kr., fragt, gebyr og pakning 59,00 kr. og annoncer 40,00 kr.');
+    expect(why.text).toBe('Omsætningen ekskl. moms på 300,00 kr. dækkede varen 72,00 kr., fragt, gebyr og pakning 59,00 kr. og annoncer 40,00 kr.');
     expect(why.short).toBe('Størst udgift: varen 72,00 kr.');
   });
 });

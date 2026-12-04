@@ -132,9 +132,9 @@ test('åbner uden login på de seneste 30 dage med fire nøgletal og sammenligni
   await expect(quality).toContainText('85 af 86 ordrelinjer har kostpris.');
 });
 
-test('vandfaldet går fra salg uden moms til resultat før skat', async ({ page, isMobile }) => {
+test('vandfaldet går fra omsætning ekskl. moms til resultat før skat', async ({ page, isMobile }) => {
   await page.goto('./#/noegletal?periode=30');
-  const chart = page.getByRole('list', { name: 'Fra salg uden moms til resultat før skat' });
+  const chart = page.getByRole('list', { name: 'Fra omsætning ekskl. moms til resultat før skat' });
   await expect(chart.locator('.name')).toHaveText(['Omsætning', 'Varekøb', 'Fragt', 'Gebyrer, emballage, pluk/pak',
     'Annoncer', 'Faste udgifter', 'Ikke regnet med', 'Resultat før skat']);
   await expect(chart.locator('.value')).toHaveText(['21.662,00 kr.', '−7.213,00 kr.', '−2.958,00 kr.', '−1.710,59 kr.',

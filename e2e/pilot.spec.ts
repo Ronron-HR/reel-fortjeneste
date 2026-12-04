@@ -149,7 +149,7 @@ test.describe('3. ejer med Shopify og Meta', () => {
     await expect(page.locator('[data-test="meta-split"] .pc-rule')).toContainText('trukket fra én gang');
     // Kampagnernes forbrug summerer til Metas forbrug.
     const says = await page.locator('[data-test="meta-says"] .pd-figure').first().locator('.pd-big').innerText();
-    const rows = page.locator('[data-test="meta-campaigns"] tbody tr');
+    const rows = page.locator('[data-test="meta-campaigns"] tbody tr[data-level="campaign"]');
     let total = 0;
     for (const row of await rows.all()) total += ore(await row.locator('td').first().innerText());
     // Kortet viser hele kroner; tabellen er præcis.
@@ -775,11 +775,11 @@ test.describe('11. produkt og ordre, og Metas kampagner uden dobbelttælling', (
     await expect(page.getByText('Annonceudgiften er trukket fra én gang')).toBeVisible();
     await expect(page.getByText('Metas værdi lægges aldrig oven i butikkens salg')).toBeVisible();
     const store = page.locator('main');
-    await expect(store).toContainText('Salg uden moms');
+    await expect(store).toContainText('Omsætning (ekskl. moms)');
     await expect(store).toContainText('21.662 kr.');
     await expect(store).toContainText('Annoncer i alt (alle kanaler)');
     await expect(store).toContainText('3.414 kr.');
-    await expect(page.locator('main table', { hasText: 'T-shirt-tilbud' }).locator('tbody tr')).toHaveCount(3);
+    await expect(page.locator('main table', { hasText: 'T-shirt-tilbud' }).locator('tbody tr[data-level="campaign"]')).toHaveCount(3);
     await page.getByRole('link', { name: /Se fortjeneste pr. kanal og kampagne/ }).click();
     await expect(page.locator('[data-test="channels-full"]')).toContainText('21.662,00 kr.');
     // Samme dækningsbidrag som på Overblik: annoncerne er trukket fra én gang.

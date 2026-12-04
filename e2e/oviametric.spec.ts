@@ -86,7 +86,7 @@ test('kilder skifter selv, indtil man vælger, men ikke ved reduceret bevægelse
   await open(page);
   await page.locator('#kilder').scrollIntoViewIfNeeded();
   const current = page.locator('.flow-lines li.current');
-  await expect(current).toContainText('Salg uden moms');
+  await expect(current).toContainText('Omsætning (ekskl. moms)');
   await expect(current).toContainText('Varekøb', { timeout: 6000 });
   await page.getByRole('button', { name: 'Stop automatisk skift' }).click();
   await page.waitForTimeout(3600);
@@ -95,7 +95,7 @@ test('kilder skifter selv, indtil man vælger, men ikke ved reduceret bevægelse
   await open(page);
   await page.locator('#kilder').scrollIntoViewIfNeeded();
   await page.waitForTimeout(3600);
-  await expect(current).toContainText('Salg uden moms');
+  await expect(current).toContainText('Omsætning (ekskl. moms)');
   await expect(page.locator('.stop-cycle')).toBeHidden();
 });
 
