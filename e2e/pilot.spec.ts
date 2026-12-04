@@ -249,10 +249,13 @@ test.describe('5. tilbagevendende ejer på mobil', () => {
     await page.locator('.eco-tabs').getByRole('link', { name: 'Udvikling' }).click();
     await expect(page.locator('.eco-tabs [aria-current="page"]')).toHaveText('Udvikling');
     await page.getByRole('button', { name: 'Omsætning' }).click();
-    await page.locator('.ac-svg').focus();
-    await page.keyboard.press('Home');
-    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.ac-read')).toContainText('april');
+    // Grafen kan tegnes igen lige efter valget (langsom maskine): hele tastaturforløbet gentages til aflæsningen passer.
+    await expect(async () => {
+      await page.locator('.ac-svg').focus();
+      await page.keyboard.press('Home');
+      for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.ac-read')).toContainText('april', { timeout: 1000 });
+    }).toPass({ timeout: 15000 });
     // Mere: alt det øvrige kan nås, og menuen passer på skærmen.
     await page.locator('.menu-bottom summary').click();
     const menu = page.locator('.menu-bottom .menu');
