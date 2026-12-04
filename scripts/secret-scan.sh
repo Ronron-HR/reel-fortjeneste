@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 files() { git ls-files -z --cached --others --exclude-standard; }
 
 echo "1/3 secretlint: $(files | tr -cd '\0' | wc -c) filer"
-files | xargs -0 npx --no-install secretlint
+files | xargs -0 -n 40 npx --no-install secretlint
 
 echo "2/3 secretlint: git-historik, $(git rev-list --all --count) commits"
 git log --all -p --no-color | npx --no-install secretlint --stdinFileName=historik.diff

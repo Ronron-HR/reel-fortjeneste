@@ -3,7 +3,7 @@
  * udefra som kalenderdato i Europe/Copenhagen (se `todayInCopenhagen`). Alle sider, grafer og tabeller får deres to
  * datointervaller herfra, så samme valg altid giver de samme datoer.
  *
- * Regler (krav P1-P4 i Nicklas-pilotens krav-tracker):
+ * Regler (krav P1-P4 i pilotkundens krav-tracker):
  * - En igangværende måned, et igangværende kvartal eller år sammenlignes som standard over lige så mange forløbne dage.
  *   Hele perioden bruges kun, når den er afsluttet. Delår stilles aldrig tavst op mod hele år.
  * - Datoer er kalenderdatoer (ÅÅÅÅ-MM-DD). Skudår og månedslængder følger kalenderen; 29. februar bliver 28. året før.
