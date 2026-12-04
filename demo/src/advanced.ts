@@ -1,6 +1,6 @@
 /** Ekstra nøgletal, sammenligning, filtre og eksport. Rene funktioner. */
 import {
-  adEfficiency, COST_KEYS, isEstimate, isIsoDate, type Dataset, type Known, type Ore, type PeriodOrder, type PeriodReport,
+  adEfficiency, COST_KEYS, perAdKrone, isEstimate, isIsoDate, type Dataset, type Known, type Ore, type PeriodOrder, type PeriodReport,
   type ProductRow, type Range,
 } from '@reel/engine';
 import { channelOf, type Channel } from '../data/channels.ts';
@@ -52,7 +52,7 @@ export function channelRoas(report: PeriodReport, data: Pick<Dataset, 'adSpend'>
   return [...spend].sort(([a], [b]) => a.localeCompare(b)).map(([channel, ore]) => {
     const sales = report.orders.filter((o) => o.hasSale && channelOf(o.result.order) === (channel as Channel))
       .reduce((a, o) => a + o.result.events[0]!.totals.net, 0);
-    return { channel, spend: ore, sales, roas: ore > 0 ? Math.round((sales * 100) / ore) : null };
+    return { channel, spend: ore, sales, roas: perAdKrone(sales, ore) };
   });
 }
 

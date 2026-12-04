@@ -109,6 +109,14 @@ describe('kvartalsoverblik', () => {
     // Hele Q4 sidste år er et andet tal, og bruges ikke til ændringen.
     expect(row.previous.values.sales).not.toBe(before);
     expect(row.previous.state).toBe('complete');
+    // Rækken viser de samme dage som hovedværdi: tallet, ændringen er regnet mod, og ikke hele kvartalet.
+    expect(row.alignedValues.sales).toBe(before);
+    expect(row.alignedValues.sales).not.toBe(row.previous.values.sales);
+  });
+
+  it('afsluttede kvartaler har samme tal for de samme dage og hele kvartalet', () => {
+    const row = quarterRows(ctx(true), period, 2026)[0]!;
+    expect(row.alignedValues.sales).toBe(row.previous.values.sales);
   });
 
   it('afsluttede kvartaler sammenlignes med hele samme kvartal sidste år', () => {

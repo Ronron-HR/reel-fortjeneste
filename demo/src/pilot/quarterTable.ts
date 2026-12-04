@@ -100,11 +100,17 @@ export function quarterSection(ctx: Ctx, period: PeriodContext, redraw: () => vo
 function sameQuarterTable(ctx: Ctx, rows: QuarterRow[], year: number, redraw: () => void): HTMLElement {
   const m = metric(compareMetric);
   const name = HEAD[compareMetric];
-  const value = (c: QuarterCell): HTMLElement => {
+  const value = (c: QuarterCell, aligned: number | null = null): HTMLElement => {
     const v = c.values[compareMetric];
     if (!m || v === null) {
       const why = c.state !== 'complete' && c.state !== 'in-progress' ? `${STATE_TEXT[c.state]}: tallet er ukendt, ikke 0.` : (m?.unavailable?.(ctx) ?? 'Tallet kan ikke regnes.');
       return h('td', { class: 'q-na', 'data-label': String(c.year) }, h('span', { title: why }, '–'), h('span', { class: 'hidden-text' }, ` ${why}`));
+    }
+    // Et igangværende kvartal sammenlignes med de samme dage sidste år: de dages tal er hovedværdien, så rækken ikke modsiger sig selv.
+    if (aligned !== null && aligned !== v) {
+      return h('td', { 'data-label': String(c.year), 'data-value': String(aligned), 'data-full': String(v) },
+        h('span', { 'data-test': 'same-days' }, format(m, aligned)),
+        h('small', { class: 'q-full', 'data-test': 'full-quarter' }, `hele kvartalet ${format(m, v)}`));
     }
     return h('td', { 'data-label': String(c.year), 'data-value': String(v) }, format(m, v));
   };
@@ -123,5 +129,5 @@ function sameQuarterTable(ctx: Ctx, rows: QuarterRow[], year: number, redraw: ()
       h('caption', { class: 'hidden-text' }, `${name}: Q1 til Q4 ${year} mod ${year - 1}`),
       h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Kvartal'), h('th', { scope: 'col' }, String(year)), h('th', { scope: 'col' }, String(year - 1)), h('th', { scope: 'col' }, 'Ændring'))),
       h('tbody', {}, rows.map((row) => h('tr', { 'data-quarter': `Q${row.current.quarter}` },
-        h('th', { scope: 'row' }, `Q${row.current.quarter}`), value(row.current), value(row.previous), change(row))))));
+        h('th', { scope: 'row' }, `Q${row.current.quarter}`), value(row.current), value(row.previous, row.current.state === 'in-progress' ? row.alignedValues[compareMetric] : null), change(row))))));
 }

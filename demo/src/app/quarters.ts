@@ -32,6 +32,8 @@ export interface QuarterRow {
   previous: QuarterCell;
   /** Det år, der sammenlignes med, regnet over lige så mange dage som det igangværende kvartal har. null: ikke sammenlignelig. */
   alignedPrevious: Range | null;
+  /** Tallene for netop de dage (alignedPrevious); det er dem, ændringen er regnet mod. Alle null, når ikke sammenlignelig. */
+  alignedValues: Record<QuarterMetric, number | null>;
   /** Ændring mod samme kvartal sidste år; null, når et af tallene er ukendt. */
   changes: Record<QuarterMetric, Change | null>;
 }
@@ -76,7 +78,7 @@ export function quarterRows(ctx: Ctx, period: PeriodContext, year: number): Quar
       const [now, before] = [current.values[id], against[id]];
       changes[id] = m && now !== null && before !== null ? changeOf(m, now, before) : null;
     }
-    return { quarter, current, previous, alignedPrevious: aligned, changes };
+    return { quarter, current, previous, alignedPrevious: aligned, alignedValues: against, changes };
   });
 }
 

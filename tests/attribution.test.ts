@@ -176,6 +176,7 @@ describe('attributionstabellen', () => {
     expect(deltaPct(120, 100)).toBe(20);
     expect(deltaPct(80, 100)).toBe(-20);
     expect(deltaPct(100, 100)).toBe(0);
+    expect(deltaPct(1003, 1000)).toBeCloseTo(0.3, 5); // aldrig "uændret" for en reel ændring
     expect(deltaPct(100, 0)).toBeNull();
     expect(deltaPct(null, 100)).toBeNull();
     expect(deltaPct(100, null)).toBeNull();

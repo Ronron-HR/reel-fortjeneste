@@ -55,6 +55,12 @@ export const perUnit = (total: Ore, units: number): Ore | null => (units > 0 ? d
 export const wholePercent = (part: number, whole: number): number | null =>
   whole > 0 ? divFloor(part * 100, whole) : null;
 
+/**
+ * Beløb pr. krone brugt, i hundrededele (368 = 3,68): ROAS (tilskrevet ÷ forbrug), MER (omsætning ÷ alle annoncer) og fortjeneste pr. annoncekrone.
+ * Den ene funktion bag alle forholdstal af den slags; null, når intet er brugt (ukendt, aldrig 0).
+ */
+export const perAdKrone = (amount: Ore, spend: Ore): number | null => (spend > 0 ? Math.round((amount * 100) / spend) : null);
+
 /** Dansk format: 1.234,50 kr. */
 export function formatKr(ore: Ore): string {
   const abs = Math.abs(ore);

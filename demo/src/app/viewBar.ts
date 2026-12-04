@@ -6,6 +6,7 @@
  */
 import { h } from '../dom.ts';
 import { icon } from '../icons.ts';
+import { dayYear } from '@reel/screens';
 import { short, type Resolved } from '../pilot/shared.ts';
 import type { Context } from '../ui.ts';
 import { addDays, quarterOf, type Quarter } from './period.ts';
@@ -70,7 +71,9 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void, op
     a ? [h('strong', {}, r.names[0] || 'Periode'), ' ', h('span', {}, short(a)),
       b && !noCompare ? [h('span', { class: 'pc-vs' }, 'mod'), h('strong', {}, r.names[1] || 'sammenligning'), ' ', h('span', {}, short(b))]
         : noCompare ? null : h('span', { class: 'pc-none' }, ' · ingen sammenligning')]
-      : h('span', { class: 'pc-none' }, r.cmp.note ?? 'Vælg en periode'));
+      : h('span', { class: 'pc-none' }, r.cmp.note ?? 'Vælg en periode'),
+    // "I dag" og "Seneste 30 dage" regnes fra datas slutdato, ikke fra dags dato.
+    h('small', { class: 'pc-until', 'data-test': 'data-until', title: '"I dag" og "Seneste 30 dage" tæller til datas slutdato.' }, ` · Data til og med ${dayYear(today)}`));
   const note = r.cmp.note && a ? h('p', { class: 'pc-note' }, r.cmp.note) : null;
 
   // ---- Boksen: et udkast, der først bruges ved "Anvend"

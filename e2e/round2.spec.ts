@@ -193,10 +193,10 @@ test.describe('omsætning og ROAS pr. kanal', () => {
     await expect(card.locator('tr[data-key="rest"]')).toContainText('Ikke relevant');
     await expect(card.locator('tr[data-key="rest"]')).not.toContainText('0,00');
     // Total: Shopify-omsætning er den samme som kortets Omsætning; tilskrevet er ikke summeret.
-    const total = card.locator('tfoot tr');
+    const total = card.locator('tfoot tr.attr-total');
     const kpi = kr(await page.locator('li[data-metric="sales"] .kc-value').innerText());
     expect(kr(await total.locator('td[data-label="Shopify-omsætning"]').innerText())).toBe(Math.round(kpi));
-    await expect(total.locator('td[data-label="Tilskrevet omsætning"]')).toHaveText('–');
+    await expect(total.locator('td[data-label="Tilskrevet omsætning (platform, inkl. moms)"]')).toHaveText('–');
     // Rækkerne summerer til totalen.
     const shopify = await card.locator('tbody > tr.attr-row:not(.attr-child) td[data-label="Shopify-omsætning"]').allInnerTexts();
     const sum = shopify.filter((t) => /kr\./.test(t)).map(kr).reduce((a, v) => a + v, 0);

@@ -122,14 +122,15 @@ export function attributionTable(
   });
   // Ordrer uden kanal, og ordrer til en kanal, der ikke er forbundet, står samlet: organisk, direkte, e-mail og ukendt kan ikke skilles ad uden kildedata.
   const rest = report.orders.filter((o) => { const c = channelOf(o); return c === null || !known.has(c); });
+  const emailOff = channels.some((c) => c.kind === 'owned' && !c.connected);
   rows.push(figures('rest', 'Ikke tilskrevet', null, 'rest', rest, 0,
-    'Organisk, direkte, e-mail og ukendt. Kan først skilles ad med kildedata fra butikken og e-mailsystemet.'));
+    emailOff ? 'Organisk, direkte, e-mail (ikke forbundet) og ukendt. Kan først skilles ad med kildedata fra butikken og e-mailsystemet.' : 'Organisk, direkte og ukendt. Kan først skilles ad med kildedata fra butikken.'));
 
   const total: AttributionRow = {
-    key: 'i-alt', label: 'Shopify i alt (ROAS = MER)', level: 'channel', status: 'total', kind: null, spend: report.adsTotal, claimed: null, shopify: report.totals.net,
+    key: 'i-alt', label: 'Shopify i alt', level: 'channel', status: 'total', kind: null, spend: report.adsTotal, claimed: null, shopify: report.totals.net,
     orders: report.orders.filter((o) => o.hasSale).length, roas: ratioOf(report.totals.net, report.adsTotal),
     roasNote: report.adsTotal > 0 ? null : 'intet-forbrug', cpa: null,
-    note: 'ROAS i denne række er MER: Shopify-omsætning uden moms ÷ alle annoncer. Platformenes tilskrevne tal summeres ikke.', children: [],
+    note: 'Blended ROAS (MER) er Shopify-omsætning uden moms ÷ alle annoncer og står i en egen række: den er regnet uden moms, mens kanalernes ROAS er platformens tal inkl. moms. Platformenes tilskrevne tal summeres ikke.', children: [],
   };
   return { rows, total };
 }

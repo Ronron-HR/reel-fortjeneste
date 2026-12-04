@@ -3,7 +3,7 @@
  * rapport; kanaler, kampagner og kundenumre er opdigtede grupper oven på de samme ordrer.
  */
 import {
-  adEfficiency, allocate, formatKr, formatTenths, marginTenths, sumTotals, type Computed, type Dataset, type Order, type Ore,
+  adEfficiency, allocate, formatKr, formatTenths, marginTenths, perAdKrone, sumTotals, type Computed, type Dataset, type Order, type Ore,
   type PeriodOrder, type PeriodReport, type Range,
 } from '@reel/engine';
 import { campaignOf } from '../data/attribution.ts';
@@ -17,7 +17,6 @@ import { change, datesIn, incompleteOrders, kpis, lossOrders, type Day } from '.
 
 const total = <T>(rows: readonly T[], value: (row: T) => number): number => rows.reduce((a, r) => a + value(r), 0);
 const saleNet = (orders: readonly PeriodOrder[]) => total(orders.filter((o) => o.hasSale), (o) => o.result.events[0]!.totals.net);
-const perKrone = (sales: Ore, spend: Ore) => (spend > 0 ? Math.round((sales * 100) / spend) : null);
 
 // ---------- Annoncer ----------
 
@@ -38,7 +37,7 @@ function adRow(orders: PeriodOrder[], spend: Ore): AdRow {
   const contribution = total(orders, (o) => o.totals.before);
   const sales = saleNet(orders);
   return {
-    spend, sales, contribution, profit: contribution - spend, roas: perKrone(sales, spend),
+    spend, sales, contribution, profit: contribution - spend, roas: perAdKrone(sales, spend),
     orders: orders.filter((o) => o.hasSale).length,
   };
 }

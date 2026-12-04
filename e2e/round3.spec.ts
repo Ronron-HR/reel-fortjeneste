@@ -418,3 +418,15 @@ test.describe('kanaltabellen: e-mail og annoncesæt/annoncer', () => {
     await noHorizontalScroll(page);
   });
 });
+
+test('Økonomi: samme kvartal, to år viser samme dage som hovedværdi for et igangværende kvartal', async ({ page }) => {
+  await page.goto('./#/okonomi');
+  const row = page.locator('[data-test="quarter-compare"] tr[data-quarter="Q4"]');
+  await expect(row.locator('[data-test="same-days"]')).toBeVisible();
+  await expect(row.locator('[data-test="full-quarter"]')).toContainText('hele kvartalet');
+  const main = Number((await row.locator('[data-test="same-days"]').innerText()).replace(/[^\d]/g, ''));
+  const full = Number((await row.locator('[data-test="full-quarter"]').innerText()).replace(/[^\d]/g, ''));
+  expect(main).toBeLessThan(full);
+  // Q1 er afsluttet: ingen sekundær linje.
+  await expect(page.locator('[data-test="quarter-compare"] tr[data-quarter="Q1"] [data-test="full-quarter"]')).toHaveCount(0);
+});

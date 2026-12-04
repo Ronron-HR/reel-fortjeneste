@@ -172,6 +172,9 @@ export function lineChart(options: {
     };
     svg.addEventListener('pointermove', (e) => pick((e as PointerEvent).clientX));
     svg.addEventListener('pointerdown', (e) => pick((e as PointerEvent).clientX));
+    // Boblen vises kun ved hover, tryk eller piletaster; uden dem står aflæsningen under grafen (read), ikke oven på kurven.
+    svg.addEventListener('pointerleave', (e) => { if ((e as PointerEvent).pointerType === 'mouse') box.classList.remove('touched'); });
+    svg.addEventListener('blur', () => setTimeout(() => { if (!box.contains(document.activeElement)) box.classList.remove('touched'); }, 0));
     svg.addEventListener('keydown', (e) => {
       const key = (e as KeyboardEvent).key;
       if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;

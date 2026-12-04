@@ -346,6 +346,8 @@ describe('kortets status og forklaring', () => {
     const rep = repFor(ctx(true), range)!;
     expect(statusOf(metricOf('profit'), rep, 5)?.level).toBe('preliminary');
     expect(statusOf(metricOf('sales'), rep, 5)).toBeNull();
+    // Samme formulering for alle niveauer, og tallet siger hvad der tælles.
+    expect(statusOf(metricOf('profit'), rep, 5)?.text).toMatch(/^Foreløbigt: [0-9]+ omkostning(er)? mangler$|^Foreløbigt: salg holdt ude$/);
     const none = statusOf(metricOf('profit'), null, null);
     expect(none?.level).toBe('unknown');
     expect(none?.text).toMatch(/Ukendt/);

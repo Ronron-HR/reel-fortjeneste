@@ -73,7 +73,7 @@ test.describe('1. ejer, der aldrig har brugt fortjenesteværktøj', () => {
     // Trin 3: den første indsigt med datoerne for begge perioder synlige og en sammenligning, der kan skiftes.
     await expect(panel(page).getByRole('heading', { name: 'Første indsigt' })).toBeVisible();
     await expect(page.locator('[data-test="compare-bar"]')).toContainText('mod');
-    await expect(page.locator('[data-test="ob-verdict"]')).toContainText(/Du tjener .* (mere|mindre) end i/);
+    await expect(page.locator('[data-test="ob-verdict"]')).toContainText(/Resultat før skat er .* (højere|lavere) end i/);
     await expect(page.locator('[data-test="trust"]')).toBeVisible();
     await expect(panel(page)).toContainText('afgør ikke alene, om du bør gentage eller stoppe noget');
     await panel(page).getByRole('button', { name: 'Gå til overblikket' }).click();

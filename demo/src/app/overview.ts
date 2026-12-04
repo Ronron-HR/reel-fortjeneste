@@ -4,7 +4,7 @@
  * sammenligning vælges globalt øverst, og de præcise datoer står altid synlige. Kortene kan tilføjes, fjernes,
  * flyttes (træk og slip eller knapper), fastgøres, gøres brede og nulstilles; valget gemmes kun lokalt.
  */
-import { leads, refundStatus, trust, verdict } from '@reel/screens';
+import { contributionVerdict, leads, refundStatus, trust } from '@reel/screens';
 import { showBreakdown } from '@reel/screens/dom';
 import { h, type Child } from '../dom.ts';
 import { icon, type Context } from '../ui.ts';
@@ -221,7 +221,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
         h('div', { class: 'ov-two' },
           h('section', { class: 'card', 'aria-labelledby': 'k3', 'data-test': 'q-why' },
             h('h2', { id: 'k3' }, 'Hvad ændrede sig?'),
-            ready ? h('p', { class: 'pd-verdict', 'data-answer': true }, preliminary ? 'Foreløbigt: ' : '', roundAmounts(verdict(ready.a!.found!.report, ready.b!.found!.report, r.names[1])))
+            ready ? h('p', { class: 'pd-verdict', 'data-answer': true }, preliminary ? 'Foreløbigt: ' : '', roundAmounts(contributionVerdict(ready.a!.found!.report, ready.b!.found!.report, r.names[1])))
               : a && measure(metric('profit')!, ctx, a).value !== null ? h('p', { class: 'pd-verdict', 'data-answer': true }, `Resultat før skat ${short(a)}: ${format(metric('profit')!, measure(metric('profit')!, ctx, a).value)}. Vælg en sammenligning for at se, hvad der ændrede sig.`) : null,
             why(context, r, { fold: true, compact: true })),
           h('section', { class: 'card', 'aria-labelledby': 'k4', 'data-test': 'q-check' },

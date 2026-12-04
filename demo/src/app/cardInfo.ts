@@ -14,8 +14,8 @@ export function statusOf(m: Metric, rep: Rep | null, value: number | null): Card
   if (!rep || value === null) return { level: 'unknown', text: m.aggregation === 'ratio' && rep ? 'Ukendt: ingen nævner i perioden' : 'Ukendt: ingen data for perioden' };
   if (!m.needsCosts) return null;
   const t = trust(rep.report);
-  if (t.level === 'preliminary') return { level: 'preliminary', text: t.missing > 0 ? `Foreløbigt: ${t.missing} mangler` : 'Foreløbigt: salg holdt ude' };
-  if (t.level === 'estimated') return { level: 'estimated', text: `Indeholder skøn (${t.estimated})` };
+  if (t.level === 'preliminary') return { level: 'preliminary', text: t.missing > 0 ? `Foreløbigt: ${t.missing} ${t.missing === 1 ? 'omkostning' : 'omkostninger'} mangler` : 'Foreløbigt: salg holdt ude' };
+  if (t.level === 'estimated') return { level: 'estimated', text: `Indeholder skøn: ${t.estimated} ${t.estimated === 1 ? 'omkostning' : 'omkostninger'} skønnet` };
   return null;
 }
 

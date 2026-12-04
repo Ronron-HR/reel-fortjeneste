@@ -2,7 +2,7 @@
  * Fortjeneste pr. annoncekanal og kampagne. Koblingen mellem ordre og kampagne er input (i demoen opdigtet,
  * i pilotappen findes den ikke endnu). Rækkerne summerer til rapportens salg, annoncer og resultat.
  */
-import { allocate, formatKr, type AdSpend, type Ore, type PeriodOrder, type PeriodReport } from '@reel/engine';
+import { allocate, formatKr, perAdKrone, type AdSpend, type Ore, type PeriodOrder, type PeriodReport } from '@reel/engine';
 import { orderLabel, type Breakdown, type Item } from './breakdown.ts';
 import { day } from './format.ts';
 
@@ -64,7 +64,7 @@ export interface ChannelRow {
 
 const sum = <T>(rows: readonly T[], value: (row: T) => number) => rows.reduce((a, r) => a + value(r), 0);
 /** Beløb pr. krone i hundrededele; null uden forbrug (aldrig 0 eller uendelig). Bruges af kanaler, Meta og attributionstabellen. */
-export const ratioOf = (amount: Ore, spend: Ore): number | null => (spend > 0 ? Math.round((amount * 100) / spend) : null);
+export const ratioOf = perAdKrone;
 
 function row(key: string, label: string, orders: PeriodOrder[], ads: AdSpend[], spend: Ore): ChannelRow {
   const sales = sum(orders, (o) => o.totals.net);

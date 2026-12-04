@@ -142,9 +142,16 @@ export function productMoves(now: PeriodReport, before: PeriodReport): ProductMo
   }).sort((x, y) => Math.abs(y.change) - Math.abs(x.change) || x.title.localeCompare(y.title, 'da'));
 }
 
-/** Svaret i én sætning: tjener butikken mere eller mindre end i sammenligningen? */
+/** Svaret i én sætning om resultatet før skat (samme begreb som hovedtallet): mere eller mindre end i sammenligningen? */
 export function verdict(now: PeriodReport, before: PeriodReport, bName: string): string {
   const change = periodProfit(now) - periodProfit(before);
-  if (change === 0) return `Du tjener det samme som i ${bName}.`;
-  return `Du tjener ${formatKr(Math.abs(change))} ${change > 0 ? 'mere' : 'mindre'} end i ${bName}.`;
+  if (change === 0) return `Resultat før skat er det samme som i ${bName}.`;
+  return `Resultat før skat er ${formatKr(Math.abs(change))} ${change > 0 ? 'højere' : 'lavere'} end i ${bName}.`;
+}
+
+/** Samme svar for dækningsbidraget: det begreb, vandfaldet under "Hvad ændrede sig?" regner med. */
+export function contributionVerdict(now: PeriodReport, before: PeriodReport, bName: string): string {
+  const change = contribution(now) - contribution(before);
+  if (change === 0) return `Dækningsbidraget er det samme som i ${bName}.`;
+  return `Dækningsbidraget ${change > 0 ? 'steg' : 'faldt'} ${formatKr(Math.abs(change))} mod ${bName}.`;
 }

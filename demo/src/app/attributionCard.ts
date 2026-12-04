@@ -19,22 +19,22 @@ const opened = new Set<string>();
 
 const COLUMNS: { key: SortKey; text: string; title: string }[] = [
   { key: 'spend', text: 'Forbrug', title: 'Det, der er brugt på annoncer i kanalen.' },
-  { key: 'claimed', text: 'Tilskrevet omsætning', title: 'Platformens egen påstand: værdi inkl. moms uden refusioner. Er ikke Shopify-omsætning og summeres aldrig.' },
+  { key: 'claimed', text: 'Tilskrevet omsætning (platform, inkl. moms)', title: 'Platformens egen påstand: værdi inkl. moms uden refusioner. Er ikke Shopify-omsætning og summeres aldrig.' },
   { key: 'shopify', text: 'Shopify-omsætning', title: 'Omsætning uden moms for de Shopify-ordrer, der hører til kanalen. Rækkerne summerer til Shopify i alt.' },
   { key: 'orders', text: 'Ordrer', title: 'Ordrer med salg i perioden.' },
-  { key: 'roas', text: 'ROAS', title: definition('roas').short },
+  { key: 'roas', text: 'ROAS (platform)', title: 'Tilskrevet omsætning inkl. moms ÷ forbrug ekskl. moms: platformens egen ROAS. Blended ROAS (MER) står i en egen række nederst og er regnet uden moms.' },
   { key: 'cpa', text: 'CPA', title: 'Forbrug pr. ordre. Kun for betalte kanaler med forbrug og ordrer.' },
 ];
 
 const ratioText = (n: number) => (n / 100).toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const countText = (n: number) => n.toLocaleString('da-DK');
 
-/** Procentændring mod sammenligningen; null når den ikke kan regnes (ukendt eller 0 før). */
+/** Procentændring mod sammenligningen med samme præcision som nøgletalskortene (én decimal); null når den ikke kan regnes (ukendt eller 0 før). 0 kun ved præcis ingen ændring. */
 export function deltaPct(now: number | null, before: number | null): number | null {
   if (now === null || before === null || before === 0) return null;
-  return Math.round(((now - before) / Math.abs(before)) * 100);
+  return ((now - before) / Math.abs(before)) * 100;
 }
-const pctText = (p: number) => (p === 0 ? 'uændret' : `${p > 0 ? '+' : '−'}${Math.abs(p).toLocaleString('da-DK')} %`);
+const pctText = (p: number) => (p === 0 ? 'uændret' : `${p > 0 ? '+' : '−'}${Math.abs(p).toLocaleString('da-DK', { maximumFractionDigits: 1 })} %`);
 
 export function attributionCard(options: { r: Resolved; metaConnected: boolean; redraw: () => void }): HTMLElement {
   const { r, metaConnected, redraw } = options;
@@ -68,7 +68,8 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
   const cell = (text: string | null, extra: Child | null = null, title?: string, muted = false) =>
     h('td', { class: muted || text === null ? 'attr-muted' : '', title }, text ?? '–', extra);
   const roasCell = (row: AttributionRow, was: AttributionRow | null) => {
-    if (row.roas !== null) return cell(ratioText(row.roas), delta(row.roas, was?.roas ?? null, true), row.status === 'total' ? `MER: ${definition('mer').short}` : undefined);
+    if (row.status === 'total') return cell(null, null, 'Blended ROAS (MER) står i rækken nedenfor, fordi den er regnet uden moms og ikke kan sammenlignes direkte med kanalernes ROAS.');
+    if (row.roas !== null) return cell(ratioText(row.roas), delta(row.roas, was?.roas ?? null, true), undefined);
     if (row.roasNote === 'ikke-relevant') return cell('Ikke relevant', null, 'Kanalen har intet annonceforbrug, så ROAS er ikke relevant. Omsætningen vises alligevel.', true);
     return cell(null, null, row.roasNote === 'intet-forbrug' ? 'Intet forbrug i perioden, så ROAS er ukendt.' : 'Kanalen er ikke forbundet.');
   };
@@ -113,6 +114,17 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
     return [main, ...kids.flatMap((k) => line(k, row))];
   };
 
+  /** Blended ROAS (MER) står for sig: Shopify-omsætning uden moms ÷ alle annoncer, ikke samme grundlag som kanalernes ROAS. */
+  const merRow = (): HTMLElement => {
+    const was = priorRow(table.total);
+    const t = table.total;
+    return h('tr', { class: 'attr-row attr-mer', 'data-key': 'mer', 'data-test': 'attr-mer' },
+      h('th', { scope: 'row' }, h('span', { class: 'attr-name' }, h('span', {}, 'Blended ROAS (MER), ekskl. moms'))),
+      h('td', { colspan: String(COLUMNS.length), 'data-label': 'Blended ROAS (MER)', title: `MER: ${definition('mer').short}` },
+        t.roas === null ? h('span', { class: 'attr-muted' }, '–') : h('span', { class: 'attr-mer-val' }, ratioText(t.roas), delta(t.roas, was?.roas ?? null, true)),
+        h('small', { class: 'attr-note' }, t.roas === null ? 'Intet annonceforbrug i perioden, så MER er ukendt.' : `Shopify-omsætning uden moms ${wholeKr(t.shopify ?? 0)} ÷ alle annoncer ${wholeKr(t.spend ?? 0)}. Kanalernes ROAS er platformens tal inkl. moms og kan ikke sammenlignes direkte med MER.`)));
+  };
+
   const sortable = (c: (typeof COLUMNS)[number]) => {
     const active = sortKey === c.key;
     return h('th', { scope: 'col', 'aria-sort': active ? (direction === 'asc' ? 'ascending' : 'descending') : 'none', title: c.title },
@@ -134,7 +146,7 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
               h('span', { class: 'attr-arrow', 'aria-hidden': 'true' }, sortKey === 'label' ? (direction === 'asc' ? '▲' : '▼') : ''))),
           ...COLUMNS.map(sortable))),
         h('tbody', {}, ...order(table.rows).flatMap((row) => line(row))),
-        h('tfoot', {}, ...line(table.total)))),
+        h('tfoot', {}, ...line(table.total), merRow()))),
     h('p', { class: 'muted attr-foot' },
       `${table.total.note} Fold kanalen ud til kampagner, annoncesæt og annoncer; hvert niveau summerer til niveauet over. E-mail har intet annonceforbrug, så ROAS er ikke relevant. `,
       src.synthetic ? 'Eksempeldata: kampagner, annoncesæt, annoncer og e-mailomsætning er opdigtede og afledt af ordrerne; rigtige platformstal kan afvige og overlappe. ' : '',
