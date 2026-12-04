@@ -20,7 +20,8 @@
     "e2e": "playwright test",
     "screenshots": "node scripts/screenshots.ts",
     "thumbnails": "node scripts/thumbnails.ts",
-    "secret-scan": "bash scripts/secret-scan.sh"
+    "secret-scan": "bash scripts/secret-scan.sh",
+    "secret-scan:test": "bash scripts/secret-scan-test.sh"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
