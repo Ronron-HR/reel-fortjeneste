@@ -27,6 +27,7 @@ export function reports(context: Context): Child {
   return [
     title,
     h('p', { class: 'muted' }, tag('Eksempel'), ' Sådan ser den ugentlige mail ud. Tallene er demobutikkens seneste syv dage.'),
+    h('div', { class: 'rep-grid' },
     h('article', { class: 'card mail', 'aria-label': 'Forhåndsvisning af ugerapporten', 'data-tour': 'rapport' },
       h('header', {},
         h('p', { class: 'muted' }, 'Fra: Resultat før skat'),
@@ -44,7 +45,7 @@ export function reports(context: Context): Child {
       h('div', { class: 'recommendation' }, h('h3', {}, 'Ugens anbefaling'), h('p', { 'data-test': 'advice' }, found.advice)),
       week.incomplete && h('p', { class: 'muted' },
         `Ufuldstændigt: ${plural(week.coverage.missing, 'varelinje', 'varelinjer')} mangler kostpris, og salget tæller ikke som fortjeneste.`)),
-    monthlyMail(context),
+    monthlyMail(context)),
     h('div', { class: 'send' },
       h('p', { class: 'muted', id: 'send-note', 'data-test': 'send-planned' }, icon('mail'), ' Send til mig: planlagt. Kommer, når appen er i drift.')),
   ];

@@ -71,32 +71,52 @@ export function costsPage(context: Context, redraw: () => void): Child {
   const fixedUnknown = fixed.length === 0 && !own.expenses.has.includes('fixed') && !(own.expenses.none ?? []).includes('fixed');
 
   const link = (id: SectionId, extra = '') => `#/omkostninger?sektion=${id}${extra}`;
-  const row = (id: SectionId, name: string, count: Count, unit: string, edit: string, affects: string, extra = '', forced?: Level) => {
+  /** Arbejdsrækkerne: det, der kræver opmærksomhed, står først. Hver række har ét tydeligt næste skridt. */
+  interface Work { id: SectionId; name: string; level: Level; status: string; extra: string }
+  const work = (id: SectionId, name: string, count: Count, status: string, extra = '', forced?: Level): Work => ({ id, name, level: forced ?? levelOf(count), status, extra });
+  const missingText = (count: Count, unit: string) => (count.missing ? `${count.missing} ${unit} mangler` : count.estimated > count.actual ? `Mest skønnet (${count.estimated} af ${total(count)} ${unit})` : count.estimated ? `${count.estimated} skønnet` : 'Komplet');
+  const rows: Work[] = [
+    work('kostpriser', 'Kostpriser', units, units.missing ? (impact ? plural(impact.count, 'vare mangler kostpris', 'varer mangler kostpris') : missingText(units, 'varelinjer')) : 'Alle varer har kostpris', units.missing ? '&vis=mangler' : ''),
+    work('gebyrer', 'Betalingsgebyrer', fees, missingText(fees, 'ordrer')),
+    work('fragt', 'Fragt', shipping, missingText(shipping, 'ordrer')),
+    work('emballage', 'Emballage og pluk/pak', packing, missingText(packing, 'beløb')),
+    work('faste', 'Faste og øvrige udgifter', fixedCount, fixedUnknown ? 'Ikke udfyldt' : missingText(fixedCount, 'dage'), '', fixedUnknown ? 'missing' : undefined),
+  ];
+  const rank: Record<Level, number> = { missing: 0, estimated: 1, complete: 2 };
+  const ordered = [...rows].sort((x, y) => rank[x.level] - rank[y.level]);
+  const workRow = (item: Work) => h('li', { class: `cx-work ${item.level}`, 'data-cost': item.id },
+    h('div', { class: 'cx-work-text' }, h('a', { href: link(item.id, item.extra), class: 'cx-work-name', 'aria-label': `${item.name}: se og ret` }, item.name),
+      h('span', { class: 'cx-work-status', 'data-label': 'Status' }, item.status)),
+    h('a', { class: `button${item.level === 'missing' ? ' primary' : ''}`, href: link(item.id, item.extra) }, item.level === 'missing' ? 'Udfyld' : 'Se og redigér'));
+
+  const detail = (id: SectionId, name: string, count: Count, unit: string, affects: string, forced?: Level) => {
     const level = forced ?? levelOf(count);
     const st = level === 'estimated' && count.estimated > count.actual ? { text: 'Mest skønnet', kind: 'tag-demo' } : LEVEL[level];
-    return h('tr', { 'data-cost': id },
-      h('th', { scope: 'row' }, h('a', { href: link(id, extra), 'aria-label': `${name}: se og ret` }, name)),
+    return h('tr', { 'data-detail': id },
+      h('th', { scope: 'row' }, name),
       h('td', { 'data-label': 'Status' }, tag(st.text, st.kind)),
       h('td', { 'data-label': 'Findes' }, `${count.actual} af ${total(count)} ${unit}`, count.estimated ? h('small', {}, `${count.estimated} er skønnet`) : null),
       h('td', { 'data-label': 'Mangler' }, count.missing ? h('strong', {}, `${count.missing} ${unit}`) : '–'),
-      h('td', { 'data-label': 'Kan rettes' }, edit),
       h('td', { 'data-label': 'En ændring påvirker' }, affects));
   };
 
-  const overview = h('section', { class: 'pd-q', 'aria-labelledby': 'cx-overview', 'data-test': 'cost-overview' },
-    h('h2', { id: 'cx-overview' }, 'Hvad findes, og hvad mangler'),
+  const overview = h('section', { class: 'pd-q cx-workspace', 'aria-labelledby': 'cx-overview', 'data-test': 'cost-overview' },
+    h('h2', { id: 'cx-overview' }, 'Hvad skal du gøre?'),
     h('p', { class: 'pd-verdict', 'data-answer': true, 'data-test': 'cost-status' }, impact ? impact.text : 'Alle varer har en kostpris.'),
-    h('table', { class: 'pc-table cardable cx-table cx-overview' },
-      h('caption', { class: 'hidden-text' }, 'Omkostninger: status pr. gruppe'),
-      h('thead', {}, h('tr', {}, ['Gruppe', 'Status', 'Findes', 'Mangler', 'Kan rettes', 'En ændring påvirker'].map((t) => h('th', { scope: 'col' }, t)))),
-      h('tbody', {},
-        row('kostpriser', 'Kostpriser', units, 'varelinjer', 'Ja: pr. vare, flere ad gangen eller fra regneark', 'Fortjenesten fra den dato, prisen gælder fra. Tidligere ordrer ændres ikke.', units.missing ? '&vis=mangler' : ''),
-        row('gebyrer', 'Betalingsgebyrer', fees, 'ordrer', 'Ja: regler pr. betalingsmetode', 'Kun ordrer uden faktisk gebyr fra regelens startdato. Gamle ordrer ændres ikke.'),
-        row('fragt', 'Fragt (din udgift)', shipping, 'ordrer', 'Ja: satser pr. fragtfirma og pakke', 'Ordrer uden faktisk fragtomkostning fra datoen. Kundens fragtbetaling er indtægt og ændres ikke her.'),
-        row('emballage', 'Emballage og pluk/pak', packing, 'beløb', 'Ja: sats pr. ordre og pr. vare', 'Ordrer uden faktisk beløb fra datoen.'),
-        row('faste', 'Faste og øvrige udgifter', fixedCount, 'dage', 'Ja: månedligt beløb og andre udgifter', 'Dage i måneder uden faktisk fast udgift fra datoen.', '', fixedUnknown ? 'missing' : undefined))),
-    h('p', { class: 'muted' }, `Tallene gælder alle eksempelordrer fra 1. januar 2025 og til i dag (${plural(orders.length, 'ordre', 'ordrer')}). Faktisk betyder, at tallet står i butikkens data. Skønnet er udfyldt af en regel eller et estimat, du har godkendt. Mangler er ukendt og tæller aldrig som 0 kr.`),
-    trustLine(report, '#/omkostninger'));
+    h('ul', { class: 'cx-work-list', 'aria-label': 'Omkostninger: næste skridt' }, ordered.map(workRow)),
+    h('details', { class: 'cx-quality', 'data-test': 'cost-quality' },
+      h('summary', {}, 'Datakvalitet i detaljer'),
+      h('table', { class: 'pc-table cardable cx-table cx-overview' },
+        h('caption', { class: 'hidden-text' }, 'Omkostninger: status pr. gruppe'),
+        h('thead', {}, h('tr', {}, ['Gruppe', 'Status', 'Findes', 'Mangler', 'En ændring påvirker'].map((x) => h('th', { scope: 'col' }, x)))),
+        h('tbody', {},
+          detail('kostpriser', 'Kostpriser', units, 'varelinjer', 'Fortjenesten fra den dato, prisen gælder fra. Tidligere ordrer ændres ikke.'),
+          detail('gebyrer', 'Betalingsgebyrer', fees, 'ordrer', 'Kun ordrer uden faktisk gebyr fra regelens startdato. Gamle ordrer ændres ikke.'),
+          detail('fragt', 'Fragt (din udgift)', shipping, 'ordrer', 'Ordrer uden faktisk fragtomkostning fra datoen. Kundens fragtbetaling er indtægt og ændres ikke her.'),
+          detail('emballage', 'Emballage og pluk/pak', packing, 'beløb', 'Ordrer uden faktisk beløb fra datoen.'),
+          detail('faste', 'Faste og øvrige udgifter', fixedCount, 'dage', 'Dage i måneder uden faktisk fast udgift fra datoen.', fixedUnknown ? 'missing' : undefined))),
+      h('p', { class: 'muted' }, `Tallene gælder alle eksempelordrer fra 1. januar 2025 og til i dag (${plural(orders.length, 'ordre', 'ordrer')}). Faktisk betyder, at tallet står i butikkens data. Skønnet er udfyldt af en regel eller et estimat, du har godkendt. Mangler er ukendt og tæller aldrig som 0 kr.`),
+      trustLine(report, '#/omkostninger')));
 
   const nav = h('nav', { class: 'cx-nav', 'aria-label': 'Omkostningsgrupper', 'data-test': 'cost-nav' },
     SECTIONS.map((s) => h('a', { href: link(s.id), class: 'cx-tab', 'aria-current': s.id === active ? 'page' : undefined, 'data-section-link': s.id }, s.title)));
@@ -111,7 +131,7 @@ export function costsPage(context: Context, redraw: () => void): Child {
 
   return h('div', { class: 'pd' },
     h('header', { class: 'pd-head' }, h('h1', {}, 'Omkostninger'),
-      h('p', { class: 'muted' }, `Her ser du, hvad der findes, mangler og er skønnet, og retter det. ${settings.where === 'browser' ? 'Rettelser gemmes kun i denne browser (eksempeldata).' : 'Rettelser gemmes på din konto.'} Butik: ${settings.shop.name} (${settings.shop.note.toLowerCase()}).`)),
+      h('p', { class: 'muted' }, settings.where === 'browser' ? 'Rettelser gemmes kun i denne browser (eksempeldata).' : 'Rettelser gemmes på din konto.')),
     noteBar(),
     overview,
     nav,

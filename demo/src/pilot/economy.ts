@@ -6,6 +6,7 @@
 import { h, type Child } from '../dom.ts';
 import type { Context } from '../ui.ts';
 import { overview as detailsPage } from '../views/overview.ts';
+import { accountingDetails } from '../app/detailsPage.ts';
 import { reports } from '../views/reports.ts';
 import { cashPage } from './cash.ts';
 import { comparePage } from './compare.ts';
@@ -34,7 +35,7 @@ const LIQUIDITY: [string, string][] = [['saldo', 'Saldo og prognose'], ['planlae
 export function economyPage(context: Context, redraw: () => void): Child {
   const asked = context.query.get('fane') ?? 'resultat';
   const tab = ECONOMY.some(([id]) => id === asked) ? asked : 'resultat';
-  const body = tab === 'udvikling' ? trendsPage(context, redraw) : tab === 'rapporter' ? reports(context) : tab === 'detaljer' ? detailsPage(context, () => undefined, redraw) : comparePage(context, redraw);
+  const body = tab === 'udvikling' ? trendsPage(context, redraw) : tab === 'rapporter' ? reports(context) : tab === 'detaljer' ? (context.query.get('periode') ? detailsPage(context, () => undefined, redraw) : accountingDetails(context, redraw)) : comparePage(context, redraw);
   const note: Record<string, string> = {
     udvikling: 'Udvikling viser hele historikken måned for måned og år for år. Den følger ikke periodevalget, men kan sammenlignes med samme måned sidste år.',
     rapporter: 'Rapporterne er faste uge- og månedsrapporter. De følger ikke periodevalget; vælg uge eller måned i selve rapporten.',

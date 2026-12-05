@@ -1,8 +1,9 @@
-/** "Forbindelser": de datakilder, appen er bygget til, med ærlig status. Ingen logoer, kun navne. */
+/** "Integrationer": tilgængelige kilder med logo, status og handling; planlagte står adskilt. Ingen logo opfindes: mangler en fil, vises et neutralt forbogstav. */
 import { h, type Child } from '../dom.ts';
-import { metaConnect } from '../pilot/metaConnect.ts';
+import { brandLogo } from '../app/brandLogo.ts';
+import { metaConnect, statusTag } from '../pilot/metaConnect.ts';
 import { META_SYNCED } from '../../data/pilot.ts';
-import { answer, dayYear, tag } from '../ui.ts';
+import { dayYear, tag } from '../ui.ts';
 import { pilot } from '../pilot/state.ts';
 import { emailConnected, setEmailConnected } from '../emailState.ts';
 
@@ -57,28 +58,42 @@ export const CONNECTIONS: { group: string; sources: Source[] }[] = [
 
 const CLASS: Record<Status, string> = { 'Bygget · afventer test': 'tag-active', Demodata: 'tag-demo', Planlagt: 'tag-planned' };
 
+/** Det, vi kan sige kort om hver tilgængelig kilde: hvad der hentes, og hvornår det sidst skete. */
+const SYNC_LINE: Record<string, string> = {
+  Shopify: 'Ordrer, produkter og refusioner. Ikke prøvet i en rigtig butik.',
+  Google: 'Udgifter importeres fra en CSV-fil (eksempeldata).',
+};
+
 export function connections(redraw: () => void = () => undefined): Child {
   const all = CONNECTIONS.flatMap((g) => g.sources);
-  const count = (status: Status) => all.filter((s) => s.status === status).length;
+  const available = all.filter((s) => s.status !== 'Planlagt');
+  const planned = all.filter((s) => s.status === 'Planlagt');
+  const meta = pilot().meta.status;
+  const metaLine = meta === 'connected' ? `Sidst opdateret ${dayYear(META_SYNCED.date)} kl. ${META_SYNCED.time} (opdigtet).` : 'Annonceudgifter og kampagner.';
+  const mailOn = emailConnected();
+  const card = (name: string, logoKey: string, status: Child, line: string, action: Child | null, test?: string) =>
+    h('li', { class: 'int-card', 'data-test': test },
+      h('div', { class: 'int-top' }, brandLogo(logoKey, 28), h('strong', {}, name), h('span', { class: 'status' }, status)),
+      h('p', { class: 'muted' }, line),
+      action ? h('div', { class: 'int-action' }, action) : null);
+  const shopify = available.find((s) => s.name === 'Shopify');
+  const google = available.find((s) => s.name === 'Google');
   return [
     h('h1', {}, 'Integrationer'),
-    answer('Bygget til de systemer danske webshops bruger',
-      `${count('Bygget · afventer test')} bygget og afventer test, ${count('Demodata')} med demodata, ${count('Planlagt')} planlagt. Demoen henter intet fra nogen af dem.`),
-    h('section', { class: 'pc-q-connect', 'data-test': 'demo-connections' },
-      h('h2', {}, 'Dine forbindelser i demoen'),
-      h('p', { class: 'muted' }, 'Intet her er forbundet til noget rigtigt. Shopify er forbundet gennem installationen i den rigtige app; Meta vælges her med opdigtede konti.'),
-      h('p', { class: 'pc-status' }, h('span', {}, 'Shopify'), tag('Forbundet i demoen', 'tag-active')),
-      metaConnect(redraw),
-      h('p', { class: 'pc-status', 'data-test': 'email-connect' }, h('span', {}, 'E-mail (Klaviyo)'), emailConnected() ? tag('Forbundet i demoen (eksempeldata)', 'tag-active') : tag('Ikke forbundet', 'tag-planned'), ' ',
-        h('button', { type: 'button', class: 'button', 'data-test': 'email-toggle', onclick: () => { setEmailConnected(!emailConnected()); redraw(); } }, emailConnected() ? 'Afbryd e-mail i demoen' : 'Forbind e-mail i demoen')),
-      pilot().meta.status === 'connected' ? h('p', { class: 'muted' }, `Sidst opdateret ${dayYear(META_SYNCED.date)} kl. ${META_SYNCED.time} (opdigtet).`) : null),
-    h('div', { class: 'connections' }, CONNECTIONS.map(({ group, sources }) =>
-      h('section', {},
-        h('h2', {}, group),
-        h('ul', { class: 'card' }, sources.map((source) =>
-          h('li', {},
-            h('div', {}, h('strong', {}, source.name), h('p', { class: 'muted' }, source.note)),
-            h('div', { class: 'status' }, tag(source.status, CLASS[source.status])))))))),
-    h('p', { class: 'muted' }, 'Bygget · afventer test: findes i appen, men er ikke prøvet i en rigtig butik. Demodata: vises i demoen med opdigtede tal. Planlagt: findes ikke endnu.'),
+    h('section', { class: 'int-section', 'data-test': 'demo-connections', 'aria-labelledby': 'int-avail' },
+      h('h2', { id: 'int-avail', 'data-answer': true }, 'Tilgængelige'),
+      h('ul', { class: 'int-grid' },
+        shopify ? card('Shopify', 'shopify', tag(shopify.status, CLASS[shopify.status]), SYNC_LINE['Shopify'] ?? '', null) : null,
+        card('Meta Ads', 'meta', statusTag(meta), metaLine, h('button', { type: 'button', class: 'button', onclick: () => { const target = document.querySelector<HTMLElement>('[data-test="meta-connect"]'); target?.scrollIntoView({ block: 'center' }); target?.querySelector<HTMLElement>('input[type="radio"]:checked, input[type="radio"], button')?.focus(); } }, meta === 'connected' ? 'Skift konto' : 'Forbind')),
+        google ? card('Google Ads', 'google', tag(google.status, CLASS[google.status]), SYNC_LINE['Google'] ?? '', null) : null,
+        h('li', { class: 'int-card', 'data-test': 'email-connect' },
+          h('div', { class: 'int-top' }, brandLogo('Klaviyo', 28), h('strong', {}, 'E-mail (Klaviyo)'), h('span', { class: 'status' }, mailOn ? tag('Forbundet i demoen', 'tag-active') : tag('Ikke forbundet', 'tag-planned'))),
+          h('p', { class: 'muted' }, mailOn ? 'Omsætning og ordrer fra e-mail (eksempeldata).' : 'Uden e-mail ligger e-mailordrer under Ikke tilskrevet.'),
+          h('div', { class: 'int-action' }, h('button', { type: 'button', class: 'button', 'data-test': 'email-toggle', onclick: () => { setEmailConnected(!mailOn); redraw(); } }, mailOn ? 'Afbryd e-mail i demoen' : 'Forbind e-mail i demoen'))))),
+    h('section', { class: 'int-section' }, h('h2', {}, 'Meta Ads: annoncekonto'), metaConnect(redraw)),
+    h('section', { class: 'int-section', 'aria-labelledby': 'int-planned' },
+      h('h2', { id: 'int-planned' }, 'Planlagt'),
+      h('p', { class: 'muted' }, 'Findes ikke endnu. I dag kan fragt og gebyrer importeres fra CSV-filer.'),
+      h('ul', { class: 'int-planned' }, planned.map((s) => h('li', {}, brandLogo(s.name, 20), h('strong', {}, s.name), h('span', { class: 'status' }, tag(s.status, CLASS[s.status])))))),
   ];
 }
