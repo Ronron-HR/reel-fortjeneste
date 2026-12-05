@@ -99,51 +99,43 @@ test.describe('dashboard: tilpas, skjul, gendan og to butikker', () => {
   });
 });
 
-test.describe('Annoncer: kampagnetabel', () => {
-  test('standardkolonner, sortering, filtre, kolonnevalg, forklaring og datakilde', async ({ page, isMobile }) => {
+test.describe('Annoncer: kampagnetabel (samme komponent som kanaltabellen på Overblik)', () => {
+  test('standardkolonner, sortering begge veje, kolonnevalg, forklaring og datakilde', async ({ page }) => {
     await page.goto('./#/meta');
-    const host = page.locator('[data-test="meta-campaign-block"]');
-    await expect(host.locator('[data-test="meta-table"] thead th button')).toHaveText([/^Forbrug/, 'Tilskrevet omsætning', 'ROAS', 'Køb', 'CPA']);
-    // Overskrifterne er skjult på mobil (kort); sortering vælges da i "Sortér efter", som findes på alle bredder.
-    const sortBy = async (id: string, label: string) => {
-      if (isMobile) { await host.locator('[data-test="meta-sort-select"]').click(); await host.locator('[data-test="meta-sort-select"]').locator('xpath=following-sibling::ul').locator('.sel-option', { hasText: new RegExp(`^${label}`) }).click(); }
-      else await host.locator(`[data-test="sort-${id}"]`).click();
-    };
-    await expect(host.locator('[data-test="meta-explain"]')).toContainText('platformsattribution');
-    await expect(host.locator('[data-test="meta-explain"]')).toContainText('ikke butikkens salg');
-    await expect(host.locator('[data-test="meta-source"]')).toContainText('Eksempeldata');
-    await expect(host.locator('[data-test="meta-source"]')).toContainText('Annoncesæt og annoncer');
-    // Ingen sum af tilskrevet omsætning: kampagnerne kan overlappe.
+    const host = page.locator('[data-test="meta-campaigns"]');
+    await expect(host.locator('[data-test="meta-table"] thead th button')).toHaveText(['Kampagne', 'Forbrug', 'Tilskrevet', 'ROAS', 'Ordrer', 'Bidrag']);
+    // Ét ⓘ: kolonneforklaringen og Meta-forklaringen står samlet.
+    await expect(host.locator('.kc-info')).toHaveCount(1);
+    await host.locator('[data-test="attr-info"]').click();
+    const pop = page.locator('[data-test="attr-info-pop"]');
+    await expect(pop.locator('[data-test="meta-explain"]')).toContainText('platformsattribution');
+    await expect(pop.locator('[data-test="meta-explain"]')).toContainText('ikke butikkens salg');
+    await expect(pop.locator('[data-test="meta-source"]')).toContainText('Eksempeldata');
+    await expect(pop.locator('[data-test="meta-source"]')).toContainText('Annoncesæt og annoncer');
+    await page.keyboard.press('Escape');
+    // Ingen sum af tilskrevet omsætning, ingen totalrække: kampagnerne kan overlappe.
     await expect(host.locator('[data-test="meta-table"] tfoot')).toHaveCount(0);
-    // Sortering begge veje med aria-sort.
-    const spend = async () => (await host.locator('[data-test="meta-table"] tr[data-level="campaign"] td[data-column="spend"]').allInnerTexts()).map((t) => Number(/([\d.]+),/.exec(t)![1]!.replace(/\./g, '')));
-    // Standard er størst først; et klik på den sorterede kolonne vender retningen.
+    const spend = async () => (await host.locator('tr[data-level="campaign"] td[data-col="spend"] .ch-val').allInnerTexts()).map((x) => Number(x.replace(/[^0-9]/g, '')));
+    const spendHeader = host.locator('th:has([data-sort="spend"])');
+    // Standard er størst forbrug først; et klik på den sorterede kolonne vender retningen.
     const standard = await spend();
+    expect(standard.length).toBeGreaterThan(1);
     expect(standard).toEqual([...standard].sort((x, y) => y - x));
-    await expect(host.locator('th[data-column="spend"]')).toHaveAttribute('aria-sort', 'descending');
-    await host.locator(isMobile ? '[data-test="meta-sort-dir"]' : '[data-test="sort-spend"]').click();
-    const asc = await spend();
-    expect(asc).toEqual([...asc].sort((x, y) => x - y));
-    await expect(host.locator('th[data-column="spend"]')).toHaveAttribute('aria-sort', 'ascending');
-    await sortBy('roas', 'ROAS');
-    await expect(host.locator('th[data-column="roas"]')).toHaveAttribute('aria-sort', /ascending|descending/);
-    // Søgning og tom tilstand med vej videre.
-    const rowsBefore = await host.locator('[data-test="meta-table"] tbody tr[data-level="campaign"]').count();
-    expect(rowsBefore).toBeGreaterThan(1);
-    await host.locator('[data-test="meta-search"]').fill((await host.locator('[data-test="meta-table"] tr[data-level="campaign"] .attr-name > span').first().innerText()).slice(0, 4));
-    expect(await host.locator('[data-test="meta-table"] tbody tr[data-level="campaign"]').count()).toBeLessThanOrEqual(rowsBefore);
-    await host.locator('[data-test="meta-search"]').fill('findes-ikke-xyz');
-    await expect(host.locator('[data-test="meta-table-empty"]')).toContainText('Ingen kampagner passer');
-    await host.locator('[data-test="meta-search"]').fill('');
-    // Kolonnevalg: tilføj Andel af forbrug, gem, og standardkolonner kommer tilbage.
-    await host.locator('[data-test="meta-columns"] summary').click();
-    await host.getByLabel(/Andel af forbrug/).check();
-    await expect(host.locator('th[data-column="share"]')).toHaveCount(1);
-    await page.reload();
-    await expect(host.locator('th[data-column="share"]')).toHaveCount(1);
-    await host.locator('[data-test="meta-columns"] summary').click();
-    await host.locator('[data-test="meta-columns-reset"]').click();
-    await expect(host.locator('th[data-column="share"]')).toHaveCount(0);
+    await host.locator('[data-sort="spend"]').click();
+    expect(await spend()).toEqual([...standard].sort((x, y) => y - x));
+    await expect(spendHeader).toHaveAttribute('aria-sort', 'descending');
+    await host.locator('[data-sort="spend"]').click();
+    expect(await spend()).toEqual([...standard].sort((x, y) => x - y));
+    await expect(spendHeader).toHaveAttribute('aria-sort', 'ascending');
+    await host.locator('[data-sort="roas"]').click();
+    await expect(host.locator('th:has([data-sort="roas"])')).toHaveAttribute('aria-sort', /ascending|descending/);
+    // Kolonnevalg: Shopify-omsætning og CPA kan tilføjes.
+    await host.locator('[data-test="attr-columns"]').click();
+    await page.locator('input[name="kolonne-cpa"]').click();
+    await expect(host.locator('th:has([data-sort="cpa"])')).toHaveCount(1);
+    await host.locator('[data-test="attr-columns"]').click();
+    await page.locator('input[name="kolonne-cpa"]').click();
+    await expect(host.locator('th:has([data-sort="cpa"])')).toHaveCount(0);
   });
 
   test('tabellen kan læses uden vandret rulning på 320, 390 og 768', async ({ page }) => {
@@ -295,14 +287,13 @@ test.describe('brugerrejser (målt: klik, tid, fejl)', () => {
     expect(await profit('2026-11-22')).not.toBe(after);
   });
 
-  test('6. Meta: ROAS og en kampagne', async ({ page, isMobile }) => {
+  test('6. Meta: ROAS og en kampagne', async ({ page }) => {
     await countClicks(page);
     const started = Date.now();
     await page.goto('./#/meta');
-    if (isMobile) { await page.locator('[data-test="meta-sort-select"]').click(); await page.locator('[data-test="meta-sort-select"]').locator('xpath=following-sibling::ul').locator('.sel-option', { hasText: /^ROAS/ }).click(); }
-    else await page.locator('[data-test="sort-roas"]').click();
-    await expect(page.locator('th[data-column="roas"]')).toHaveAttribute('aria-sort', /ascending|descending/);
-    await expect(page.locator('[data-test="meta-table"] tbody tr').first().locator('td[data-column="roas"]')).toBeVisible();
+    await page.locator('[data-test="meta-campaigns"] [data-sort="roas"]').click();
+    await expect(page.locator('[data-test="meta-table"] th:has([data-sort="roas"])')).toHaveAttribute('aria-sort', /ascending|descending/);
+    await expect(page.locator('[data-test="meta-table"] tbody tr').first().locator('td[data-col="roas"]')).toBeVisible();
     report('Meta ROAS og kampagne', await clicksSoFar(page), started);
     expect(await clicksSoFar(page)).toBeLessThanOrEqual(2);
   });
@@ -420,7 +411,7 @@ test.describe('kanaltabellen: e-mail og annoncesæt/annoncer', () => {
     await expect(page.locator('[data-test="meta-adsets"]')).toHaveCount(0);
     const table = page.locator('[data-test="meta-table"]');
     await expect(table.locator('tr[data-level="adset"]:visible')).toHaveCount(0);
-    const ore = async (row: ReturnType<typeof table.locator>) => Math.round(Number((await row.locator('td[data-column="spend"]').innerText()).replace(/[^d,]/g, '').replace(',', '.')) * 100);
+    const ore = async (row: ReturnType<typeof table.locator>) => Math.round(Number((await row.locator('td[data-col="spend"] .ch-val').innerText()).replace(/[^d,]/g, '').replace(',', '.')) * 100);
     await table.locator('tr[data-level="campaign"]').first().locator('button[data-test="attr-toggle"]').click();
     const campaign = table.locator('tr[data-level="campaign"]').first();
     const sets = table.locator(`tr[data-level="adset"][data-parent="${await campaign.getAttribute('data-key')}"]`);
@@ -435,8 +426,10 @@ test.describe('kanaltabellen: e-mail og annoncesæt/annoncer', () => {
     let adSum = 0;
     for (const ad of await ads.all()) adSum += await ore(ad);
     expect(adSum).toBe(await ore(set));
-    // Luk kampagnen: alle niveauer under den skjules.
+    // Luk kampagnen: annoncesæt og annoncer under den skjules; luk Meta: alle kampagner skjules.
     await campaign.locator('button[data-test="attr-toggle"]').click();
+    await expect(table.locator('tr[data-level="adset"]:visible, tr[data-level="ad"]:visible')).toHaveCount(0);
+    await table.getByRole('button', { name: 'Skjul kampagner for Meta' }).click();
     await expect(table.locator('tr[data-parent]:visible')).toHaveCount(0);
     await noHorizontalScroll(page);
   });

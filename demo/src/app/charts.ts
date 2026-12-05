@@ -73,7 +73,7 @@ export interface LineSeries {
  */
 export function lineChart(options: {
   series: LineSeries[]; label: string; format?: (n: number) => string; axis?: (n: number) => string; question: string;
-  kind?: 'line' | 'bar'; start?: number; unit?: string;
+  kind?: 'line' | 'bar'; start?: number; unit?: string; /** Lav graf (fx på Annoncer), så den ikke fylder mere end siden har brug for. */ compact?: boolean;
   /** Egen aflæsning pr. punkt (begge perioders datoer, forskel og note). Uden den vises navn og tal pr. serie. */
   tooltip?: (index: number) => PointTip; ticks?: string[]; marks?: { index: number; label: string }[]; pin?: { index: number; series: number; label: string };
 }): HTMLElement {
@@ -121,7 +121,7 @@ export function lineChart(options: {
     const W = Math.max(280, Math.round(box.clientWidth || width || 640));
     width = W;
     const narrow = W < 520;
-    const H = narrow ? 210 : 280;
+    const H = options.compact ? (narrow ? 150 : 190) : (narrow ? 210 : 280);
     const [left, right, top, bottom] = [(narrow ? 38 : 44) + (unit ? (narrow ? 22 : 24) : 0), bars ? 4 : 10, 12, 24];
     const ticks = niceTicks(Math.min(...all, 0), Math.max(...all, 0));
     const [low, high] = [ticks[0]!, ticks.at(-1)!];

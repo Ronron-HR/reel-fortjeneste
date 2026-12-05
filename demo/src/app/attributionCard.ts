@@ -20,7 +20,9 @@ let sortKey: SortKey | null = null;
 let direction: 'asc' | 'desc' = 'desc';
 /** Valgfrie kolonner, brugeren har slået til (Shopify-omsætning, CPA). Huskes, til siden genindlæses. */
 const chosen = new Set<SortKey>();
-const opened = new Set<string>();
+const openedAll = new Set<string>();
+const openedOnly = new Set<string>();
+let seededOnly = false;
 
 interface Column { key: SortKey; text: string; title: string; extra?: true }
 const COLUMNS: Column[] = [
@@ -44,20 +46,26 @@ export function deltaPct(now: number | null, before: number | null): number | nu
 }
 const pctText = (p: number) => (p === 0 ? 'uændret' : `${p > 0 ? '+' : '−'}${Math.abs(p).toLocaleString('da-DK', { maximumFractionDigits: 1 })} %`);
 
-export function attributionCard(options: { r: Resolved; metaConnected: boolean; redraw: () => void }): HTMLElement {
-  const { r, metaConnected, redraw } = options;
+/**
+ * Kanaltabellen. Med `only` (en kanalnøgle, fx 'Meta') er det SAMME komponent som på Overblik, blot med den ene kanal foldet ud til kampagner, annoncesæt og
+ * annoncer (Annoncer-siden): ingen totalrække, intet MER og ingen link videre.
+ */
+export function attributionCard(options: { r: Resolved; metaConnected: boolean; redraw: () => void; only?: string; /** Ekstra forklaring i kortets ene ⓘ (Annoncer). */ explain?: HTMLElement }): HTMLElement {
+  const { r, metaConnected, redraw, only, explain } = options;
+  const opened = only ? openedOnly : openedAll;
+  if (only && !seededOnly) { opened.add(only); seededOnly = true; }
   const src = source();
   const now = r.a?.found;
   const before = r.b?.found;
-  const section = h('section', { class: 'card ch', 'aria-labelledby': 'k-attr', 'data-test': 'attribution' });
+  const section = h('section', { class: 'card ch', 'aria-labelledby': 'k-attr', 'data-test': only ? 'meta-campaigns' : 'attribution' });
   const infoButton = h('button', {
     type: 'button', class: 'kc-info', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': 'Forklaring: kanaltabellen', 'data-test': 'attr-info',
     onclick: () => openPopover({
       anchor: infoButton, title: 'Kanaltabellen', width: 380, testId: 'attr-info-pop',
-      body: h('dl', { class: 'ch-defs' }, ...COLUMNS.flatMap((c) => [h('dt', {}, c.text), h('dd', {}, c.title)]),
+      body: h('div', {}, explain ?? null, h('dl', { class: 'ch-defs' }, ...COLUMNS.flatMap((c) => [h('dt', {}, c.text), h('dd', {}, c.title)]),
         h('dt', {}, 'MER'), h('dd', {}, `${definition('mer').short} Regnet uden moms på butikkens omsætning, så den er ikke direkte sammenlignelig med kanalernes ROAS.`),
         h('dt', {}, 'Ikke tilskrevet'), h('dd', {}, 'Organisk, direkte og ukendt (og e-mail, hvis den ikke er forbundet). Kan først skilles ad med kildedata.'),
-        src.synthetic ? [h('dt', {}, 'Eksempeldata'), h('dd', {}, 'Kampagner, annoncesæt, annoncer og e-mailomsætning er opdigtede og afledt af ordrerne. Rigtige platformstal kan afvige og overlappe.')] : null),
+        src.synthetic ? [h('dt', {}, 'Eksempeldata'), h('dd', {}, 'Kampagner, annoncesæt, annoncer og e-mailomsætning er opdigtede og afledt af ordrerne. Rigtige platformstal kan afvige og overlappe.')] : null)),
     }),
   }, icon('info'));
   const columnsButton = h('button', {
@@ -72,7 +80,7 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
     }),
   }, 'Kolonner');
   const head = h('div', { class: 'ch-head' },
-    h('h2', { id: 'k-attr' }, 'Kanaler'),
+    h('h2', { id: 'k-attr' }, only ? `Kampagner i ${only}` : 'Kanaler'),
     infoButton,
     src.synthetic ? tag(src.label, 'tag-demo') : null,
     h('span', { class: 'ch-spacer' }),
@@ -93,7 +101,7 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
   const parentOf = new Map<string, string>();
   const columns = COLUMNS.filter((c) => !c.extra || chosen.has(c.key));
 
-  const order = (rows: AttributionRow[]) => (sortKey ? sortRows(rows, sortKey, direction) : rows);
+  const order = (rows: AttributionRow[]) => (sortKey ? sortRows(rows, sortKey, direction) : only ? sortRows(rows, 'spend', 'desc') : rows);
   /** Lille ændring mod sammenligningen. Grøn/rød efter om det er godt: stigning (forbrug er neutralt); ved bidrag gælder fortegnet. */
   const delta = (value: number | null, was: number | null, good: boolean) => {
     const p = deltaPct(value, was);
@@ -179,14 +187,14 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
 
   section.append(head,
     h('div', { class: 'ch-scroll' },
-      h('table', { class: `ch-table${chosen.size > 0 ? ' ch-wide' : ''}` },
+      h('table', { class: `ch-table${chosen.size > 0 ? ' ch-wide' : ''}`, 'data-test': only ? 'meta-table' : undefined },
         h('caption', { class: 'hidden-text' }, 'Kanaler: forbrug, tilskrevet omsætning, ROAS, ordrer og bidrag'),
         h('thead', {}, h('tr', {},
-          h('th', { scope: 'col', 'aria-sort': sortKey === 'label' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none' }, sortButton('label', 'Kanal')),
+          h('th', { scope: 'col', 'aria-sort': sortKey === 'label' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none' }, sortButton('label', only ? 'Kampagne' : 'Kanal')),
           ...columns.map(sortable))),
-        h('tbody', {}, ...order(table.rows).flatMap((row) => line(row))),
-        h('tfoot', {}, ...line(table.total), merRow()))),
+        h('tbody', {}, ...order(only ? table.rows.filter((x) => x.key === only) : table.rows).flatMap((row) => line(row))),
+        only ? null : h('tfoot', {}, ...line(table.total), merRow()))),
     h('p', { class: 'muted ch-foot' }, 'Tilskrevet er platformens egen påstand inkl. moms og lægges ikke sammen. Bidrag er før faste udgifter. ',
-      r.names[1] && prior ? `Små tal: ændring mod ${r.names[1]}. ` : '', h('a', { href: '#/meta' }, 'Se annoncerne →')));
+      r.names[1] && prior ? `Små tal: ændring mod ${r.names[1]}. ` : '', only ? null : h('a', { href: '#/meta' }, 'Se annoncerne →')));
   return section;
 }

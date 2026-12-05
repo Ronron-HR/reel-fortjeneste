@@ -4,14 +4,13 @@
  */
 import { formatRatio } from '../app/format.ts';
 import { type Ore } from '@reel/engine';
-import { attributionTable, metaPeriod } from '@reel/screens';
-import { source } from '../source.ts';
+import { metaPeriod } from '@reel/screens';
 import { META_SYNCED } from '../../data/pilot.ts';
 import { h, type Child } from '../dom.ts';
 import { day, dayYear, tag, type Context } from '../ui.ts';
 import { metaConnect, statusTag } from './metaConnect.ts';
-import { campaignTable } from './metaTable.ts';
-import { barRows, lineChart } from '../app/charts.ts';
+import { attributionCard } from '../app/attributionCard.ts';
+import { lineChart } from '../app/charts.ts';
 import { wholeKr } from '../app/metrics.ts';
 import { compareBar } from '../app/viewBar.ts';
 import { resolve, short } from './shared.ts';
@@ -47,15 +46,17 @@ export function metaPage(context: Context, redraw: () => void): Child {
   const [pa, pb] = [metaPeriod(a.found!.report, w.data.adSpend, w.data.orders, w.attribution), metaPeriod(b.found!.report, w.data.adSpend, w.data.orders, w.attribution)];
   const better = (n: number, m: number) => (n === m ? '' : n > m ? 'gain' : 'loss');
   const pair = (title: string, now: string, before: string, cls = '') => h('div', { class: 'pd-figure' }, h('dt', {}, title), h('dd', { class: `pd-big ${cls}` }, now), h('dd', {}, `${r.names[1]}: ${before}`));
-  const bySpend = new Map(pb.campaigns.map((c) => [c.id, c]));
-  const tree = attributionTable(a.found!.report, w.data.adSpend, w.attribution, source().channels({ metaConnected: true })).rows.find((x) => x.key === 'Meta')?.children ?? [];
   const total = (ore: Ore) => wholeKr(ore);
-  return h('div', { class: 'pd' }, head, compareBar(context, r, redraw),
-    h('section', { class: 'pd-q', 'data-test': 'meta-split' },
-      h('div', { class: 'pc-two' },
+  const explain = h('div', { class: 'meta-explain', 'data-test': 'meta-explain' },
+        h('p', {}, h('strong', {}, 'ROAS er Metas eget tal (platformsattribution), ikke butikkens salg. '), 'Meta tæller et køb med, hvis kunden har set eller klikket på en annonce inden for attributionsvinduet, også når Google eller andre kanaler tæller det samme køb. Derfor kan tilskrevet omsætning ikke lægges sammen, og den må ikke lægges oven i butikkens salg. Butikkens facit er ordrerne.'),
+        h('p', {}, 'Vinduet er en indstilling i din Meta-konto, som demoen ikke kan se. Demoen viser tal, som om det var 7 dage efter klik og 1 dag efter visning.'),
+        h('p', { 'data-test': 'meta-source' }, tag('Eksempeldata', 'tag-demo'), ' Kilde: opdigtede Meta-tal og en opdigtet kobling mellem køb og kampagne. Annoncesæt og annoncer er også opdigtede; forbruget er fordelt på dem, så hvert niveau summerer til kampagnen.'));
+  return h('div', { class: 'pd meta-page' }, head, compareBar(context, r, redraw),
+    h('section', { class: 'card meta-band', 'data-test': 'meta-split' },
+      h('div', { class: 'meta-band-head' }, h('p', { class: 'pc-rule' }, 'Annonceudgiften er trukket fra én gang, i dækningsbidraget. ROAS og MER er kun forholdstal, og Metas værdi lægges aldrig oven i butikkens salg.')),
+      h('div', { class: 'meta-groups' },
         h('div', { 'data-test': 'meta-says' },
           h('h2', {}, 'Det Meta siger'),
-          h('p', { class: 'muted' }, 'Metas egne tal. Køb og værdi er inkl. moms og uden refusioner. De er ikke ekstra salg.'),
           h('dl', { class: 'pd-figures' },
             pair('Forbrug hos Meta', total(pa.spend), total(pb.spend)),
             pair('Køb tilskrevet af Meta', String(pa.purchases), String(pb.purchases)),
@@ -63,31 +64,20 @@ export function metaPage(context: Context, redraw: () => void): Child {
             pair('ROAS (Meta)', ratio(pa.roas), ratio(pb.roas), better(pa.roas ?? 0, pb.roas ?? 0)))),
         h('div', { 'data-test': 'store-sees' },
           h('h2', {}, 'Det butikken ser'),
-          h('p', { class: 'muted' }, 'Shopifys ordrer uden moms og efter refusioner. Det er butikkens salg.'),
           h('dl', { class: 'pd-figures' },
             pair('Omsætning (ekskl. moms)', total(pa.storeSales), total(pb.storeSales)),
             pair('Annoncer i alt (alle kanaler)', total(pa.allAds), total(pb.allAds)),
-            pair('MER: salg pr. annoncekrone', ratio(pa.mer), ratio(pb.mer), better(pa.mer ?? 0, pb.mer ?? 0))))),
-      h('p', { class: 'pc-rule' }, 'Annonceudgiften er trukket fra én gang, i dækningsbidraget. ROAS og MER trækker intet fra og er kun forholdstal. Metas værdi lægges aldrig oven i butikkens salg.')),
-    h('section', { class: 'pd-q' },
+            pair('MER: salg pr. annoncekrone', ratio(pa.mer), ratio(pb.mer), better(pa.mer ?? 0, pb.mer ?? 0)))))),
+    h('section', { class: 'card meta-graph' },
       h('h2', {}, 'Forbrug over tid'),
       pa.daily.length ? lineChart({
-        kind: 'bar', question: 'Hvor meget bruges på Meta hver dag?', label: `Meta-forbrug pr. dag, ${short(a.range)}`, format: wholeKr,
+        kind: 'bar', compact: true, question: 'Hvor meget bruges på Meta hver dag?', label: `Meta-forbrug pr. dag, ${short(a.range)}`, format: wholeKr,
         series: [{ name: r.names[0] || 'Perioden', values: pa.daily.map((d) => d.ore), labels: pa.daily.map((d) => dayYear(d.date)) },
           ...(pb.daily.length === pa.daily.length ? [{ name: r.names[1] || 'Sammenligning', dashed: true, values: pb.daily.map((d) => d.ore), labels: pb.daily.map((d) => dayYear(d.date)) }] : [])],
         ticks: pa.daily.map((d) => day(d.date)),
       })
         : h('p', { class: 'state' }, 'Intet forbrug i perioden.')),
-    h('section', { class: 'pd-q', 'data-test': 'meta-campaigns' },
-      h('h2', {}, 'Kampagner'),
-      pa.campaigns.length ? [barRows({ rows: pa.campaigns.map((c) => ({ label: c.name, now: c.spend, before: bySpend.get(c.id)?.spend ?? null })), nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', label: 'Forbrug pr. kampagne', format: wholeKr }),
-        campaignTable({ campaigns: pa.campaigns, before: pb.campaigns, nowName: r.names[0] || 'Perioden', beforeName: r.names[1] || 'Sammenligning', totalSpend: pa.spend, tree: new Map(tree.map((t) => [t.key, t])) })] : h('p', { class: 'state' }, 'Ingen kampagner i perioden.'),
-      h('p', { class: 'muted' }, 'Fordelingen af forbruget på kampagner og koblingen mellem køb og kampagne er opdigtet, ligesom på siden Annoncer og sporing. ',
-        h('a', { href: '#/kanaler' }, 'Se fortjeneste pr. kanal og kampagne'))),
-    h('section', { class: 'pd-q' },
-      h('details', { class: 'pd-more' },
-        h('summary', {}, 'Sådan tæller Meta'),
-        h('p', {}, 'Attributionsvinduet afgør, hvor længe efter et klik eller en visning Meta tæller et køb med. Det er en indstilling i din Meta-konto, og demoen kan ikke se den. Demoen viser tal, som om den var 7 dage efter klik og 1 dag efter visning. Meta har ændret, hvilke vinduer der findes i 2026, så tjek indstillingen i din egen konto.'),
-        h('p', {}, 'Meta og Google kan begge tælle det samme køb, og Meta tæller brutto. Derfor kan Metas værdi være højere end butikkens salg, og derfor bruger appen butikkens ordrer som facit.'))),
+    attributionCard({ r, metaConnected: true, redraw, only: 'Meta', explain }),
+    h('p', { class: 'muted' }, h('a', { href: '#/kanaler' }, 'Se fortjeneste pr. kanal og kampagne →')),
     h('p', { class: 'muted', 'data-test': 'meta-missing' }, tag('Ikke tilgængeligt', 'tag-planned'), ` Visninger, klik, CTR, frekvens og kreativer pr. annonce kræver Metas API. Dagens tal for ${dayYear(META_SYNCED.date)} er foreløbige, til Meta har gjort dagen op.`));
 }

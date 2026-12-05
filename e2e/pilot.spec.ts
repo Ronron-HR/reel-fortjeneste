@@ -151,9 +151,9 @@ test.describe('3. ejer med Shopify og Meta', () => {
     const says = await page.locator('[data-test="meta-says"] .pd-figure').first().locator('.pd-big').innerText();
     const rows = page.locator('[data-test="meta-campaigns"] tbody tr[data-level="campaign"]');
     let total = 0;
-    for (const row of await rows.all()) total += ore(await row.locator('td').first().innerText());
-    // Kortet viser hele kroner; tabellen er præcis.
-    expect(Math.round(total / 100) * 100).toBe(wholeOre(says));
+    for (const row of await rows.all()) total += wholeOre(await row.locator('td[data-col="spend"] .ch-val').innerText());
+    // Kort og tabel viser hele kroner.
+    expect(Math.abs(total - wholeOre(says))).toBeLessThanOrEqual(50 * 3); // hver kampagne vises i hele kroner (højst 50 øre afrundet)
     await expect(page.locator('[data-test="meta-missing"]')).toContainText('Ikke tilgængeligt');
 
     // Afbryd og forbind igen: manglende tilladelse, derefter fejlet synkronisering.
@@ -769,7 +769,9 @@ test.describe('11. produkt og ordre, og Metas kampagner uden dobbelttælling', (
   test('Metas tal står adskilt fra butikkens, annoncer trækkes fra én gang, og kanalsiden viser samme tal', async ({ page }) => {
     await page.goto('./#/meta?periode=30');
     await expect(page.getByRole('heading', { name: 'Det Meta siger' })).toBeVisible();
-    await expect(page.getByText('De er ikke ekstra salg')).toBeVisible();
+    await page.locator('[data-test="attr-info"]').click();
+    await expect(page.locator('[data-test="meta-explain"]')).toContainText('ikke butikkens salg');
+    await page.keyboard.press('Escape');
     await expect(page.getByText('Annonceudgiften er trukket fra én gang')).toBeVisible();
     await expect(page.getByText('Metas værdi lægges aldrig oven i butikkens salg')).toBeVisible();
     const store = page.locator('main');

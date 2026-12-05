@@ -257,3 +257,30 @@ body:not(.on-start) .cx-field input[type="search"] { border: 1px solid var(--lin
   body:not(.on-start) .cx-table td.cx-row-actions { display: table-cell; text-align: right; white-space: nowrap; }
   body:not(.on-start) .cx-table td.cx-row-actions > * + * { margin-left: 10px; }
 }
+
+/* Annoncer: ét kompakt tallbånd, én lav graf og samme kanaltabel som Overblik. */
+body:not(.on-start) .meta-page { display: grid; gap: 16px; }
+body:not(.on-start) .meta-band { padding: 12px 16px 16px; }
+body:not(.on-start) .meta-band-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+body:not(.on-start) .meta-band-head .pc-rule { margin: 0; font-size: 13px; color: var(--text-secondary); background: none; border: 0; padding: 0; }
+body:not(.on-start) .meta-groups { display: grid; grid-template-columns: 4fr 3fr; gap: 12px 28px; }
+body:not(.on-start) .meta-groups h2 { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--text-secondary); }
+body:not(.on-start) .meta-groups .pd-figures { gap: 8px; }
+body:not(.on-start) [data-test="meta-says"] .pd-figures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body:not(.on-start) [data-test="store-sees"] .pd-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+body:not(.on-start) .meta-groups .pd-figure { padding: 8px 10px; gap: 2px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+body:not(.on-start) .meta-groups .pd-figure dt { font-size: 12px; font-weight: 600; }
+body:not(.on-start) .meta-groups .pd-figure dd { font-size: 12px; color: var(--text-secondary); }
+body:not(.on-start) .meta-groups .pd-figure dd.pd-big { font-size: 20px; font-weight: 700; color: var(--text); line-height: 1.2; }
+body:not(.on-start) .meta-groups .pd-figure dd.pd-big.gain { color: var(--text); }
+body:not(.on-start) .meta-graph { padding: 12px 16px 8px; }
+body:not(.on-start) .meta-graph h2 { margin: 0 0 4px; font-size: 15px; }
+@media (max-width: 1100px) {
+  body:not(.on-start) .meta-groups { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  body:not(.on-start) [data-test="meta-says"] .pd-figures, body:not(.on-start) [data-test="store-sees"] .pd-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+body:not(.on-start) .meta-groups .pd-figure { min-height: 104px; align-content: start; }
+body:not(.on-start) .meta-explain p { margin: 0 0 8px; font-size: 13px; }
+@media (max-width: 640px) { body:not(.on-start) .meta-groups .pd-figure { min-height: 0; } }
