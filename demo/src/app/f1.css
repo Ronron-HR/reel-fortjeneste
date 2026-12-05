@@ -166,11 +166,11 @@ body:not(.on-start) .pm-item:disabled { color: #98a39d; cursor: default; }
 /* Informationsboksen */
 body:not(.on-start) .ki { display: grid; gap: 10px; }
 body:not(.on-start) .ki-meaning { margin: 0; font-size: 14px; line-height: 20px; font-weight: 550; }
-body:not(.on-start) .ki-sec h4 { margin: 0 0 2px; font-size: 11px; line-height: 14px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+body:not(.on-start) .ki-sec h3 { margin: 0 0 2px; font-size: 11px; line-height: 14px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
 body:not(.on-start) .ki-sec p, body:not(.on-start) .ki-versus { margin: 0; font-size: 13.5px; line-height: 19px; }
 body:not(.on-start) .ki-versus { color: var(--text-secondary); }
 body:not(.on-start) .ki-warn { padding: 8px 10px; border-radius: 8px; background: var(--warning-soft, #fbf1d9); }
-body:not(.on-start) .ki-warn h4 { color: var(--warning-text, #6e4d05); }
+body:not(.on-start) .ki-warn h3 { color: var(--warning-text, #6e4d05); }
 body:not(.on-start) .ki-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 2px; }
 body:not(.on-start) .pop .kc-defs { margin: 0; }
 /* Hver knap i kortets top har sit eget felt: ingen overlappende trykflader */
@@ -213,4 +213,20 @@ body:not(.on-start) .fb-note { margin: 8px 0 0; }
 @media (max-width: 640px) {
   body:not(.on-start) .fb-open, body:not(.on-start) .fb-total { grid-template-columns: minmax(0, 1fr) auto; }
   body:not(.on-start) .fb-open .fb-track, body:not(.on-start) .fb-total .fb-track { grid-column: 1 / -1; grid-row: 2; }
+}
+/* Berøring: håndtag og ⋯ er mindst 44 px, så de kan rammes med en finger */
+@media (max-width: 640px), (pointer: coarse) {
+  body:not(.on-start) .kc-grip, body:not(.on-start) .kc-menu { width: 44px; height: 44px; }
+  body:not(.on-start) .kc-grid.editing .kc-top { min-height: 44px; }
+  body:not(.on-start) .kc-top .kc-info { width: 44px; height: 44px; margin: -10px -12px -10px 0; }
+}
+
+/* På smalle skærme og ved berøring har kortet i Tilpas kun plads til håndtag og ⋯; forklaringen læses uden for Tilpas. */
+@media (max-width: 640px), (pointer: coarse) {
+  body:not(.on-start) .kc-grid.editing .kc-info { display: none; }
+}
+
+/* Smalle skærme: kortets navn må fylde to linjer i stedet for at blive skåret af */
+@media (max-width: 420px) {
+  body:not(.on-start) .kc-top .kc-name { white-space: normal; overflow: visible; text-overflow: clip; line-height: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 }

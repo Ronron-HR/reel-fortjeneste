@@ -1,0 +1,169 @@
+/*
+ * F2 (5/12): kanaltabellen i Triple Whales stil (kompakt, logoer, små ændringstal) og de øvrige Overblik-flader.
+ * Ligger efter f1.css og bruger systemets tokens.
+ */
+
+/* ---------- Kanaltabel ---------- */
+body:not(.on-start) .ch { padding: 14px 16px 12px; }
+body:not(.on-start) .ch-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
+body:not(.on-start) .ch-head h2 { margin: 0; font-size: 17px; }
+body:not(.on-start) .ch-spacer { flex: 1 1 auto; }
+body:not(.on-start) .ch-cols { min-height: 32px; padding: 0 10px; font-size: 13px; }
+body:not(.on-start) .ch-cols[aria-pressed="true"] { border-color: var(--accent); }
+body:not(.on-start) .ch-scroll { overflow: visible; }
+body:not(.on-start) .ch-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; table-layout: fixed; }
+body:not(.on-start) .ch-table th, body:not(.on-start) .ch-table td { padding: 9px 8px; border-top: 1px solid var(--line-soft); vertical-align: middle; }
+body:not(.on-start) .ch-table thead th { border-top: 0; border-bottom: 1px solid var(--line); padding: 0 8px 6px; font-size: 12px; font-weight: 600; color: var(--text-secondary); text-align: left; white-space: nowrap; }
+body:not(.on-start) .ch-table thead th.ch-num { text-align: right; }
+body:not(.on-start) .ch-table thead th:first-child, body:not(.on-start) .ch-table tbody th, body:not(.on-start) .ch-table tfoot th { width: 30%; text-align: left; font-weight: 600; }
+body:not(.on-start) .ch-table.ch-wide thead th:first-child, body:not(.on-start) .ch-table.ch-wide tbody th, body:not(.on-start) .ch-table.ch-wide tfoot th { width: 22%; }
+body:not(.on-start) .ch-num { text-align: right; white-space: nowrap; }
+body:not(.on-start) .ch-val { display: block; font-size: 14px; font-weight: 600; line-height: 18px; }
+body:not(.on-start) .ch-delta { display: block; font-size: 11.5px; font-weight: 600; line-height: 14px; color: var(--text-secondary); }
+body:not(.on-start) .ch-delta.gain { color: #0a6a45; }
+body:not(.on-start) .ch-delta.loss { color: #a4301f; }
+body:not(.on-start) .ch-muted .ch-val { font-weight: 450; color: var(--text-secondary); }
+body:not(.on-start) .ch-name .attr-name { display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+body:not(.on-start) .ch-name .attr-name > span { overflow-wrap: anywhere; }
+body:not(.on-start) .brand-logo { flex: none; display: inline-block; border-radius: 4px; }
+body:not(.on-start) .brand-letter { display: inline-grid; place-items: center; background: var(--surface-2); color: var(--text-secondary); font-weight: 700; border: 1px solid var(--line); }
+body:not(.on-start) .ch-toggle { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; margin-left: -6px; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; }
+body:not(.on-start) .ch-toggle:hover { background: var(--surface-2); }
+body:not(.on-start) .ch-toggle-gap { flex: none; width: 18px; }
+body:not(.on-start) .ch-child.ch-campaign .attr-name { padding-left: 20px; }
+body:not(.on-start) .ch-child.ch-adset .attr-name { padding-left: 40px; }
+body:not(.on-start) .ch-child.ch-ad .attr-name { padding-left: 60px; }
+body:not(.on-start) .ch-sub th, body:not(.on-start) .ch-sub td { background: var(--surface-2); font-weight: 450; }
+body:not(.on-start) .ch-sub .ch-val { font-weight: 500; font-size: 13.5px; }
+body:not(.on-start) .ch-total th, body:not(.on-start) .ch-total td { border-top: 2px solid var(--line); font-weight: 650; }
+body:not(.on-start) .ch-mer th, body:not(.on-start) .ch-mer td { border-top: 1px dashed var(--line); }
+body:not(.on-start) .ch-mer .attr-name { font-weight: 600; }
+body:not(.on-start) .ch-foot { margin: 8px 0 0; font-size: 12.5px; }
+body:not(.on-start) .ch-defs { display: grid; gap: 2px; margin: 0; font-size: 13px; }
+body:not(.on-start) .ch-defs dt { margin-top: 8px; font-weight: 650; }
+body:not(.on-start) .ch-defs dd { margin: 0; color: var(--text-secondary); }
+@media (max-width: 820px) {
+  body:not(.on-start) .ch-table, body:not(.on-start) .ch-table tbody, body:not(.on-start) .ch-table tfoot, body:not(.on-start) .ch-table tr, body:not(.on-start) .ch-table th, body:not(.on-start) .ch-table td { display: block; }
+  body:not(.on-start) .ch-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body:not(.on-start) .ch-table tr.ch-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 8px; padding: 10px 2px; border-top: 1px solid var(--line-soft); }
+  body:not(.on-start) .ch-table tr.ch-row[hidden] { display: none; }
+  body:not(.on-start) .ch-table tr.ch-row > th, body:not(.on-start) .ch-table tr.ch-row > td { border: 0; padding: 0; background: transparent; width: auto; }
+  body:not(.on-start) .ch-table tr.ch-row > th { grid-column: 1 / -1; }
+  body:not(.on-start) .ch-table tr.ch-sub { background: var(--surface-2); padding-left: 10px; padding-right: 8px; }
+  body:not(.on-start) .ch-table tr.ch-total { border-top: 2px solid var(--line); }
+  body:not(.on-start) .ch-table td.ch-num { text-align: left; }
+  body:not(.on-start) .ch-table td.ch-num::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 500; line-height: 14px; color: var(--text-secondary); }
+  body:not(.on-start) .ch-table td.ch-void { display: none; }
+  body:not(.on-start) .ch-table tr.ch-row > td[data-col="roas"] { grid-row: 1; grid-column: 4; text-align: right; }
+  body:not(.on-start) .ch-table tr.ch-row > td[data-col="roas"]::before { display: none; }
+  body:not(.on-start) .ch-table tr.ch-row > td[data-col="roas"] .ch-val { font-size: 16px; }
+  body:not(.on-start) .ch-table tr.ch-row > th { grid-row: 1; grid-column: 1 / 4; margin-bottom: 4px; }
+}
+body:not(.on-start) .ch-table .attr-sort { padding: 0; min-height: 24px; width: 100%; justify-content: flex-end; font: inherit; color: inherit; }
+body:not(.on-start) .ch-table thead th:first-child .attr-sort { justify-content: flex-start; }
+body:not(.on-start) .ch-table .attr-sort:hover { color: var(--text); }
+body:not(.on-start) .ch-table tfoot th { background: transparent; }
+@media (max-width: 820px) { body:not(.on-start) .ch-table .attr-sort { min-height: 44px; } }
+
+/* ---------- Bundlinjen: opstilling på Overblik ---------- */
+body:not(.on-start) .sc { padding: 14px 16px 12px; }
+body:not(.on-start) .sc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; }
+body:not(.on-start) .sc-head h2 { margin: 0; font-size: 17px; }
+body:not(.on-start) .sc-period { font-size: 12.5px; }
+body:not(.on-start) .sc-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+body:not(.on-start) .sc-table th, body:not(.on-start) .sc-table td { padding: 7px 0; border-top: 1px solid var(--line-soft); text-align: left; font-size: 14px; font-weight: 450; vertical-align: baseline; }
+body:not(.on-start) .sc-table tr:first-child th, body:not(.on-start) .sc-table tr:first-child td { border-top: 0; }
+body:not(.on-start) .sc-table .sc-share { width: 64px; white-space: nowrap; text-align: right; font-size: 12.5px; color: var(--text-secondary); }
+body:not(.on-start) .sc-table .sc-amount { width: 124px; text-align: right; white-space: nowrap; }
+body:not(.on-start) .sc-sales th, body:not(.on-start) .sc-sales td, body:not(.on-start) .sc-subtotal th, body:not(.on-start) .sc-subtotal td { font-weight: 650; }
+body:not(.on-start) .sc-subtotal th, body:not(.on-start) .sc-subtotal td { border-top: 1px solid var(--line); }
+body:not(.on-start) .sc-result th, body:not(.on-start) .sc-result td { padding: 12px 10px; border-top: 2px solid var(--text); background: var(--accent-soft, #eef6f1); font-size: 18px; font-weight: 700; }
+body:not(.on-start) .sc-result th { border-radius: 6px 0 0 6px; }
+body:not(.on-start) .sc-result td:last-child { border-radius: 0 6px 6px 0; font-size: 20px; }
+body:not(.on-start) .sc-foot { margin: 8px 0 0; font-size: 12.5px; }
+body:not(.on-start) .sc .tag { margin-left: 6px; }
+@media (max-width: 640px) {
+  body:not(.on-start) .sc-table .sc-share { width: 52px; }
+  body:not(.on-start) .sc-table .sc-amount { width: 104px; }
+  body:not(.on-start) .sc-result th { font-size: 16px; }
+  body:not(.on-start) .sc-result td:last-child { font-size: 18px; }
+}
+/* Resultat før skat er det vigtigste kort: lysere flade (Triple Whale fremhæver sit Net Profit-kort på samme måde). */
+body:not(.on-start) .kc[data-metric="profit"] { background: var(--accent-soft, #eef6f1); border-color: var(--accent-mid, #86c3ab); }
+body:not(.on-start) .kc[data-metric="profit"] .kc-value { font-size: 28px; line-height: 34px; }
+body:not(.on-start) .ch-table tfoot .ch-total > th, body:not(.on-start) .ch-table tfoot .ch-total > td { background: var(--surface-2); }
+body:not(.on-start) .ch-table tfoot .ch-mer > th, body:not(.on-start) .ch-table tfoot .ch-mer > td { background: transparent; }
+
+/* Mobil: rækkefølgen er nøgletal, hovedgraf, kanaler, bundlinje og ændringer, indsigter, grundlag. */
+@media (max-width: 640px) {
+  body:not(.on-start) .ov-main > .ov-cards > .kc-grid.compact { order: 1; }
+  body:not(.on-start) .ov-main > .ov-chart { order: 2; }
+  body:not(.on-start) .ov-main > .attr, body:not(.on-start) .ov-main > .ch { order: 3; }
+  body:not(.on-start) .ov-main > .ov-two { order: 4; }
+  body:not(.on-start) .ov-main > [data-test="q-check"] { order: 5; }
+  body:not(.on-start) .ov-main > .ov-basis, body:not(.on-start) .ov-main > .pd-links, body:not(.on-start) .ov-main > .pd-setup { order: 6; }
+}
+@media (max-width: 820px) {
+  body:not(.on-start) .ch-table tr.ch-row > th { grid-column: 1 / 3; }
+  body:not(.on-start) .ch-table tr.ch-row > td[data-col="roas"] { grid-column: 3 / 5; }
+  body:not(.on-start) .ch-table tr.ch-row > td[data-col="roas"] .ch-val { white-space: normal; }
+  body:not(.on-start) .ch-table tr.ch-total > td[data-col="roas"], body:not(.on-start) .ch-table tr.ch-mer > td[data-col="roas"] { grid-column: 3 / 5; }
+}
+@media (max-width: 640px) {
+  body:not(.on-start) .ov-head .vb { justify-items: stretch; width: 100%; }
+  body:not(.on-start) .ov-head .pv-fields { width: 100%; }
+  body:not(.on-start) .kc:not(.compact) .ac-spark { display: block; height: 22px; padding-top: 2px; }
+}
+
+/* ---------- Omkostninger som arbejdsrum ---------- */
+body:not(.on-start) .cx-work-list { display: grid; gap: 0; margin: 8px 0 12px; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+body:not(.on-start) .cx-work { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line-soft); }
+body:not(.on-start) .cx-work:first-child { border-top: 0; }
+body:not(.on-start) .cx-work.missing { background: #fff8ee; box-shadow: inset 3px 0 #c9791b; }
+body:not(.on-start) .cx-work.estimated { box-shadow: inset 3px 0 var(--accent-mid, #86c3ab); }
+body:not(.on-start) .cx-work-text { display: grid; gap: 2px; min-width: 0; }
+body:not(.on-start) .cx-work-name { font-size: 15px; font-weight: 650; color: var(--text); text-decoration: none; }
+body:not(.on-start) .cx-work-name:hover { text-decoration: underline; }
+body:not(.on-start) .cx-work-status { font-size: 13.5px; color: var(--text-secondary); }
+body:not(.on-start) .cx-work.missing .cx-work-status { color: #8a4b08; font-weight: 600; }
+body:not(.on-start) .cx-work .button { flex: none; min-height: 36px; }
+body:not(.on-start) .cx-quality { margin-top: 4px; }
+body:not(.on-start) .cx-quality > summary { min-height: 36px; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; }
+@media (max-width: 640px) {
+  body:not(.on-start) .cx-work { padding: 10px 12px; }
+  body:not(.on-start) .cx-work .button { min-height: 44px; }
+}
+
+/* ---------- Integrationer ---------- */
+body:not(.on-start) .int-section { margin: 0 0 22px; }
+body:not(.on-start) .int-section h2 { margin: 0 0 8px; font-size: 17px; }
+body:not(.on-start) .int-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+body:not(.on-start) .int-card { display: grid; align-content: start; gap: 6px; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+body:not(.on-start) .int-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+body:not(.on-start) .int-top strong { font-size: 15px; flex: 1 1 auto; min-width: 0; }
+body:not(.on-start) .int-card p { margin: 0; font-size: 13px; }
+body:not(.on-start) .int-action { margin-top: 4px; }
+body:not(.on-start) .int-planned { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+body:not(.on-start) .int-planned li { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border: 1px solid var(--line-soft); border-radius: var(--radius-button); font-size: 14px; }
+body:not(.on-start) .int-planned strong { flex: 1 1 auto; font-weight: 600; }
+body:not(.on-start) .int-planned .brand-logo { opacity: .75; }
+@media (max-width: 640px) {
+  body:not(.on-start) .sc-table { table-layout: fixed; }
+  body:not(.on-start) .sc-table .sc-share { width: 46px; font-size: 12px; }
+  body:not(.on-start) .sc-table .sc-amount { width: 100px; font-size: 13.5px; }
+  body:not(.on-start) .sc-result td, body:not(.on-start) .sc-result th { padding-left: 6px; padding-right: 6px; }
+  body:not(.on-start) .sc-result td:last-child { font-size: 15px; }
+}
+/* Mobil: sorteringen er små knapper over rækkerne (kolonneoverskrifterne findes ikke som tabel på smal skærm). */
+@media (max-width: 820px) {
+  body:not(.on-start) .ch-table thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  body:not(.on-start) .ch-table thead tr { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+  body:not(.on-start) .ch-table thead th { display: block; flex: none; padding: 0 !important; border: 1px solid var(--line) !important; border-radius: 999px; background: #fff; width: auto !important; }
+  body:not(.on-start) .ch-table thead .attr-sort { width: auto; min-height: 32px; padding: 0 12px; font-size: 12.5px; }
+}
+body:not(.on-start) .dt-sources summary { display: flex; align-items: center; justify-content: flex-start; gap: 8px; text-align: left; padding: 10px 0; }
+body:not(.on-start) .dt-sources summary > * { margin: 0; }
+/* Rapporter: ugerapport og månedsrapport side om side på bred skærm, så siden bruger hele bredden. */
+body:not(.on-start) .rep-grid { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1100px) { body:not(.on-start) .rep-grid { grid-template-columns: 1fr 1fr; } }
+body:not(.on-start) .rep-grid .mail { max-width: none; margin: 0; }

@@ -65,8 +65,8 @@ export function observations(input: { now: PeriodReport; before: PeriodReport; n
     if (Math.abs(merNow - merBefore) / merBefore >= 0.05) {
       const fmt = (n: number): string => n.toLocaleString('da-DK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       out.push({
-        id: 'mer', what: `Annoncer ${wholeKr(adsNow)}${pct(adsNow, adsBefore)} og omsætning ${wholeKr(now.totals.net)}${pct(now.totals.net, before.totals.net)}: omsætning pr. annoncekrone (MER) er ${fmt(merNow)} mod ${fmt(merBefore)}.`,
-        why: 'MER siger noget om hele butikken, ikke om hvilken annonce der gav salget.', check: 'Se forbrug og tilskrevet omsætning pr. kanal.', href: '#/meta', action: 'Se annoncerne',
+        id: 'mer', what: `Annoncer ${wholeKr(adsNow)}${pct(adsNow, adsBefore)} og omsætning ${wholeKr(now.totals.net)}${pct(now.totals.net, before.totals.net)}: omsætning pr. annoncekrone er ${fmt(merNow)} mod ${fmt(merBefore)}.`,
+        why: 'Forholdet mellem omsætning og annoncer siger noget om hele butikken, ikke om hvilken annonce der gav salget.', check: 'Se forbrug og tilskrevet omsætning pr. kanal.', href: '#/meta', action: 'Se annoncerne',
         weight: Math.abs(adsNow - adsBefore),
       });
     }

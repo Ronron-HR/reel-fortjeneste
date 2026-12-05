@@ -21,6 +21,7 @@ import { changeSummary, infoContent, infoRows, statusOf } from './cardInfo.ts';
 import { openPopover } from './popover.ts';
 import { compareBar } from './viewBar.ts';
 import { attributionCard } from './attributionCard.ts';
+import { statementCard } from './statementCard.ts';
 import { trendCard } from './trendCard.ts';
 import { confirmSaved } from './saved.ts';
 import { layout, resetLayout, setLayout } from './view.ts';
@@ -151,7 +152,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
   /** Informationsboksen: kort og over siden, så gitteret ikke flytter sig. Resten ligger bag "Flere detaljer". */
   const openInfo = (m: Metric, anchor: HTMLElement, input: { rep: ReturnType<typeof repFor>; now: number | null; before: number | null; change: ReturnType<typeof changeOf> }): void => {
     const info = infoContent(m, { ...input, bText: r.names[1] && b ? `${r.names[1]} (${short(b)})` : null });
-    const section = (title: string, text: string, cls = ''): HTMLElement => h('section', { class: `ki-sec ${cls}`.trim() }, h('h4', {}, title), h('p', {}, text));
+    const section = (title: string, text: string, cls = ''): HTMLElement => h('section', { class: `ki-sec ${cls}`.trim() }, h('h3', {}, title), h('p', {}, text));
     const more = (): void => {
       openPopover({
         anchor, title: `${m.name}: flere detaljer`, width: 420, testId: 'kpi-details',
@@ -271,14 +272,15 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
         trendCard({ r, ctx, ids, redraw }),
         attributionCard({ r, metaConnected: ctx.metaConnected, redraw }),
         h('div', { class: 'ov-two' },
+          statementCard({ r, open: statement }),
           h('section', { class: 'card', 'aria-labelledby': 'k3', 'data-test': 'q-why' },
             h('h2', { id: 'k3' }, 'Hvad ændrede sig?'),
             ready ? h('p', { class: 'pd-verdict', 'data-answer': true }, preliminary ? 'Foreløbigt: ' : '', bridgeVerdict(financeBridge(ready.a!.found!.report, ready.b!.found!.report), r.names[1], wholeKr))
               : a && measure(metric('profit')!, ctx, a).value !== null ? h('p', { class: 'pd-verdict', 'data-answer': true }, `Resultat før skat ${short(a)}: ${format(metric('profit')!, measure(metric('profit')!, ctx, a).value)}. Vælg en sammenligning for at se, hvad der ændrede sig.`) : null,
-            why(context, r, { fold: true, compact: true })),
-          h('section', { class: 'card', 'aria-labelledby': 'k4', 'data-test': 'q-check' },
-            h('h2', { id: 'k4' }, 'Hvad bør jeg undersøge?'),
-            ready ? observationList(observations({ now: ready.a!.found!.report, before: ready.b!.found!.report, names: [r.names[0], r.names[1]] })) : h('p', { class: 'state' }, r.cmp.note ?? 'Vælg en sammenligning for at se, hvad tallene peger på.'))),
+            why(context, r, { fold: true, compact: true }))),
+        h('section', { class: 'card', 'aria-labelledby': 'k4', 'data-test': 'q-check' },
+          h('h2', { id: 'k4' }, 'Hvad bør jeg undersøge?'),
+          ready ? observationList(observations({ now: ready.a!.found!.report, before: ready.b!.found!.report, names: [r.names[0], r.names[1]] })) : h('p', { class: 'state' }, r.cmp.note ?? 'Vælg en sammenligning for at se, hvad tallene peger på.')),
         ready ? h('details', { class: 'card ov-basis', 'aria-label': 'Datagrundlag' }, h('summary', {}, 'Datagrundlag: kendt, skønnet og manglende'), trustLine(ready.a!.found!.report)) : null,
         h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/likviditet?fane=planlaeg' }, 'Hvad har jeg råd til? →'), ' ', h('a', { class: 'more-link', href: '#/likviditet' }, 'Likviditet →'),
           tour ? h('button', { type: 'button', class: 'link', onclick: tour }, 'Vis rundtur') : null),

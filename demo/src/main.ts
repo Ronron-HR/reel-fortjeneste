@@ -8,6 +8,7 @@ import './studio/studio.css';
 import './studio/pilot.css';
 import './app/system.css';
 import './app/f1.css';
+import './app/f2.css';
 import './costs/costs.css';
 import { buildReport, computeDataset, emptyDataset, mergeImport, withShippingScenario, type Dataset, type Range } from '@reel/engine';
 import { h, type Child } from './dom.ts';
@@ -245,7 +246,7 @@ function draw() {
   if (tools && bar && tools.parentElement !== bar) bar.append(tools);
   if (bar && periodSlot.parentElement !== bar) bar.append(periodSlot);
   view.replaceChildren(h('div', {}, conceptTabs(sectionOf(section), query),
-    resolved ? compareBar(context, resolved, render, { noCompare: true }) : null,
+    resolved ? compareBar(context, resolved, render, { noCompare: !(detailsTab && !query.get('periode')) }) : null,
     resolved && periodNote ? h('p', { class: 'state', role: 'status', 'data-test': 'period-note' }, periodNote) : null,
     resolved && section === 'ordrer' ? h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/tab' }, 'Ordrer med tab: se hvorfor →')) : null,
     content, resolved && section === 'produkter' ? productBars(context) : null));

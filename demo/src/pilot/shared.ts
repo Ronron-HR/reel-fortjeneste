@@ -71,7 +71,8 @@ export function resolve(context: Context, modeOverride?: ModeId): Resolved {
   }
   const res = resolveView(v, w.today, w.range.from);
   const [sa, sb] = [res.a ? sideOf(w, res.a) : null, res.b ? sideOf(w, res.b) : null];
-  const covered = !!sa?.found && !!sb?.found;
+  // Uden sammenligning (valgt: Ingen) er perioden alene nok.
+  const covered = !!sa?.found && (!res.b || !!sb?.found);
   const missing = res.a && !sa?.found ? 'Der er ingen data for perioden endnu.' : res.b && !sb?.found ? `Der er ingen data for sammenligningsperioden (data starter ${rangeText({ from: w.range.from, to: w.range.from }).replace(/ til .*/, '')}).` : null;
   const cmp: Comparison = {
     id: 'egen', name: 'Valgt periode', a: res.a, b: res.b, aName: res.aName, bName: res.bName,

@@ -47,7 +47,7 @@ const UNIT_TEXT: Record<FixedGrain, string> = {
 
 /** Hvad et punkt er, og hvordan punkterne hænger sammen med tallet øverst. Rene tekster, så de kan testes. */
 export function unitNote(m: Metric, grain: FixedGrain, smoothed: boolean): string {
-  const unit = smoothed ? 'Hvert punkt er en dag, vist som 7 dages glidende tal (enkelte dage har for lidt salg til et forhold).' : UNIT_TEXT[grain];
+  const unit = smoothed ? 'Hvert punkt er en dag, vist som 7 dages glidende tal.' : UNIT_TEXT[grain];
   if (m.aggregation === 'ratio' && m.ratio) return `${unit} ${m.name} er ${m.ratio.numerator.toLowerCase()} ÷ ${m.ratio.denominator.toLowerCase()} af de samlede tal, ikke et gennemsnit af procenter.`;
   if (m.aggregation === 'stock') return `${unit} Tallet er standen på dagen.`;
   return `${unit} Punkterne lægges sammen til tallet øverst.`;
@@ -124,7 +124,9 @@ export function trendCard(options: { r: Resolved; ctx: Ctx; ids: string[]; redra
   return h('section', { class: 'card ov-chart', 'aria-labelledby': 'k2', 'data-test': options.testId ?? 'q-trend' },
     h('div', { class: 'ov-chart-head' }, h('h2', { id: 'k2', class: 'hidden-text' }, options.heading ?? 'Udvikling'), picker, h('div', { class: 'ov-chart-tools' }, kinds, interval)),
     summary,
-    nowM ? h('p', { class: 'muted ac-hint', 'data-test': 'unit-note' }, unitNote(chosen, grain, nowM.smoothed), nowM.partial.some(Boolean) && partialNote(nowM) ? ` ${partialNote(nowM)}` : '') : null,
+    nowM ? h('p', { class: 'muted ac-hint', 'data-test': 'unit-note' }, unitNote(chosen, grain, nowM.smoothed)) : null,
+    nowM?.smoothed ? h('p', { class: 'muted ac-hint', 'data-test': 'smoothed-note' }, '7 dages glidende tal: enkelte dage har for lidt salg til et forhold. Kortets tal gælder hele perioden.') : null,
+    nowM && nowM.partial.some(Boolean) ? h('p', { class: 'muted ac-hint', 'data-test': 'partial-note' }, partialNote(nowM) ?? 'Første eller sidste punkt dækker kun en del af intervallet.') : null,
     hasBefore && r.adjusted ? h('p', { class: 'muted ac-hint', 'data-test': 'adjusted-note' }, r.adjusted) : null,
     chart);
 }

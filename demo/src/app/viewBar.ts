@@ -211,8 +211,9 @@ export function compareBar(context: Context, r: Resolved, redraw: () => void, op
   info.addEventListener('click', () => {
     if (open?.root.dataset['for'] === 'info') { open.close(true); return; }
     const lines = noCompare && a ? [`${PERIOD_NAMES[stored.period] === viewName(stored, today) ? '' : `${viewName(stored, today)}: `}${formatSpan(a)}.`, `Data til og med ${dayYear(today)}.`]
+      : campaign && a && b ? [`${short(a)} mod ${short(b)}.`, ...(r.cmp.note ? [r.cmp.note] : []), `Data til og med ${dayYear(today)}.`]
       : a ? sum.details : [r.cmp.note ?? 'Vælg en periode.'];
-    open = openPopover({ anchor: info, title: 'Periode og sammenligning', body: h('div', { class: 'pv-about' }, lines.map((text) => h('p', {}, text))), width: 380, testId: 'period-about', onClose: () => { open = null; } });
+    open = openPopover({ anchor: info, title: 'Periode og sammenligning', body: h('div', { class: 'pv-about' }, lines.map((text) => h('p', text.startsWith('Data til og med') ? { 'data-test': 'data-until' } : {}, text))), width: 380, testId: 'period-about', onClose: () => { open = null; } });
     open.root.dataset['for'] = 'info';
   });
 

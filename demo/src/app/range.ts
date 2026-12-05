@@ -147,6 +147,9 @@ export function summaryOf(v: View, today: IsoDate, dataFrom: IsoDate = '0001-01-
   const b = full.compare;
   const bName = full.compareLabel === 'sammenligningsperioden' ? 'valgt periode' : full.compareLabel;
   const title = custom ? `${left} · mod ${bName}` : capital(full.periodLabel) === left ? `${left} mod ${bName}` : `${left} · ${full.periodLabel} mod ${bName}`;
-  const dates = sameDatesLastYear(a, b) && lengthOf(a) === lengthOf(b) ? `${formatSpan(a, false)} i begge år${days}` : `${formatSpan(a)} mod ${formatSpan(b)}${days}`;
+  const base = sameDatesLastYear(a, b) && lengthOf(a) === lengthOf(b) ? `${formatSpan(a, false)} i begge år${days}` : `${formatSpan(a)} mod ${formatSpan(b)}${days}`;
+  // Unknown er aldrig 0: hvis sammenligningsperioden mangler data, står det i selve overskriften.
+  const gap = full.compareCoverage === 'none' ? ' · ingen data i sammenligningsperioden' : full.compareCoverage === 'partial' ? ' · data mangler for en del af sammenligningsperioden' : '';
+  const dates = `${base}${gap}`;
   return { title, dates, details, problem: null };
 }

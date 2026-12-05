@@ -30,6 +30,17 @@ export function comparePage(context: Context, redraw: () => void): Child {
       h('h1', {}, 'Sammenlign')),
     compareBar(context, r, redraw),
   ];
+  if (r.a?.found && !r.cmp.b) {
+    // Ingen sammenligning valgt: periodens egne tal, uden ændringer og uden bro.
+    const rep = r.a.found.report;
+    const alone = (title: string, test: string, value: number) => h('div', { class: 'pd-figure', 'data-test': test }, h('dt', {}, title), h('dd', { class: 'pd-big' }, formatKr(value)), h('dd', { class: 'muted' }, `${r.names[0]}, ${short(r.a!.range)}`));
+    return h('div', { class: 'pd' }, head,
+      h('section', { class: 'pd-q', 'data-test': 'period-only' },
+        h('p', { class: 'muted' }, 'Ingen sammenligning er valgt, så der vises kun perioden. Vælg en under Sammenlign med for at se, hvad der ændrede sig.'),
+        h('dl', { class: 'pd-figures three' },
+          alone('Omsætning (ekskl. moms)', 'only-sales', rep.totals.net), alone('Dækningsbidrag', 'only-contribution', contribution(rep)), alone('Resultat før skat', 'only-profit', periodProfit(rep)))),
+      trendCard({ r, ctx, ids: layout().ids, redraw, testId: 'eco-trend' }), quarters);
+  }
   if (!r.a?.found || !r.b?.found) return h('div', { class: 'pd' }, head, h('p', { class: 'state', role: 'status' }, r.cmp.note ?? 'Vælg en sammenligning.'), quarters);
   const [a, b] = [r.a, r.b];
   const [ra, rb] = [a.found!.report, b.found!.report];

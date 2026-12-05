@@ -9,11 +9,11 @@ export function tourSteps(): TourStep[] {
     },
     {
       path: '/', target: '[data-test="compare-bar"]', title: 'Sammenligning og datoer',
-      text: 'Datoerne for begge perioder står altid her. Skift mellem måned mod måned, samme måned sidste år, Black Friday og egne datoer.',
+      text: 'Periode og sammenligning vælges hver for sig, og datoerne for begge perioder står altid her. Vælg fx et kvartal mod samme kvartal sidste år, Black Friday eller egne datoer.',
     },
     {
-      path: '/', target: '[data-test="q-why"] [data-test="waterfall"]', title: 'Hvorfor har det ændret sig?',
-      text: 'Vandfaldet viser, hvilke poster der flyttede dækningsbidraget. Tryk på en post for at se ordrerne bag; trådene kan vælges som en ekstra forklaring. Det er sammenhænge i tallene, ikke forklaringer på, hvorfor kunderne handlede.',
+      path: '/', target: '[data-test="q-why"] [data-test="finance-bridge"]', title: 'Hvorfor har det ændret sig?',
+      text: 'Broen går fra forrige periodes Resultat før skat til nuværende, post for post. Tryk på en post for at se ordrerne bag. Det er sammenhænge i tallene, ikke beviser for årsager.',
     },
     {
       path: '/', target: '[data-test="q-check"]', title: 'Hvad bør jeg undersøge?',

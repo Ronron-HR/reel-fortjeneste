@@ -30,6 +30,17 @@ export function metaPage(context: Context, redraw: () => void): Child {
       h('p', { class: 'muted' }, 'Intet her forbinder til en rigtig konto. Den rigtige app åbnes i butikkens Shopify og beder om læseadgang til annoncekontoen.'));
   }
   const r = resolve(context);
+  if (r.a?.found && !r.cmp.b) {
+    // Ingen sammenligning valgt: Metas og butikkens tal for perioden alene.
+    const only = metaPeriod(r.a.found.report, r.w.data.adSpend, r.w.data.orders, r.w.attribution);
+    const one = (title: string, value: string) => h('div', { class: 'pd-figure' }, h('dt', {}, title), h('dd', { class: 'pd-big' }, value));
+    return h('div', { class: 'pd' }, head, compareBar(context, r, redraw),
+      h('section', { class: 'pd-q', 'data-test': 'period-only' },
+        h('p', { class: 'muted' }, 'Ingen sammenligning er valgt, så der vises kun perioden.'),
+        h('div', { class: 'pc-two' },
+          h('div', { 'data-test': 'meta-says' }, h('h2', {}, 'Det Meta siger'), h('dl', { class: 'pd-figures' }, one('Forbrug hos Meta', wholeKr(only.spend)), one('Køb tilskrevet af Meta', String(only.purchases)), one('Værdi tilskrevet af Meta', wholeKr(only.value)), one('ROAS (Meta)', ratio(only.roas)))),
+          h('div', { 'data-test': 'store-sees' }, h('h2', {}, 'Det butikken ser'), h('dl', { class: 'pd-figures' }, one('Omsætning (ekskl. moms)', wholeKr(only.storeSales)), one('Annoncer i alt (alle kanaler)', wholeKr(only.allAds)), one('MER: salg pr. annoncekrone', ratio(only.mer)))))));
+  }
   if (!r.a?.found || !r.b?.found) return h('div', { class: 'pd' }, head, compareBar(context, r, redraw), h('p', { class: 'state' }, r.cmp.note ?? 'Vælg en sammenligning.'));
   const w = r.w;
   const [a, b] = [r.a, r.b];
