@@ -244,3 +244,16 @@ body:not(.on-start) .pd-why p { margin: 2px 0 0; }
 }
 body:not(.on-start) .tc-grain-reason { margin: 4px 0 0; font-size: 12.5px; }
 body:not(.on-start) .segmented button[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+/* Omkostninger: varerækkens th var display:flex og røg dermed ud af tabellens celleopbygning (rækkelinjer sluttede før "Ret pris"-kolonnen). Cellen er en almindelig tabelcelle igen. */
+@media (min-width: 641px) {
+  body:not(.on-start) .cx-table tbody th[scope="row"] { display: table-cell; vertical-align: middle; }
+  body:not(.on-start) .cx-table tbody th[scope="row"] > .pc-swatch { display: inline-block; vertical-align: middle; margin-right: 12px; }
+  body:not(.on-start) .cx-table tbody th[scope="row"] > span:not(.pc-swatch) { display: inline-block; vertical-align: middle; }
+  body:not(.on-start) .cx-table thead th, body:not(.on-start) .cx-table tbody td { vertical-align: middle; }
+  body:not(.on-start) .cx-table tbody tr { border-top: 1px solid var(--line); }
+}
+body:not(.on-start) .cx-field input[type="search"] { border: 1px solid var(--line-strong, var(--line)); border-radius: 8px; background: var(--surface, #fff); }
+@media (min-width: 641px) {
+  body:not(.on-start) .cx-table td.cx-row-actions { display: table-cell; text-align: right; white-space: nowrap; }
+  body:not(.on-start) .cx-table td.cx-row-actions > * + * { margin-left: 10px; }
+}
