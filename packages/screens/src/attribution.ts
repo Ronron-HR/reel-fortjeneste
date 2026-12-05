@@ -44,6 +44,12 @@ export interface AttributionRow {
   roas: number | null;
   roasNote: 'ikke-relevant' | 'intet-forbrug' | 'ikke-forbundet' | null;
   cpa: Ore | null;
+  /**
+   * Finansielt bidrag: de ordrer, der hører til rækken, minus deres egne omkostninger (vare, fragt, emballage, gebyrer) og rækkens
+   * annonceforbrug. Faste udgifter fordeles ikke. null, når det ikke kan regnes pålideligt: en omkostning mangler på en af ordrerne,
+   * eller ordrerne kan ikke føres til rækken. Aldrig tilskrevet omsætning minus annonceforbrug.
+   */
+  contribution: Ore | null;
   note: string | null;
   children: AttributionRow[];
 }
@@ -55,11 +61,18 @@ export interface AttributionTable {
 
 const sum = <T>(rows: readonly T[], value: (row: T) => number) => rows.reduce((a, r) => a + value(r), 0);
 
+/** Bidraget for en gruppe ordrer: motorens bidrag før annoncer pr. ordre minus gruppens forbrug. Ukendt, så snart en omkostning mangler. */
+export function contributionOf(orders: readonly PeriodOrder[], spend: Ore): Ore | null {
+  if (orders.some((o) => o.incomplete || o.totals.heldOut > 0)) return null;
+  return sum(orders, (o) => o.totals.before) - spend;
+}
+
 function figures(key: string, label: string, kind: ChannelKind | null, status: RowStatus, orders: readonly PeriodOrder[], spend: Ore, note: string | null, level: RowLevel = 'channel'): AttributionRow {
   const sold = orders.filter((o) => o.hasSale);
   const claimed = sum(sold, (o) => saleRevenue(o.result.order).paidGross);
   const paid = kind === 'paid';
   return {
+    contribution: contributionOf(orders, paid ? spend : 0),
     key, label, level, status, kind, spend: paid ? spend : null, claimed: kind === null ? null : claimed, shopify: sum(orders, (o) => o.totals.net), orders: sold.length,
     roas: paid ? ratioOf(claimed, spend) : null,
     roasNote: paid ? (spend > 0 ? null : 'intet-forbrug') : 'ikke-relevant',
@@ -70,7 +83,7 @@ function figures(key: string, label: string, kind: ChannelKind | null, status: R
 
 const unknown = (d: ChannelDescriptor): AttributionRow => ({
   key: d.key, label: d.label, level: 'channel', status: 'not-connected', kind: d.kind, spend: null, claimed: null, shopify: null, orders: null, roas: null,
-  roasNote: 'ikke-forbundet', cpa: null, note: d.note ?? 'Ikke forbundet.', children: [],
+  roasNote: 'ikke-forbundet', cpa: null, contribution: null, note: d.note ?? 'Ikke forbundet.', children: [],
 });
 
 /** Annoncesæt og annoncer under en kampagne. Forbruget fordeles efter vægt, så hvert niveau summerer til niveauet over. */
@@ -127,15 +140,17 @@ export function attributionTable(
     emailOff ? 'Organisk, direkte, e-mail (ikke forbundet) og ukendt. Kan først skilles ad med kildedata fra butikken og e-mailsystemet.' : 'Organisk, direkte og ukendt. Kan først skilles ad med kildedata fra butikken.'));
 
   const total: AttributionRow = {
-    key: 'i-alt', label: 'Shopify i alt', level: 'channel', status: 'total', kind: null, spend: report.adsTotal, claimed: null, shopify: report.totals.net,
+    key: 'i-alt', label: 'I alt', level: 'channel', status: 'total', kind: null, spend: report.adsTotal, claimed: null, shopify: report.totals.net,
     orders: report.orders.filter((o) => o.hasSale).length, roas: ratioOf(report.totals.net, report.adsTotal),
     roasNote: report.adsTotal > 0 ? null : 'intet-forbrug', cpa: null,
+    /** Hele butikkens dækningsbidrag før faste udgifter: motorens tal (salg uden kendt omkostning er holdt ude, så tallet er foreløbigt, når noget mangler). */
+    contribution: report.totals.after,
     note: 'Blended ROAS (MER) er Shopify-omsætning uden moms ÷ alle annoncer og står i en egen række: den er regnet uden moms, mens kanalernes ROAS er platformens tal inkl. moms. Platformenes tilskrevne tal summeres ikke.', children: [],
   };
   return { rows, total };
 }
 
-export type SortKey = 'label' | 'spend' | 'claimed' | 'shopify' | 'orders' | 'roas' | 'cpa';
+export type SortKey = 'label' | 'spend' | 'claimed' | 'shopify' | 'orders' | 'roas' | 'cpa' | 'contribution';
 
 /** Rækkerne sorteret efter en kolonne. Ukendte værdier (null) står altid nederst, uanset retning. Ikke-forbundne kanaler står sidst. */
 export function sortRows(rows: readonly AttributionRow[], key: SortKey, direction: 'asc' | 'desc'): AttributionRow[] {

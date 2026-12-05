@@ -3,7 +3,8 @@
  * ROAS er "ikke relevant" uden forbrug og aldrig 0, ikke-forbundne kanaler har ingen tal, og datakilden er den eneste vej ind.
  */
 import { buildReport, computeDataset, emptyDataset, mergeImport, type Dataset, type Range } from '@reel/engine';
-import { attributionTable, metaPeriod, sortRows, type AttributionRow } from '@reel/screens';
+import { type PeriodOrder } from '@reel/engine';
+import { attributionTable, contributionOf, metaPeriod, periodProfit, sortRows, type AttributionRow } from '@reel/screens';
 import { describe, expect, it } from 'vitest';
 import { buildDemoFile } from '../demo/data/file.ts';
 import { DEMO_RULES, withRules } from '../demo/data/rules.ts';
@@ -30,6 +31,39 @@ describe('datakilden', () => {
     expect(source().label).toBe('Eksempeldata');
     expect(channels(true).map((c) => c.key)).toEqual(['Meta', 'Google', 'Klaviyo']);
     expect(channels(false)[0]!.connected).toBe(false);
+  });
+});
+
+describe('kanalbidrag (finansielt bidrag pr. kanal)', () => {
+  it('kanalernes bidrag summerer til butikkens dækningsbidrag, når alle omkostninger er kendt: hver ordre og hver annoncekrone tælles én gang', () => {
+    const range: Range = { from: '2026-01-01', to: '2026-03-31' };
+    const r = report(range);
+    const t = table(range);
+    if (t.total.contribution === null) throw new Error('perioden skal have kendte omkostninger');
+    expect(t.rows.map((row) => row.contribution).every((c) => c !== null)).toBe(true);
+    expect(t.rows.reduce((a, row) => a + (row.contribution ?? 0), 0)).toBe(t.total.contribution);
+    expect(t.total.contribution).toBe(r.totals.after);
+    // Resultat før skat = bidraget minus faste udgifter, så faste udgifter fordeles ikke på kanaler.
+    expect(periodProfit(r)).toBe(t.total.contribution - r.fixed);
+  });
+
+  it('er ikke tilskrevet omsætning minus annonceforbrug: Meta-bidraget bruger ordrernes egne omkostninger', () => {
+    const range: Range = { from: '2026-01-01', to: '2026-03-31' };
+    const meta = table(range).rows.find((x) => x.key === 'Meta')!;
+    const naive = (meta.claimed ?? 0) - (meta.spend ?? 0);
+    expect(meta.contribution).not.toBeNull();
+    expect(meta.contribution).not.toBe(naive);
+    expect(meta.contribution).not.toBe((meta.shopify ?? 0) - (meta.spend ?? 0));
+  });
+
+  it('er ukendt, ikke 0, når en omkostning mangler på en ordre, og for en kanal, der ikke er forbundet', () => {
+    const range: Range = { from: '2026-01-01', to: '2026-03-31' };
+    const order = report(range).orders.find((o) => o.hasSale);
+    if (!order) throw new Error('perioden skal have en ordre');
+    const missing: PeriodOrder = { ...order, totals: { ...order.totals, heldOut: 100 } };
+    expect(contributionOf([order], 0)).not.toBeNull();
+    expect(contributionOf([missing], 0)).toBeNull();
+    expect(table(range, false).rows.find((x) => x.key === 'Meta')!.contribution).toBeNull();
   });
 });
 
