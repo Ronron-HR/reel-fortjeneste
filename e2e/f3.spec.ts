@@ -138,9 +138,10 @@ test.describe('nøgletalskortenes farver', () => {
 });
 
 test.describe('gemte indstillinger fra en ældre version', () => {
-  test('et gemt dashboard med et andet graf-valg ændrer ikke standardvalget i en ny session; kort og interval huskes stadig', async ({ browser }) => {
+  test('et gemt dashboard med et andet graf-valg ændrer ikke standardvalget i en ny session; kort og interval huskes stadig', async ({ browser, baseURL }, testInfo) => {
     const seeded = JSON.stringify({ ids: ['sales', 'profit', 'contribution', 'margin', 'ads', 'orders'], pinned: [], wide: [], chart: 'refunds', grain: 'uge' });
-    const context = await browser.newContext({ baseURL: process.env['BASE_URL'] ?? 'http://localhost:4192/reel-fortjeneste/' });
+    const { viewport, isMobile, hasTouch } = testInfo.project.use;
+    const context = await browser.newContext({ baseURL, locale: 'da-DK', viewport, isMobile, hasTouch });
     await context.addInitScript((value) => { if (!localStorage.getItem('reel-fortjeneste:kort')) localStorage.setItem('reel-fortjeneste:kort', value); }, seeded);
     const page = await context.newPage();
     await page.goto('./#/');
