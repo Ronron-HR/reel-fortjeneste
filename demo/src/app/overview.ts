@@ -290,7 +290,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
             why(context, r, { fold: true, compact: true }))),
         h('section', { class: 'card', 'aria-labelledby': 'k4', 'data-test': 'q-check' },
           h('h2', { id: 'k4' }, 'Hvad bør jeg undersøge?'),
-          ready ? observationList(observations({ now: ready.a!.found!.report, before: ready.b!.found!.report, names: [r.names[0], r.names[1]] })) : h('p', { class: 'state' }, r.cmp.note ?? 'Vælg en sammenligning for at se, hvad tallene peger på.')),
+          ready ? observationList(observations({ now: ready.a!.found!.report, before: ready.b!.found!.report, names: [r.names[0], r.names[1]] }, window.matchMedia('(max-width: 640px)').matches ? 2 : 3)) : h('p', { class: 'state' }, r.cmp.note ?? 'Vælg en sammenligning for at se, hvad tallene peger på.')),
         ready ? h('details', { class: 'card ov-basis', 'aria-label': 'Datagrundlag' }, h('summary', {}, 'Datagrundlag: kendt, skønnet og manglende'), trustLine(ready.a!.found!.report)) : null,
         h('p', { class: 'pd-links' }, h('a', { class: 'more-link', href: '#/likviditet?fane=planlaeg' }, 'Hvad har jeg råd til? →'), ' ', h('a', { class: 'more-link', href: '#/likviditet' }, 'Likviditet →'),
           tour ? h('button', { type: 'button', class: 'link', onclick: tour }, 'Vis rundtur') : null),

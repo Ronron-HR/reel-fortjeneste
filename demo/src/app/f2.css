@@ -284,3 +284,22 @@ body:not(.on-start) .meta-graph h2 { margin: 0 0 4px; font-size: 15px; }
 body:not(.on-start) .meta-groups .pd-figure { min-height: 104px; align-content: start; }
 body:not(.on-start) .meta-explain p { margin: 0 0 8px; font-size: 13px; }
 @media (max-width: 640px) { body:not(.on-start) .meta-groups .pd-figure { min-height: 0; } }
+
+/* Sorterbare tabeloverskrifter (Ordrer, Produkter m.fl.): knappen har ikke eget luftpolster, så teksten flugter med cellerne under. */
+body:not(.on-start) table.list thead th > button { padding: 0; margin: 0; min-height: 32px; background: none; border: 0; box-shadow: none; font: inherit; color: inherit; text-align: inherit; }
+body:not(.on-start) table.list thead th.num > button, body:not(.on-start) table.list thead th[style*="right"] > button { justify-content: flex-end; }
+@media (max-width: 820px) { body:not(.on-start) table.list thead th > button { min-height: 44px; } }
+
+/* Mobil: Overblik er en tæt rulleside, ikke en lang rapport. */
+@media (max-width: 640px) {
+  body:not(.on-start) .ov-main { gap: 12px; }
+  body:not(.on-start) .ov-main > .card, body:not(.on-start) .ov-two > .card { padding: 12px 14px; }
+  body:not(.on-start) .ov-two { gap: 12px; }
+  body:not(.on-start) .ov-main h2 { margin-bottom: 6px; }
+}
+@media (max-width: 640px) {
+  body:not(.on-start) .fb-track, body:not(.on-start) .fb-end .fb-track { height: 10px; }
+  body:not(.on-start) .fb-bar, body:not(.on-start) .fb-end .fb-bar { top: 2px; height: 6px; }
+  body:not(.on-start) .fb-conn { height: 100%; }
+  body:not(.on-start) .fb-open { min-height: 36px; padding: 3px 4px; gap: 2px 10px; }
+}
