@@ -48,7 +48,7 @@ test('hver konceptside er mærket øverst, nås fra "Koncepter" under tandhjulet
 });
 
 test('annoncer og kunder stemmer med overblikkets "Tilbage efter annoncer"', async ({ page }) => {
-  await page.goto('./#/noegletal?regnestykke=1');
+  await page.goto('./#/noegletal?periode=30&regnestykke=1');
   await expect(page.locator('[data-test="result"]')).toHaveText('6.016,41 kr.');
   await page.goto('./#/annoncer');
   await expect(page.locator('[data-test="after-ads"]')).toHaveText('6.016,41 kr.');

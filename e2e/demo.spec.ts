@@ -621,7 +621,7 @@ test('rundturen fremhæver otte elementer ét ad gangen', async ({ page }) => {
   const expected: [string, string][] = [
     ['Hvor meget tjener jeg?', '[data-test="kpi-grid"]'],
     ['Sammenligning og datoer', '[data-test="compare-bar"]'],
-    ['Hvorfor har det ændret sig?', '[data-test="q-why"] [data-test="waterfall"]'],
+    ['Hvorfor har det ændret sig?', '[data-test="q-why"] [data-test="finance-bridge"]'],
     ['Hvad bør jeg undersøge?', '[data-test="q-check"]'],
     ['Hvad har jeg råd til? (koncept)', '[data-test="afford-now"]'],
     ['Kostpriser og tillid', '[data-test="cost-status"]'],
@@ -669,21 +669,24 @@ test('rundturen kan lukkes når som helst: Luk, Escape og ved at gå et andet st
   await expect(page.locator('.tour-spot')).toHaveCount(0);
 });
 
-test('Forbindelser viser ærlig status uden logoer', async ({ page }) => {
+test('Integrationer: tilgængelige med logo, status og handling, planlagte adskilt, og intet opfundet logo', async ({ page }) => {
   await page.goto('./#/noegletal?periode=30');
   await menu(page, 'Integrationer').click();
-  const entry = (name: string) => page.locator('.connections li', { has: page.locator('strong', { hasText: new RegExp(`^${name}$`) }) });
-  await expect(page.locator('.connections li strong')).toHaveText(['Shopify', 'Shipmondo', 'Webshipper', 'Vipps MobilePay',
-    'Klarna', 'Meta', 'Google', 'TikTok', 'e-conomic', 'Dinero', 'Billy']);
-  await expect(entry('Shopify').locator('.status')).toHaveText('Bygget · afventer test');
-  for (const name of ['Meta', 'Google']) await expect(entry(name).locator('.status')).toHaveText('Demodata');
-  for (const name of ['Shipmondo', 'Webshipper', 'Vipps MobilePay', 'Klarna', 'TikTok', 'e-conomic', 'Dinero', 'Billy']) {
-    await expect(entry(name).locator('.status')).toHaveText('Planlagt');
+  await expect(page.getByRole('heading', { level: 1, name: 'Integrationer' })).toBeVisible();
+  const cards = page.locator('.int-grid > li');
+  await expect(cards.locator('strong')).toHaveText(['Shopify', 'Meta Ads', 'Google Ads', 'E-mail (Klaviyo)']);
+  await expect(cards.nth(0).locator('.status')).toHaveText('Bygget · afventer test');
+  await expect(cards.nth(2).locator('.status')).toHaveText('Demodata');
+  // Logoer: de tre platforme med fil har et billede; Klaviyo har ingen fil og får et neutralt forbogstav, aldrig et opfundet logo.
+  await expect(page.locator('.int-grid img.brand-logo')).toHaveCount(3);
+  await expect(cards.nth(3).locator('.brand-letter')).toHaveText('K');
+  for (const image of await page.locator('.int-grid img.brand-logo').all()) {
+    expect(await image.evaluate((n) => n instanceof HTMLImageElement && n.complete && n.naturalWidth > 0), 'logofilen indlæses').toBe(true);
   }
-  await expect(page.locator('main img, main svg:not(.icon)')).toHaveCount(0);
-  await expect(page.locator('.headline')).toHaveText('Bygget til de systemer danske webshops bruger');
-  await expect(page.getByText('1 bygget og afventer test, 2 med demodata, 8 planlagt.', { exact: false })).toBeVisible();
-  await expect(page.locator('main')).not.toContainText(/\bAktiv\b/);
+  const planned = page.locator('.int-planned li');
+  await expect(planned.locator('strong')).toHaveText(['Shipmondo', 'Webshipper', 'Vipps MobilePay', 'Klarna', 'TikTok', 'e-conomic', 'Dinero', 'Billy']);
+  await expect(planned.locator('.status')).toHaveText(Array(8).fill('Planlagt'));
+  await expect(page.locator('main')).not.toContainText(/Aktiv/);
 });
 
 test('fragtfirma vises på ordren og kan filtreres på ordrer og produkter', async ({ page }) => {
@@ -1228,7 +1231,7 @@ test('uden tilvalg vises ingen fagudtryk uden forklaring', async ({ page }) => {
     expect(text.match(jargon)?.[0], hash).toBeUndefined();
   }
   // "Bidrag" står kun med forklaring ved siden af.
-  await page.goto('./#/noegletal?regnestykke=1');
+  await page.goto('./#/noegletal?periode=30&regnestykke=1');
   await expect(page.getByRole('row', { name: /Bidrag før annoncer/ })).toContainText('Tilbage efter vare, fragt, gebyr og pakning');
 });
 

@@ -4,7 +4,7 @@
  */
 import { expect, test as base, type Page } from '@playwright/test';
 import { waitForDrawn } from './drawn.ts';
-import { setView } from './period.ts';
+import { cardMenu, setView } from './period.ts';
 
 const test = base.extend<{ problems: string[] }>({
   page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
@@ -35,7 +35,7 @@ test.describe('dashboard: tilpas, skjul, gendan og to butikker', () => {
     await page.goto('./#/');
     const before = await names(page);
     await page.getByRole('button', { name: 'Tilpas' }).click();
-    await page.getByRole('button', { name: 'Skjul: Ordrer' }).click();
+    await cardMenu(page, 'orders', 'hide');
     await expect(page.locator('[data-test="saved"]')).toContainText('Ordrer er skjult');
     // Mens man redigerer, ses det skjulte kort dæmpet med en knap til at vise det igen; biblioteket siger det samme.
     await expect(page.locator('li[data-metric="orders"].is-hidden')).toBeVisible();
@@ -45,12 +45,12 @@ test.describe('dashboard: tilpas, skjul, gendan og to butikker', () => {
     await page.reload();
     expect(await names(page)).toEqual(before.filter((n) => n !== 'Ordrer'));
     await page.getByRole('button', { name: 'Tilpas' }).click();
-    await page.getByRole('button', { name: 'Vis igen: Ordrer' }).click();
+    await cardMenu(page, 'orders', 'hide');
     await page.getByRole('button', { name: 'Færdig' }).click();
     expect(await names(page)).toEqual(before);
     // Gendan standard efter at have flyttet og fjernet.
     await page.getByRole('button', { name: 'Tilpas' }).click();
-    await page.getByRole('button', { name: 'Fjern Ordrer' }).click();
+    await cardMenu(page, 'orders', 'remove');
     await page.getByRole('button', { name: 'Nulstil til standard' }).click();
     await page.getByRole('button', { name: 'Færdig' }).click();
     expect(await names(page)).toEqual(before);
@@ -74,7 +74,7 @@ test.describe('dashboard: tilpas, skjul, gendan og to butikker', () => {
     // Ændring af den anden butiks kort påvirker ikke den første.
     await page.goto('./#/');
     await page.getByRole('button', { name: 'Tilpas' }).click();
-    await page.getByRole('button', { name: 'Skjul: Omsætning' }).click();
+    await cardMenu(page, 'sales', 'hide');
     await page.getByRole('button', { name: 'Færdig' }).click();
     await page.locator('[data-test="shop-banner"] button').click();
     await page.goto('./#/');
@@ -85,7 +85,7 @@ test.describe('dashboard: tilpas, skjul, gendan og to butikker', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('./#/');
     await page.getByRole('button', { name: 'Tilpas' }).click();
-    for (const selector of ['li[data-metric="sales"] .kc-grip', 'li[data-metric="sales"] .kc-tool']) {
+    for (const selector of ['li[data-metric="sales"] .kc-grip', 'li[data-metric="sales"] .kc-menu']) {
       for (const el of await page.locator(selector).all()) {
         const box = (await el.boundingBox())!;
         expect(box.height, selector).toBeGreaterThanOrEqual(43.5);
@@ -229,7 +229,7 @@ test.describe('brugerrejser (målt: klik, tid, fejl)', () => {
     await page.goto('./#/');
     const started = Date.now();
     await setView(page, { period: 'dette-kvartal', compare: 'sidste-aar' });
-    await expect(page.locator('[data-test="compare-bar"] .vb-trigger')).toContainText('Dette kvartal');
+    await expect(page.locator('#pv-period')).toContainText('Dette kvartal');
     report('dette kvartal mod sidste år', await clicksSoFar(page), started);
     expect(await clicksSoFar(page)).toBeLessThanOrEqual(6);
   });
@@ -238,8 +238,9 @@ test.describe('brugerrejser (målt: klik, tid, fejl)', () => {
     await countClicks(page);
     await page.goto('./#/');
     const started = Date.now();
-    await setView(page, { period: 'kvartal-1', year: 2026, compare: 'egen', cfrom: '2026-04-01', cto: '2026-06-30' });
-    await expect(page.locator('[data-test="compare-bar"] .vb-trigger')).toContainText('Q1 2026');
+    await setView(page, { period: 'kvartal-1', year: 2026, compare: 'valgt', cmode: 'kvartal', cunit: 'kvartal-2', cyear: 2026 });
+    await expect(page.locator('#pv-period')).toContainText('Q1 2026');
+    await expect(page.locator('#pv-compare')).toContainText('Q2 2026');
     report('Q1 mod Q2', await clicksSoFar(page), started);
     expect(await clicksSoFar(page)).toBeLessThanOrEqual(8);
   });
@@ -266,8 +267,8 @@ test.describe('brugerrejser (målt: klik, tid, fejl)', () => {
     const started = Date.now();
     await page.goto('./#/');
     const why = page.locator('[data-test="q-why"]');
-    await expect(why.locator('.pd-verdict')).toContainText('Dækningsbidraget');
-    await why.locator('[data-test="waterfall"] button').first().click();
+    await expect(why.locator('.pd-verdict')).toContainText('Resultat før skat');
+    await why.locator('[data-test="finance-bridge"] button').first().click();
     await expect(page.locator('dialog.explain-dialog[open]')).toBeVisible();
     report('undersøg fald', await clicksSoFar(page), started);
     expect(await clicksSoFar(page)).toBeLessThanOrEqual(2);
@@ -312,7 +313,8 @@ test.describe('brugerrejser (målt: klik, tid, fejl)', () => {
     const started = Date.now();
     await page.getByRole('button', { name: 'Tilpas' }).click();
     const second = (await names(page))[1]!;
-    await page.getByRole('button', { name: `Flyt ${second} op` }).click();
+    const id = await page.locator('[data-test="kpi-grid"] > li').nth(1).getAttribute('data-metric');
+    await cardMenu(page, id!, 'earlier');
     await page.getByRole('button', { name: 'Færdig' }).click();
     report('omarrangere dashboard', await clicksSoFar(page), started);
     await page.reload();
@@ -375,11 +377,9 @@ test.describe('kanaltabellen: e-mail og annoncesæt/annoncer', () => {
     await page.goto('./#/');
     const row = page.locator('[data-test="attribution"] tr[data-key="Klaviyo"]');
     await expect(row).toBeVisible();
-    await expect(row).toContainText('Eksempeldata');
-    await expect(row.locator('td').nth(2)).toContainText('kr.');
-    await expect(row.locator('td').nth(4)).toContainText('Ikke relevant');
-    await expect(row.locator('td').nth(0)).toHaveText('–');
-    await expect(row.locator('td').nth(5)).toHaveText('–');
+    await expect(row.locator('td[data-col="claimed"]')).toContainText('kr.');
+    await expect(row.locator('td[data-col="roas"]')).toContainText('Ikke relevant');
+    await expect(row.locator('td[data-col="spend"]')).toHaveText('–');
     // Uden forbindelse: ingen tal, en grund.
     await page.goto('./#/forbindelser');
     await page.locator('[data-test="email-toggle"]').click();
@@ -387,7 +387,7 @@ test.describe('kanaltabellen: e-mail og annoncesæt/annoncer', () => {
     await page.goto('./#/');
     const off = page.locator('[data-test="attribution"] tr[data-key="Klaviyo"]');
     await expect(off).toContainText('Ikke forbundet');
-    await expect(off.locator('td').nth(2)).toHaveText('–');
+    await expect(off.locator('td[data-col="claimed"]')).toHaveText('–');
   });
 
   test('Meta folder ud til kampagner, annoncesæt og annoncer; en lukket forælder skjuler børnene', async ({ page }) => {
@@ -475,18 +475,20 @@ test.describe('granskning 4/12: Overblik', () => {
   test('MER står i en egen række ekskl. moms, og kanalernes ROAS er mærket som platformens tal', async ({ page }) => {
     await page.goto('./#/');
     const card = page.locator('[data-test="attribution"]');
-    await expect(card.locator('thead')).toContainText('inkl. moms');
-    await expect(card.locator('thead')).toContainText('ROAS (platform)');
-    await expect(card.locator('tfoot tr.attr-total td[data-label="ROAS (platform)"]')).toHaveText('–');
+    await expect(card.locator('thead')).toContainText('ROAS');
+    await expect(card.locator('thead th[title*="inkl. moms"]')).toHaveCount(1);
+    await expect(card.locator('tfoot tr.attr-total td[data-col="roas"]')).toHaveText('–');
     const mer = card.locator('[data-test="attr-mer"]');
-    await expect(mer).toContainText('Blended ROAS (MER), ekskl. moms');
-    await expect(mer.locator('td[data-label="Blended ROAS (MER)"]')).toHaveText(/^[0-9]+,[0-9][0-9]/);
-    await expect(card.locator('.attr-foot')).toContainText('uden moms');
+    await expect(mer).toContainText('MER (alle annoncer, ekskl. moms)');
+    await expect(mer.locator('td[data-label="MER"]')).toHaveText(/^[0-9]+,[0-9][0-9]/);
+    await card.locator('[data-test="attr-info"]').click();
+    await expect(page.locator('[data-test="attr-info-pop"]')).toContainText('uden moms');
   });
 
   test('"Ikke tilskrevet" nævner ikke e-mail, når e-mail har egen række; datagrundlaget står ved periodeknappen', async ({ page }) => {
     await page.goto('./#/');
     await expect(page.locator('tr[data-key="rest"]')).not.toContainText('e-mail');
+    await page.locator('[data-test="period-info"]').click();
     await expect(page.locator('[data-test="data-until"]')).toContainText('Data til og med 22. nov. 2026');
   });
 
@@ -506,9 +508,10 @@ test.describe('granskning 4/12: Overblik', () => {
     }
   });
 
-  test('Resultatet i "Hvad ændrede sig?" bruger samme begreb som vandfaldet: dækningsbidrag', async ({ page }) => {
+  test('Resultatet i "Hvad ændrede sig?" bruger samme begreb som broen: Resultat før skat (dækningsbidraget står som kontrol)', async ({ page }) => {
     await page.goto('./#/');
-    await expect(page.locator('[data-test="q-why"] .pd-verdict')).toContainText(/Dækningsbidraget (steg|faldt)|Dækningsbidraget er det samme/);
+    await expect(page.locator('[data-test="q-why"] .pd-verdict')).toContainText(/Resultat før skat (steg|faldt)|Resultat før skat er det samme/);
+    await expect(page.locator('[data-test="bridge-note"]')).toContainText('Dækningsbidraget');
   });
 
   test('Tilpas på mobil: "Færdig" er altid synlig over bundmenuen, og værktøjerne står i én række', async ({ page, isMobile }) => {
@@ -520,7 +523,7 @@ test.describe('granskning 4/12: Overblik', () => {
     await expect(done).toBeInViewport();
     const [d, nav] = await Promise.all([done.boundingBox(), page.locator('nav').last().boundingBox()]);
     expect(d!.y + d!.height).toBeLessThanOrEqual(nav ? nav.y + 1 : 9999);
-    const tools = page.locator('.kc-edit').first();
+    const tools = page.locator('[data-test="kpi-grid"] .kc .kc-top').first();
     expect((await tools.boundingBox())!.height).toBeLessThan(70);
     await done.click();
     await expect(page.getByRole('button', { name: 'Tilpas' })).toBeVisible();

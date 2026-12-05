@@ -4,7 +4,7 @@
  */
 import { expect, test as base, type Page } from '@playwright/test';
 import { waitForDrawn } from './drawn.ts';
-import { chooseMetric, openFolds, setView } from './period.ts';
+import { chooseMetric, setView } from './period.ts';
 
 const test = base.extend<{ problems: string[] }>({
   page: async ({ page }, use) => { waitForDrawn(page); await use(page); },
@@ -31,7 +31,6 @@ test.describe('nøgletalskort og bundlinje', () => {
       await expect(card.locator('.kc-name')).toBeVisible();
       await expect(card.locator('.kc-value')).toBeVisible();
       await expect(card.locator('.kc-info')).toHaveAttribute('aria-label', /^Forklaring: /);
-      await expect(card.locator('.kc-short')).not.toBeEmpty();
     }
     // Annoncer op eller ned er hverken godt eller dårligt: grå.
     await expect(grid.locator('li[data-metric="ads"] .kc-delta')).not.toHaveClass(/gain|loss/);
@@ -48,11 +47,14 @@ test.describe('nøgletalskort og bundlinje', () => {
     const info = card.locator('.kc-info');
     await info.focus();
     await page.keyboard.press('Enter');
-    await expect(card.locator('.kc-more')).toBeVisible();
+    const pop = page.locator('[data-test="kpi-info"]');
+    await expect(pop).toBeVisible();
     await expect(info).toHaveAttribute('aria-expanded', 'true');
-    await expect(card.locator('.kc-more dt')).toHaveCount(7);
-    await page.keyboard.press('Enter');
-    await expect(card.locator('.kc-more')).toBeHidden();
+    // Fokus går ind i boksen; Escape lukker og giver fokus tilbage til ⓘ.
+    await page.keyboard.press('Escape');
+    await expect(pop).toBeHidden();
+    await expect(info).toBeFocused();
+    await expect(info).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('Resultat før skat åbner en opstilling, hvis poster summerer til resultatet, og hver post kan foldes ud', async ({ page }) => {
@@ -156,13 +158,13 @@ test.describe('kvartaler', () => {
     await expect(row.locator('a[data-go="omkostninger"]')).toHaveAttribute('title', /følger ikke kvartalet/);
     await row.locator('a[data-go="produkter"]').click();
     await expect(page).toHaveURL(/#\/produkter/);
-    await expect(page.locator('[data-test="compare-bar"] .vb-trigger')).toContainText('Q2 2026');
-    await expect(page.locator('[data-test="compare-bar"] .pc-dates')).toContainText('1. apr. til 30. jun. 2026');
+    await expect(page.locator('#pv-period')).toContainText('Q2 2026');
+    await expect(page.locator('[data-test="period-dates"]')).toContainText('1. apr. – 30. jun. 2026');
     await page.goto('./#/okonomi');
     await page.locator('[data-test="quarters"] details.q-all').evaluate((d: HTMLDetailsElement) => { d.open = true; });
     await page.locator('[data-test="quarters"] tr[data-quarter="2026-Q2"] a[data-go="meta"]').click();
     await expect(page).toHaveURL(/#\/meta/);
-    await expect(page.locator('[data-test="compare-bar"] .vb-trigger')).toContainText('Q2 2026');
+    await expect(page.locator('#pv-period')).toContainText('Q2 2026');
   });
 });
 
@@ -182,12 +184,13 @@ test.describe('omsætning og ROAS pr. kanal', () => {
   test('Overblik viser kanaler med Shopify-omsætning adskilt fra platformens tilskrivning, og summerer ikke platformene', async ({ page }) => {
     await page.goto('./#/');
     const card = page.locator('[data-test="attribution"]');
-    await expect(card.getByRole('heading', { name: 'Omsætning og ROAS pr. kanal' })).toBeVisible();
+    await expect(card.getByRole('heading', { name: 'Kanaler' })).toBeVisible();
+    await expect(card.locator('.tag', { hasText: 'Eksempeldata' })).toHaveCount(1);
+    await card.locator('[data-test="attr-columns"]').click();
     await expect(card.locator('.tag', { hasText: 'Eksempeldata' })).toBeVisible();
     const rows = card.locator('tbody > tr.attr-row:not(.attr-child)');
     await expect(rows.locator('th .attr-name > span').filter({ hasNotText: 'Ikke forbundet' })).toContainText(['Meta', 'Google Ads', 'E-mail (Klaviyo)', 'Ikke tilskrevet']);
     await expect(rows.nth(0)).toContainText('Meta');
-    await expect(card.locator('tr[data-key="Klaviyo"]')).toContainText('Eksempeldata');
     await expect(card.locator('tr[data-key="Klaviyo"]')).toContainText('Ikke relevant');
     // Organisk, direkte og ukendt har omsætning men ROAS er ikke relevant (aldrig 0).
     await expect(card.locator('tr[data-key="rest"]')).toContainText('Ikke relevant');
@@ -196,13 +199,13 @@ test.describe('omsætning og ROAS pr. kanal', () => {
     const total = card.locator('tfoot tr.attr-total');
     const kpi = kr(await page.locator('li[data-metric="sales"] .kc-value').innerText());
     expect(kr(await total.locator('td[data-label="Shopify-omsætning"]').innerText())).toBe(Math.round(kpi));
-    await expect(total.locator('td[data-label="Tilskrevet omsætning (platform, inkl. moms)"]')).toHaveText('–');
+    await expect(total.locator('td[data-col="claimed"]')).toHaveText('–');
     // Rækkerne summerer til totalen.
     const shopify = await card.locator('tbody > tr.attr-row:not(.attr-child) td[data-label="Shopify-omsætning"]').allInnerTexts();
     const sum = shopify.filter((t) => /kr\./.test(t)).map(kr).reduce((a, v) => a + v, 0);
     expect(Math.abs(sum - Math.round(kpi))).toBeLessThanOrEqual(2);
     await expect(card.locator('thead th[title*="aldrig"]')).toHaveCount(1);
-    await expect(card.locator('thead th[title*="ROAS"], thead th[title*="annoncekrone"]').first()).toBeVisible();
+    await expect(card.locator('thead th[title*="ROAS"]').first()).toBeVisible();
     await noHorizontalScroll(page);
   });
 
@@ -230,31 +233,29 @@ test.describe('omsætning og ROAS pr. kanal', () => {
     await page.goto('./#/');
     const card = page.locator('[data-test="attribution"]');
     const before = await card.locator('tr[data-key="Meta"] td[data-label="Forbrug"]').innerText();
-    await setView(page, { period: 'kvartal-2', compare: 'samme-kvartal', year: 2026 });
-    await expect(page.locator('[data-test="compare-bar"] .vb-trigger')).toContainText('Q2 2026');
+    await setView(page, { period: 'kvartal-2', compare: 'sidste-aar', year: 2026 });
+    await expect(page.locator('#pv-period')).toContainText('Q2 2026');
     const after = await card.locator('tr[data-key="Meta"] td[data-label="Forbrug"]').innerText();
     expect(after).not.toBe(before);
-    await expect(card.locator('tr[data-key="Meta"] .attr-delta').first()).toBeVisible();
+    await expect(card.locator('tr[data-key="Meta"] .ch-delta').first()).toBeVisible();
     await setView(page, { compare: 'ingen' });
-    await expect(card.locator('.attr-delta')).toHaveCount(0);
+    await expect(card.locator('.ch-delta')).toHaveCount(0);
   });
 });
 
-test.describe('periodevælgerens folder', () => {
-  test('folder åbner med mus og tastatur, og den fold, der rummer valget, er åben', async ({ page }) => {
+test.describe('periodevælgerens felter', () => {
+  test('feltet åbner med mus og tastatur, valget er markeret, og Escape lukker og giver fokus tilbage', async ({ page }) => {
     await page.goto('./#/');
     await setView(page, { period: 'kvartal-3' });
-    await expect(page.locator('.vb-trigger')).toContainText('Q3 2026');
-    await page.locator('.vb-trigger').click();
-    const pop = page.locator('.vb-pop');
-    await expect(pop.locator('details', { hasText: 'Kvartaler' }).first()).toHaveJSProperty('open', true);
-    await expect(pop.locator('details', { hasText: 'Begivenheder' }).first()).toHaveJSProperty('open', false);
-    const summary = pop.locator('summary', { hasText: 'Begivenheder' });
-    await summary.focus();
+    await expect(page.locator('#pv-period')).toContainText('Q3 2026');
+    await page.locator('#pv-period').focus();
     await page.keyboard.press('Enter');
-    await expect(pop.locator('input[value="black-friday"]')).toBeVisible();
-    await openFolds(pop);
+    const pop = page.locator('[data-test="period-panel"]');
+    await expect(pop).toBeVisible();
+    await expect(pop.locator('button.pv-chip[data-key="kvartal-3"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(pop.locator('button.pv-chip[data-key="black-friday"]')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(pop).toBeHidden();
+    await expect(page.locator('#pv-period')).toBeFocused();
   });
 });
