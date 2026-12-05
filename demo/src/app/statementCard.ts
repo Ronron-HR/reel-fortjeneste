@@ -6,7 +6,6 @@
 import { formatKr } from '@reel/engine';
 import { statementOf, type Statement, type StatementLine } from '@reel/screens';
 import { h } from '../dom.ts';
-import { tag } from '../ui.ts';
 import type { Resolved } from '../pilot/shared.ts';
 import { short } from '../pilot/shared.ts';
 
@@ -42,7 +41,6 @@ export function statementCard(options: { r: Resolved; open: () => void }): HTMLE
   return h('section', { class: 'card sc', 'aria-labelledby': 'k-stmt', 'data-test': 'statement-card' },
     h('div', { class: 'sc-head' },
       h('h2', { id: 'k-stmt' }, 'Resultat før skat'),
-      statement.preliminary ? tag('Foreløbigt', 'tag-planned') : null,
       h('span', { class: 'ch-spacer' }),
       h('span', { class: 'muted sc-period' }, `${options.r.names[0]} (${short(found_range)})`)),
     h('table', { class: 'sc-table' },

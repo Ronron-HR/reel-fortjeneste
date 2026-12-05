@@ -59,12 +59,20 @@ export const partialNote = (measured: Measured): string | null => {
   return dates.length && measured.grain !== 'dag' ? `Delvist interval (mærket «hidtil»): ${dates.join('; ')}.` : null;
 };
 
+/**
+ * Hvilket nøgletal hovedgrafen viser, gælder kun denne browsersession (sessionStorage): hver ny session åbner på Resultat før skat, også når et
+ * ældre gemt dashboard indeholder et andet valg. Kortenes rækkefølge og interval/diagramtype gemmes stadig i dashboardet.
+ */
+const CHART_KEY = 'reel-fortjeneste:graf-nogletal';
+export const chartChoice = (): string | null => { try { return sessionStorage.getItem(CHART_KEY); } catch { return null; } };
+const rememberChart = (id: string): void => { try { sessionStorage.setItem(CHART_KEY, id); } catch { /* ingen lagring: valget gælder til næste tegning */ } };
+
 export function trendCard(options: { r: Resolved; ctx: Ctx; ids: string[]; redraw: () => void; testId?: string; heading?: string }): HTMLElement {
   const { r, ctx, redraw } = options;
   const a = r.cmp.a;
   const b = r.cmp.b;
   const lay = layout();
-  const chosen = metric(lay.chart ?? 'profit') ?? metric('profit')!;
+  const chosen = metric(chartChoice() ?? 'profit') ?? metric('profit')!;
   const pickable = METRICS.filter((m) => !m.unavailable?.(ctx) && (m.value || m.atDay));
   const days = a ? dayCount(a) : 0;
   const grain = a ? pickGrain(days, lay.grain, autoGrain(a)) : 'dag';
@@ -104,14 +112,19 @@ export function trendCard(options: { r: Resolved; ctx: Ctx; ids: string[]; redra
   const picker = select({
     label: 'Nøgletal i grafen', value: chosen.id, className: 'kc-pick', test: 'chart-metric',
     options: pickable.map((m) => ({ value: m.id, label: m.name })),
-    onChange: (value) => { setLayout((d) => { d.chart = value; }); redraw(); },
+    onChange: (value) => { rememberChart(value); redraw(); },
   });
+  // Et interval, der ikke kan bruges, er aria-disabled (ikke disabled): et tryk (mus, touch eller tastatur) siger synligt hvorfor, i stedet for at ingenting sker.
+  const reason = h('p', { class: 'muted tc-grain-reason', 'data-test': 'grain-reason', role: 'status', hidden: true });
   const interval = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Interval' }, grainsShown(days).map((g) => {
     const why = grainReason(g, days);
     return h('button', {
-      type: 'button', 'aria-pressed': String(g === grain), 'aria-disabled': why ? 'true' : undefined, disabled: !!why, title: why ?? `Vis pr. ${GRAIN_NAMES[g].toLowerCase()}`,
+      type: 'button', 'aria-pressed': String(g === grain), 'aria-disabled': why ? 'true' : undefined, title: why ?? `Vis pr. ${GRAIN_NAMES[g].toLowerCase()}`,
       'data-grain': g,
-      onclick: (event: Event) => { setLayout((d) => { d.grain = g; }); redraw(); refocus(`[data-grain="${g}"]`, event.currentTarget as Element); },
+      onclick: (event: Event) => {
+        if (why) { reason.textContent = why; reason.hidden = false; return; }
+        setLayout((d) => { d.grain = g; }); redraw(); refocus(`[data-grain="${g}"]`, event.currentTarget as Element);
+      },
     }, GRAIN_NAMES[g]);
   }));
   const kinds = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Diagramtype' }, ([['line', 'Linje'], ['bar', 'Søjler']] as const).map(([k, name]) => {
@@ -123,7 +136,7 @@ export function trendCard(options: { r: Resolved; ctx: Ctx; ids: string[]; redra
   }));
   return h('section', { class: 'card ov-chart', 'aria-labelledby': 'k2', 'data-test': options.testId ?? 'q-trend' },
     h('div', { class: 'ov-chart-head' }, h('h2', { id: 'k2', class: 'hidden-text' }, options.heading ?? 'Udvikling'), picker, h('div', { class: 'ov-chart-tools' }, kinds, interval)),
-    summary,
+    summary, reason,
     nowM ? h('p', { class: 'muted ac-hint', 'data-test': 'unit-note' }, unitNote(chosen, grain, nowM.smoothed)) : null,
     nowM?.smoothed ? h('p', { class: 'muted ac-hint', 'data-test': 'smoothed-note' }, '7 dages glidende tal: enkelte dage har for lidt salg til et forhold. Kortets tal gælder hele perioden.') : null,
     nowM && nowM.partial.some(Boolean) ? h('p', { class: 'muted ac-hint', 'data-test': 'partial-note' }, partialNote(nowM) ?? 'Første eller sidste punkt dækker kun en del af intervallet.') : null,

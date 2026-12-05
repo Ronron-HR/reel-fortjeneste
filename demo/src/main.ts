@@ -187,7 +187,7 @@ function draw() {
   document.body.classList.toggle('on-start', landing);
   // "Alle nøgletal" er det gamle, tætte overblik og har sin egen opbygning (klassen "om").
   const detailsTab = section === 'okonomi' && query.get('fane') === 'detaljer';
-  const om = !landing && (section === 'noegletal' || detailsTab);
+  const om = !landing && (section === 'noegletal' || (detailsTab && !!query.get('periode')));
   document.documentElement.classList.toggle('om', om);
   const TITLES: Record<string, string> = {
     '': 'Overblik', noegletal: 'Alle nøgletal', kampagne: 'Kampagne', sammenlign: 'Sammenlign', udvikling: 'Udvikling', meta: 'Annoncer',
@@ -259,7 +259,7 @@ function draw() {
   // Ét sidehoved: titel, periode/sammenligning og faner samles ens på alle sider.
   composeHeader(view.firstElementChild as HTMLElement, document.getElementById('tools'), periodSlot);
   // Hele kroner i oversigter; detaljevisninger og indtastning viser øre.
-  view.toggleAttribute('data-exact-scope', ['ordre', 'omkostninger', 'indstillinger', 'start', 'opsaetning', 'noegletal'].includes(section) || detailsTab);
+  view.toggleAttribute('data-exact-scope', ['ordre', 'omkostninger', 'indstillinger', 'start', 'opsaetning', 'noegletal'].includes(section) || (detailsTab && !!query.get('periode')));
   keepRounded(view);
   drawBanner();
   countUp(view);

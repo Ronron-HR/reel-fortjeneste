@@ -236,3 +236,11 @@ body:not(.on-start) .pd-obs-next { margin: 2px 0 0; font-size: 14px; }
 body:not(.on-start) .pd-why { margin: 2px 0 0; font-size: 13px; }
 body:not(.on-start) .pd-why summary { display: inline-flex; width: auto; min-height: 24px; padding: 0; color: var(--text-secondary); cursor: pointer; }
 body:not(.on-start) .pd-why p { margin: 2px 0 0; }
+/* Midtersektionen: opstilling og bro er lige høje, og opstillingens rækker fylder højden i stedet for at efterlade tomt rum. */
+@media (min-width: 900px) {
+  body:not(.on-start) .ov-two { align-items: stretch; }
+  body:not(.on-start) .ov-two > .sc { display: flex; flex-direction: column; }
+  body:not(.on-start) .ov-two > .sc .sc-table { flex: 1 1 auto; height: 100%; }
+}
+body:not(.on-start) .tc-grain-reason { margin: 4px 0 0; font-size: 12.5px; }
+body:not(.on-start) .segmented button[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
