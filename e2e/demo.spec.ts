@@ -681,7 +681,7 @@ test('Integrationer: tilgængelige med logo, status og handling, planlagte adski
   await expect(page.locator('.int-grid img.brand-logo')).toHaveCount(3);
   await expect(cards.nth(3).locator('.brand-letter')).toHaveText('K');
   for (const image of await page.locator('.int-grid img.brand-logo').all()) {
-    expect(await image.evaluate((n) => n instanceof HTMLImageElement && n.complete && n.naturalWidth > 0), 'logofilen indlæses').toBe(true);
+    await expect.poll(() => image.evaluate((n) => n instanceof HTMLImageElement && n.complete && n.naturalWidth > 0), { message: 'logofilen indlæses' }).toBe(true);
   }
   const planned = page.locator('.int-planned li');
   await expect(planned.locator('strong')).toHaveText(['Shipmondo', 'Webshipper', 'Vipps MobilePay', 'Klarna', 'TikTok', 'e-conomic', 'Dinero', 'Billy']);

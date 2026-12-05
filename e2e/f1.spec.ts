@@ -75,7 +75,7 @@ test.describe('nøgletalskort og information', () => {
     const byRow = new Map<number, number[]>();
     for (const r of rows) byRow.set(r.y, [...(byRow.get(r.y) ?? []), r.h]);
     for (const heights of byRow.values()) expect(new Set(heights).size, heights.join(',')).toBe(1);
-    for (const r of rows) expect(r.h).toBeLessThanOrEqual(150);
+    for (const r of rows) expect(r.h).toBeLessThanOrEqual(180); // 5/12: højere kurver (64 px) som i Triple Whale; stadig kompakt
   });
 
   test('et kort uden sammenligning, uden data eller med manglende omkostninger viser det, i stedet for 0', async ({ page }) => {
@@ -97,7 +97,7 @@ test.describe('tilpas: ét trækhåndtag og ⋯', () => {
     await expect(page.locator('[data-test="kpi-grid"] .kc-menu')).toHaveCount(n);
     await expect(page.locator('.kc-edit, .kc-tool')).toHaveCount(0);
     // I redigering er kortene stadig kompakte.
-    for (const h of await cards.evaluateAll((nodes) => nodes.map((x) => x.getBoundingClientRect().height))) expect(h).toBeLessThanOrEqual(150);
+    for (const h of await cards.evaluateAll((nodes) => nodes.map((x) => x.getBoundingClientRect().height))) expect(h).toBeLessThanOrEqual(180);
   });
 
   test('⋯: fastgør, gør bredere, flyt og skjul virker, kan fortrydes og overlever genindlæsning', async ({ page }) => {
@@ -187,7 +187,7 @@ test.describe('hovedgrafen', () => {
       await ready(page);
       await chooseMetric(page, metric);
       const total = Number((await page.locator(`li[data-metric="${metric}"] .kc-value`).getAttribute('data-precise'))?.replace(/[^\d,−-]/g, '').replace('−', '-').replace(',', '.').replace(/\.(?=.*\.)/g, '') ?? NaN);
-      const grains = await page.locator('[data-grain]:not([disabled])').evaluateAll((nodes) => nodes.map((n) => (n as HTMLElement).dataset['grain'] ?? ''));
+      const grains = await page.locator('[data-grain]:not([aria-disabled="true"])').evaluateAll((nodes) => nodes.map((n) => (n as HTMLElement).dataset['grain'] ?? ''));
       expect(grains.length).toBeGreaterThan(1);
       for (const grain of grains) {
         await page.locator(`[data-grain="${grain}"]`).click();
