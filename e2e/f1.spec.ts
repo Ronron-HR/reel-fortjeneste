@@ -252,13 +252,14 @@ test.describe('finansbroen', () => {
     expect(rows.slice(1, -1).reduce((x, y) => x + y, 0)).toBe(to - from);
   });
 
-  test('et trin åbner ordrerne bag, og anbefalingerne har tre led og følger perioden', async ({ page }) => {
+  test('et trin åbner ordrerne bag, og anbefalingerne er korte med et næste skridt og følger perioden', async ({ page }) => {
     await ready(page);
     await page.locator('[data-test="finance-bridge"] li[data-key="sales"] button').click();
     await expect(page.getByRole('dialog').last()).toBeVisible();
     await page.keyboard.press('Escape');
     const first = await page.locator('[data-test="observations"]').innerText();
-    for (const label of ['Hvad skete der?', 'Hvorfor betyder det noget?', 'Hvad kan du undersøge?']) expect(first).toContain(label);
+    expect(first).toContain('Hvorfor?');
+    expect(first.length, 'tre korte punkter: hvad skete der og ét næste skridt').toBeLessThan(1000);
     await setView(page, { period: 'maaned-3', year: 2026, compare: 'valgt', cmode: 'maaned', cunit: 'maaned-2', cyear: 2026 });
     const second = await page.locator('[data-test="observations"]').innerText();
     expect(second).not.toBe(first);

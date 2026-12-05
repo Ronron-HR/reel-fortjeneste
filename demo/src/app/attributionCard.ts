@@ -5,7 +5,7 @@
  * her tegnes kun tabellen. På mobil er hver række et kort uden vandret scroll. Kanalerne kommer fra datakilden (source.ts).
  */
 import { attributionTable, sortRows, type AttributionRow, type SortKey } from '@reel/screens';
-import { h, type Child } from '../dom.ts';
+import { h, inputOf, type Child } from '../dom.ts';
 import { icon } from '../icons.ts';
 import { tag } from '../ui.ts';
 import type { Resolved } from '../pilot/shared.ts';
@@ -14,11 +14,12 @@ import { source } from '../source.ts';
 import { definition } from './dictionary.ts';
 import { brandLogo } from './brandLogo.ts';
 import { wholeKr } from './metrics.ts';
-import { openPopover } from './popover.ts';
+import { closePopovers, openPopover } from './popover.ts';
 
 let sortKey: SortKey | null = null;
 let direction: 'asc' | 'desc' = 'desc';
-let extra = false;
+/** Valgfrie kolonner, brugeren har slået til (Shopify-omsætning, CPA). Huskes, til siden genindlæses. */
+const chosen = new Set<SortKey>();
 const opened = new Set<string>();
 
 interface Column { key: SortKey; text: string; title: string; extra?: true }
@@ -59,12 +60,23 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
         src.synthetic ? [h('dt', {}, 'Eksempeldata'), h('dd', {}, 'Kampagner, annoncesæt, annoncer og e-mailomsætning er opdigtede og afledt af ordrerne. Rigtige platformstal kan afvige og overlappe.')] : null),
     }),
   }, icon('info'));
+  const columnsButton = h('button', {
+    type: 'button', class: 'button ch-cols', 'aria-haspopup': 'dialog', 'aria-pressed': String(chosen.size > 0), 'data-test': 'attr-columns',
+    onclick: () => openPopover({
+      anchor: columnsButton, title: 'Kolonner', width: 300, alignEnd: true, testId: 'attr-columns-pop',
+      body: h('div', { class: 'ch-colpick' },
+        h('p', { class: 'muted' }, 'Forbrug, Tilskrevet, ROAS, Ordrer og Bidrag vises altid. Vælg flere:'),
+        ...COLUMNS.filter((c) => c.extra).map((c) => h('label', { class: 'ch-colopt' },
+          h('input', { type: 'checkbox', name: `kolonne-${c.key}`, checked: chosen.has(c.key), onchange: (event: Event) => { if (inputOf(event).checked) chosen.add(c.key); else chosen.delete(c.key); closePopovers(); redraw(); } }),
+          h('span', {}, c.text, h('small', {}, c.title))))),
+    }),
+  }, 'Kolonner');
   const head = h('div', { class: 'ch-head' },
     h('h2', { id: 'k-attr' }, 'Kanaler'),
     infoButton,
     src.synthetic ? tag(src.label, 'tag-demo') : null,
     h('span', { class: 'ch-spacer' }),
-    h('button', { type: 'button', class: 'button ch-cols', 'aria-pressed': String(extra), 'data-test': 'attr-columns', onclick: () => { extra = !extra; redraw(); } }, extra ? 'Færre kolonner' : 'Flere kolonner'));
+    columnsButton);
   if (!now) {
     section.append(head, h('p', { class: 'state' }, r.cmp.note ?? 'Der er ingen data for perioden.'));
     return section;
@@ -79,7 +91,7 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
   const priorRow = (row: AttributionRow): AttributionRow | null => before_.get(row.key) ?? null;
   /** Hvem hører til hvem, så en lukket kanal også skjuler dens annoncesæt og annoncer. */
   const parentOf = new Map<string, string>();
-  const columns = COLUMNS.filter((c) => !c.extra || extra);
+  const columns = COLUMNS.filter((c) => !c.extra || chosen.has(c.key));
 
   const order = (rows: AttributionRow[]) => (sortKey ? sortRows(rows, sortKey, direction) : rows);
   /** Lille ændring mod sammenligningen. Grøn/rød efter om det er godt: stigning (forbrug er neutralt); ved bidrag gælder fortegnet. */
@@ -167,7 +179,7 @@ export function attributionCard(options: { r: Resolved; metaConnected: boolean; 
 
   section.append(head,
     h('div', { class: 'ch-scroll' },
-      h('table', { class: `ch-table${extra ? ' ch-wide' : ''}` },
+      h('table', { class: `ch-table${chosen.size > 0 ? ' ch-wide' : ''}` },
         h('caption', { class: 'hidden-text' }, 'Kanaler: forbrug, tilskrevet omsætning, ROAS, ordrer og bidrag'),
         h('thead', {}, h('tr', {},
           h('th', { scope: 'col', 'aria-sort': sortKey === 'label' ? (direction === 'asc' ? 'ascending' : 'descending') : 'none' }, sortButton('label', 'Kanal')),

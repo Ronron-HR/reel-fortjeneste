@@ -142,10 +142,10 @@ export function observationList(list: Observation[]): HTMLElement {
   return h('ol', { class: 'pd-leads', 'data-test': 'observations' }, list.map((o, i) => h('li', { class: 'pd-lead', 'data-kind': o.id.split('-')[0] },
     h('span', { class: 'pd-n' }, String(i + 1)),
     h('div', {},
-      h('p', { class: 'pd-obs' }, h('strong', {}, 'Hvad skete der? '), o.what),
-      h('p', { class: 'pd-obs' }, h('strong', {}, 'Hvorfor betyder det noget? '), o.why),
-      h('p', { class: 'pd-obs muted' }, h('strong', {}, 'Hvad kan du undersøge? '), o.check),
-      h('p', {}, h('a', { class: 'more-link', href: o.href }, `${o.action} →`))))));
+      // Kort og handlingsorienteret: hvad skete der, og det næste skridt som link. Hvorfor det betyder noget ligger bag "Hvorfor?".
+      h('p', { class: 'pd-obs', 'data-test': 'obs-what' }, o.what),
+      h('p', { class: 'pd-obs-next' }, h('a', { class: 'more-link', href: o.href, 'data-test': 'obs-next' }, `${o.check} →`)),
+      h('details', { class: 'pd-why' }, h('summary', {}, 'Hvorfor?'), h('p', { class: 'muted' }, o.why))))));
 }
 
 export function leadList(found: Lead[]): HTMLElement {

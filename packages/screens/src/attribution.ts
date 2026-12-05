@@ -9,6 +9,7 @@
  * Funktionerne er rene og får kanalerne fra en datakilde (demo/src/source.ts), så rigtige API-data kan skiftes ind.
  */
 import { allocate, saleRevenue, type AdSpend, type Ore, type PeriodOrder, type PeriodReport } from '@reel/engine';
+import { periodProfit } from './bridge.ts';
 import { campaignRows, ratioOf, type Attribution } from './channels.ts';
 
 export type ChannelKind = 'paid' | 'owned';
@@ -143,8 +144,8 @@ export function attributionTable(
     key: 'i-alt', label: 'I alt', level: 'channel', status: 'total', kind: null, spend: report.adsTotal, claimed: null, shopify: report.totals.net,
     orders: report.orders.filter((o) => o.hasSale).length, roas: ratioOf(report.totals.net, report.adsTotal),
     roasNote: report.adsTotal > 0 ? null : 'intet-forbrug', cpa: null,
-    /** Hele butikkens dækningsbidrag før faste udgifter: motorens tal (salg uden kendt omkostning er holdt ude, så tallet er foreløbigt, når noget mangler). */
-    contribution: report.totals.after,
+    /** Hele butikkens dækningsbidrag før faste udgifter = Resultat før skat + faste udgifter, altså det samme tal som opstillingen. Annoncekroner, der ikke kan lægges på en ordre (dage uden salg), er med; derfor bruges periodens samlede annonceforbrug og ikke motorens ordrefordelte `totals.after`, som er højere med de ufordelte annoncekroner. Salg uden kendt omkostning er holdt ude, så tallet er foreløbigt, når noget mangler. */
+    contribution: periodProfit(report) + report.fixed,
     note: 'Blended ROAS (MER) er Shopify-omsætning uden moms ÷ alle annoncer og står i en egen række: den er regnet uden moms, mens kanalernes ROAS er platformens tal inkl. moms. Platformenes tilskrevne tal summeres ikke.', children: [],
   };
   return { rows, total };

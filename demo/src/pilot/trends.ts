@@ -38,7 +38,7 @@ export function trendsPage(context: Context, redraw: () => void): Child {
   const y = years(w.report, w.today);
   const at = (year: number) => Array.from({ length: 12 }, (_, i) => months.find((m) => m.year === year && m.month === i + 1));
   const series = (year: number) => at(year).map((m) => (m ? value(m) : null));
-  const fmt = (n: number) => (quantity(key) ? `${n} ordrer` : formatKr(n));
+  const fmt = (n: number) => (quantity(key) ? `${n.toLocaleString('da-DK')} ordrer` : formatKr(n));
   const picker = segmented('Mål', METRICS.map(([k, label]) => [k, label] as const), key, (next) => {
     keepInAddress('/udvikling', context.query, { maal: next === 'dækningsbidrag' ? '' : next });
     redraw();
@@ -46,8 +46,8 @@ export function trendsPage(context: Context, redraw: () => void): Child {
 
   const summary = (label: string, a: { range: { from: string; to: string }; figures: Figures }, b?: { range: { from: string; to: string }; figures: Figures }) => h('tr', {},
     h('th', { scope: 'row' }, label, h('small', {}, short(a.range))),
-    ...METRICS.map(([k, , f]) => h('td', { 'data-label': METRICS.find(([x]) => x === k)![1] }, quantity(k) ? String(f(a.figures)) : formatKr(f(a.figures)),
-      b ? h('small', {}, delta(f(a.figures), f(b.figures), true)) : null)));
+    ...METRICS.map(([k, , f]) => h('td', { 'data-label': METRICS.find(([x]) => x === k)![1] }, quantity(k) ? f(a.figures).toLocaleString('da-DK') : formatKr(f(a.figures)),
+      b ? h('small', {}, delta(f(a.figures), f(b.figures), true, quantity(k))) : null)));
   const found = forecast(months, w.today);
   const seen = seasons(months, 2025);
   const season = seen.map((s) => {
@@ -60,7 +60,7 @@ export function trendsPage(context: Context, redraw: () => void): Child {
   });
   const row = (m: Month) => h('tr', {},
     h('th', { scope: 'row' }, `${LONG[m.month - 1]} ${m.year}`, m.partial ? tag('Til den ' + Number(m.range.to.slice(8)) + '.', 'tag-planned') : null),
-    ...METRICS.map(([k, label, f]) => h('td', { 'data-label': label }, quantity(k) ? String(f(m)) : formatKr(f(m)))));
+    ...METRICS.map(([k, label, f]) => h('td', { 'data-label': label }, quantity(k) ? f(m).toLocaleString('da-DK') : formatKr(f(m)))));
 
   return h('div', { class: 'pd' },
     h('header', { class: 'pd-head' }, h('h1', {}, 'Udvikling'),

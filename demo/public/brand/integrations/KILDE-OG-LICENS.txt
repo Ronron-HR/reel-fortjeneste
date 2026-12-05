@@ -1,0 +1,7 @@
+Platformslogoer til integrationsoversigten (kun til at vise, hvilken platform der menes).
+
+Kilde: Simple Icons (https://github.com/simple-icons/simple-icons), udtrukket via OviaMetrics integrationsbibliotek (2026-12-01).
+Licens: Simple Icons' SVG-filer er CC0 1.0 (public domain). Mærkerne selv er varemærker tilhørende deres ejere (Shopify, Meta, Google,
+TikTok m.fl.); de bruges kun nominativt for at pege på den platform, der er forbundet, og må ikke gengives som OviaMetrics eget.
+Filerne er verificeret visuelt 5/12 (alle 17 viser det rigtige brand). Klaviyo findes ikke i Simple Icons og er ikke hentet fra anden kilde:
+appen viser et neutralt bogstavsmærke, indtil det officielle logo er hentet fra Klaviyos egne brandretningslinjer.

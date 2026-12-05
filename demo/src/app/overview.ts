@@ -8,7 +8,7 @@ import { trust } from '@reel/screens';
 import { bridgeVerdict, financeBridge } from './bridge.ts';
 import { observations } from './observations.ts';
 import { showBreakdown } from '@reel/screens/dom';
-import { type Child, h, inputOf } from '../dom.ts';
+import { type Child, h, inputOf, s } from '../dom.ts';
 import { icon, type Context } from '../ui.ts';
 import { both, currentOrder } from '../views/comparisonPage.ts';
 import { planFor } from '../pilot/cash.ts';
@@ -21,6 +21,7 @@ import { changeSummary, infoContent, infoRows, statusOf } from './cardInfo.ts';
 import { openPopover } from './popover.ts';
 import { compareBar } from './viewBar.ts';
 import { attributionCard } from './attributionCard.ts';
+import { brandLogo, METRIC_SOURCE, oviaMark } from './brandLogo.ts';
 import { statementCard } from './statementCard.ts';
 import { trendCard } from './trendCard.ts';
 import { confirmSaved } from './saved.ts';
@@ -49,7 +50,14 @@ function fitColumns(grid: HTMLElement, slots: number): void {
     if (!width) return;
     const min = width < 600 ? 136 : 176;
     const room = Math.min(8, Math.max(1, Math.floor((width + 12) / (min + 12))));
-    grid.style.setProperty('--kc-cols', String(room <= 2 ? room : bestColumns(slots, room)));
+    const cols = room <= 2 ? room : bestColumns(slots, room);
+    grid.style.setProperty('--kc-cols', String(cols));
+    // Ingen forældreløse kort: er sidste række ikke fuld, spænder det sidste kort over resten af rækken.
+    const items = [...grid.children] as HTMLElement[];
+    items.forEach((n) => n.style.removeProperty('grid-column'));
+    const used = items.reduce((n, el) => n + (el.classList.contains('wide') ? 2 : 1), 0) % cols;
+    const last = items.at(-1);
+    if (last && used > 0 && !grid.classList.contains('editing')) last.style.gridColumn = `span ${cols - used + (last.classList.contains('wide') ? 2 : 1)}`;
   };
   new ResizeObserver(() => requestAnimationFrame(apply)).observe(grid);
   queueMicrotask(apply);
@@ -206,14 +214,16 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       type: 'button', class: 'kc-info', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-label': `Forklaring: ${m.name}`, title: `Forklaring: ${m.name}`, 'data-test': 'kpi-info-button',
       onclick: (event: Event) => openInfo(m, event.currentTarget as HTMLElement, { rep, now: now?.value ?? null, before: before?.value ?? null, change }),
     }, icon('info'));
-    const top = h('div', { class: 'kc-top' }, grip, h('span', { class: 'kc-name' }, m.name), pin, menu, info);
+    const sourceName = METRIC_SOURCE[m.id];
+    const logo = h('span', { class: 'kc-logo', 'aria-hidden': 'true', title: sourceName ? `Kilde: ${sourceName}` : 'Regnet af OviaMetric' }, sourceName ? brandLogo(sourceName, 18) : oviaMark(18));
+    const top = h('div', { class: 'kc-top' }, grip, logo, h('span', { class: 'kc-name' }, m.name), pin, menu, info);
     const deltaChip = h('span', { class: `kc-delta ${change?.tone ?? 'none'}`, 'data-direction': change?.direction ?? 'none', title: change ? `${changeSummary(m, change)} ${compareText}` : compareText },
       pillText, h('span', { class: 'hidden-text' }, change ? ` ${changeSummary(m, change)} ${compareText}` : ` ${compareText}`));
     const longValue = now ? format(m, now.value).length : 0;
     const body = [
       h('strong', { class: `kc-value${longValue > 14 ? ' kc-xlong' : longValue > 11 ? ' kc-long' : ''}`, 'data-precise': now ? format(m, now.value, true) : '', title: now && m.unit === 'kr' ? `Præcist: ${format(m, now.value, true)}` : undefined }, now ? format(m, now.value) : 'Ingen data'),
       h('span', { class: 'kc-meta' }, deltaChip,
-        status ? h('span', { class: `kc-status ${status.level}`, 'data-status': status.level, title: status.detail }, status.text, status.detail !== status.text ? h('span', { class: 'hidden-text' }, ` (${status.detail})`) : null) : null),
+        status && m.id === 'profit' ? h('span', { class: `kc-status ${status.level}`, 'data-status': status.level, title: status.detail }, status.text, status.detail !== status.text ? h('span', { class: 'hidden-text' }, ` (${status.detail})`) : null) : null),
       now && now.series.length > 1 && !compact ? sparkline(now.smoothed ? now.series : calm(now.series), `${m.name}, forløb i perioden${now.smoothed || now.series.length >= 21 ? ' (7 dages glidende)' : ''}`, change?.tone ?? '') : null,
     ];
     // Resultat før skat åbner opstillingen, når man trykker på tallet.
@@ -259,7 +269,7 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
     : null;
   const preliminary = ready ? trust(ready.a!.found!.report).level === 'preliminary' : false;
 
-  return h('div', { class: `pd pd-app ov${editing ? ' ov-editing' : ''}` },
+  return h('div', { class: `pd pd-app ov${editing ? ' ov-editing' : ''}` }, gradientDefs(),
     h('header', { class: 'ov-head' },
       h('h1', {}, 'Overblik'),
       compareBar(context, r, redraw),
@@ -288,3 +298,10 @@ export function overview(context: Context, redraw: () => void, tour?: () => void
       library));
 }
 
+
+/** Fælles farveforløb til kortenes kurver: samme teal-til-blå fyld på alle kort; farven bæres kun af ændringspillen. */
+function gradientDefs(): SVGElement {
+  return s('svg', { class: 'kc-defs', width: '0', height: '0', 'aria-hidden': 'true', focusable: 'false' }, s('defs', {},
+    s('linearGradient', { id: 'kc-fill', x1: '0', y1: '0', x2: '0', y2: '1' }, s('stop', { offset: '0', 'stop-color': '#18b5a4', 'stop-opacity': '0.55' }), s('stop', { offset: '1', 'stop-color': '#3b82f6', 'stop-opacity': '0.04' })),
+    s('linearGradient', { id: 'kc-line', x1: '0', y1: '0', x2: '1', y2: '0' }, s('stop', { offset: '0', 'stop-color': '#18b5a4' }), s('stop', { offset: '1', 'stop-color': '#2f7fe0' }))));
+}

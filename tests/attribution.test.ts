@@ -4,7 +4,7 @@
  */
 import { buildReport, computeDataset, emptyDataset, mergeImport, type Dataset, type Range } from '@reel/engine';
 import { type PeriodOrder } from '@reel/engine';
-import { attributionTable, contributionOf, metaPeriod, periodProfit, sortRows, type AttributionRow } from '@reel/screens';
+import { attributionTable, contributionOf, metaPeriod, periodProfit, sortRows, statementOf, type AttributionRow } from '@reel/screens';
 import { describe, expect, it } from 'vitest';
 import { buildDemoFile } from '../demo/data/file.ts';
 import { DEMO_RULES, withRules } from '../demo/data/rules.ts';
@@ -42,9 +42,22 @@ describe('kanalbidrag (finansielt bidrag pr. kanal)', () => {
     if (t.total.contribution === null) throw new Error('perioden skal have kendte omkostninger');
     expect(t.rows.map((row) => row.contribution).every((c) => c !== null)).toBe(true);
     expect(t.rows.reduce((a, row) => a + (row.contribution ?? 0), 0)).toBe(t.total.contribution);
-    expect(t.total.contribution).toBe(r.totals.after);
+    expect(t.total.contribution).toBe(periodProfit(r) + r.fixed);
     // Resultat før skat = bidraget minus faste udgifter, så faste udgifter fordeles ikke på kanaler.
     expect(periodProfit(r)).toBe(t.total.contribution - r.fixed);
+  });
+
+  it('totalen er opstillingens dækningsbidrag også når annoncekroner ikke kan lægges på en ordre (de seneste 30 dage: 203 kr. ufordelt)', () => {
+    const range: Range = { from: '2026-10-24', to: '2026-11-22' };
+    const r = report(range);
+    const t = table(range);
+    const unallocatedAds = r.adsTotal - r.totals.ads;
+    expect(unallocatedAds).toBeGreaterThan(0);
+    // Motorens ordrefordelte "after" er højere med præcis de ufordelte annoncekroner; totalen skal være lig Resultat før skat + faste udgifter.
+    expect(r.totals.after - unallocatedAds).toBe(periodProfit(r) + r.fixed);
+    expect(t.total.contribution).toBe(periodProfit(r) + r.fixed);
+    expect(statementOf(r, data).result + r.fixed).toBe(t.total.contribution);
+    expect(t.total.spend).toBe(r.adsTotal);
   });
 
   it('er ikke tilskrevet omsætning minus annonceforbrug: Meta-bidraget bruger ordrernes egne omkostninger', () => {

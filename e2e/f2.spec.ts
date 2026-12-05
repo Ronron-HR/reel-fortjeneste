@@ -60,6 +60,8 @@ test.describe('kanalbidrag i tabellen', () => {
     await ready(page, '/');
     const card = page.locator('[data-test="attribution"]');
     await card.locator('[data-test="attr-columns"]').click();
+    await page.locator('input[name="kolonne-shopify"]').click();
+    await expect(card.locator('thead th[title*="Shopify-ordrer"]')).toBeVisible();
     await expect(card.locator('thead th[title*="Kanalens ordrer minus deres omkostninger"]')).toBeVisible();
     // Meta har forbrug og tilskrevet omsætning; bidraget må ikke være Shopify-omsætning minus forbrug.
     const meta = card.locator('tr[data-key="Meta"]');

@@ -187,6 +187,8 @@ test.describe('omsætning og ROAS pr. kanal', () => {
     await expect(card.getByRole('heading', { name: 'Kanaler' })).toBeVisible();
     await expect(card.locator('.tag', { hasText: 'Eksempeldata' })).toHaveCount(1);
     await card.locator('[data-test="attr-columns"]').click();
+    await page.locator('input[name="kolonne-shopify"]').click();
+    await expect(card.locator('thead th[title*="Shopify-ordrer"]')).toBeVisible();
     await expect(card.locator('.tag', { hasText: 'Eksempeldata' })).toBeVisible();
     const rows = card.locator('tbody > tr.attr-row:not(.attr-child)');
     await expect(rows.locator('th .attr-name > span').filter({ hasNotText: 'Ikke forbundet' })).toContainText(['Meta', 'Google Ads', 'E-mail (Klaviyo)', 'Ikke tilskrevet']);
